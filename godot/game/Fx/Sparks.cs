@@ -48,9 +48,14 @@ public partial class Chunks : MultiMeshInstance3D
     /// <summary>A broken block: a cube whose corners are knocked in, with flat faces.</summary>
     public static ArrayMesh Shape(Material m)
     {
-        var r = new Rng(11); var v = new Vector3[8]; for (int i = 0; i < 8; i++) v[i] = new Vector3((i & 1) - 0.5f, (i >> 1 & 1) - 0.5f, (i >> 2) - 0.5f) * r.Range(0.62f, 1.12f) + new Vector3(r.Range(-0.12f, 0.12f), r.Range(-0.12f, 0.12f), r.Range(-0.12f, 0.12f));
-        int[][] f = { new[] { 0, 1, 3, 2 }, new[] { 5, 4, 6, 7 }, new[] { 4, 0, 2, 6 }, new[] { 1, 5, 7, 3 }, new[] { 2, 3, 7, 6 }, new[] { 4, 5, 1, 0 } }; var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); st.SetSmoothGroup(uint.MaxValue);
-        foreach (var q in f) foreach (var t in new[] { new[] { 0, 1, 2 }, new[] { 0, 2, 3 } }) { Vector3 a = v[q[t[0]]], c = v[q[t[1]]], d = v[q[t[2]]]; if ((c - a).Cross(d - a).Dot(a + c + d) > 0) (c, d) = (d, c); st.AddVertex(a); st.AddVertex(c); st.AddVertex(d); }   // clockwise seen from outside
+        // two by two fields on every side; every point of the surface is knocked in or out for itself, the corners more than the middles
+        var knocked = new System.Collections.Generic.Dictionary<Vector3I, Vector3>(); var r = new Rng(11); Vector3 At(Vector3I q) { if (!knocked.TryGetValue(q, out var v)) { int corner = Math.Abs(q.X) + Math.Abs(q.Y) + Math.Abs(q.Z); float f = corner == 3 ? r.Range(0.55f, 0.95f) : corner == 2 ? r.Range(0.72f, 1.12f) : r.Range(0.85f, 1.2f); v = knocked[q] = new Vector3(q.X, q.Y, q.Z) * 0.5f * f + new Vector3(r.Range(-0.09f, 0.09f), r.Range(-0.09f, 0.09f), r.Range(-0.09f, 0.09f)); } return v; }
+        var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); st.SetSmoothGroup(uint.MaxValue);
+        for (int side = 0; side < 6; side++) for (int a = -1; a < 1; a++) for (int b = -1; b < 1; b++)
+                {
+                    int sign = side % 2 * 2 - 1; Vector3I P(int u, int w) => (side / 2) switch { 0 => new(sign, u, w), 1 => new(u, sign, w), _ => new(u, w, sign) }; Vector3 A = At(P(a, b)), B = At(P(a + 1, b)), C = At(P(a + 1, b + 1)), D = At(P(a, b + 1));
+                    foreach (var t in (a + b & 1) == 0 ? new[] { (A, B, C), (A, C, D) } : new[] { (A, B, D), (B, C, D) }) { var (p0, p1, p2) = t; if ((p1 - p0).Cross(p2 - p0).Dot(p0 + p1 + p2) > 0) (p1, p2) = (p2, p1); st.AddVertex(p0); st.AddVertex(p1); st.AddVertex(p2); }   // clockwise seen from outside
+                }
         st.GenerateNormals(); st.SetMaterial(m); return st.Commit();
     }
     public void Add(Vector3 at, Vector3 v, float size, Color tint, float life, float floor, float heat = 0, float metal = 0, float flat = 1, bool breaks = false, float longer = 1 /* a splinter: so many times as long as thick */)
@@ -63,7 +68,7 @@ public partial class Chunks : MultiMeshInstance3D
         int o = 0; foreach (var q in broken) Broke?.Invoke(q.At, q.V, q.Size, q.C); broken.Clear();
         for (int i = 0; i < n; i++)
         {
-            ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; } q.Heat = q.Heat < 0.002f ? 0 : q.Heat * MathF.Exp(-0.9f * dt); float h = q.Floor + 0.3f * q.Size; if (!q.Lies) { q.V.Y -= 9.8f * dt; q.P += q.V * dt; q.Angle += q.Spin * dt; }
+            ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; } q.Heat = q.Heat < 0.002f ? 0 : q.Heat * MathF.Exp(-0.9f * dt); float h = q.Floor + 0.3f * q.Size; if (!q.Lies) { q.V.Y -= 15 * dt; /* more than on earth: at this distance the true speed looks like floating */ q.P += q.V * dt; q.Angle += q.Spin * dt; }
             if (!q.Lies && q.P.Y < h) { q.P.Y = h; if (q.Breaks) { q.Breaks = false; if (q.V.Y < -5) { broken.Add((q.P, q.V, q.Size, q.Tint)); q.Size *= 0.72f; } } if (q.V.Y < -1.2f) { q.V = new Vector3(q.V.X * 0.55f, -q.V.Y * 0.28f, q.V.Z * 0.55f); q.Spin *= 0.6f; } else { q.V = Vector3.Zero; q.Spin = 0; q.Lies = true; q.Turned = Pose(q); /* from now on nothing about it changes until it sinks */ } }
             float gone = Num.Smooth(0.8f, 1, q.Age / q.Life); var b = q.Lies ? q.Turned : Pose(q); var at = q.P - new Vector3(0, gone * q.Size * 1.2f, 0);
             buf[o] = b.X.X; buf[o + 1] = b.Y.X; buf[o + 2] = b.Z.X; buf[o + 3] = at.X; buf[o + 4] = b.X.Y; buf[o + 5] = b.Y.Y; buf[o + 6] = b.Z.Y; buf[o + 7] = at.Y; buf[o + 8] = b.X.Z; buf[o + 9] = b.Y.Z; buf[o + 10] = b.Z.Z; buf[o + 11] = at.Z;

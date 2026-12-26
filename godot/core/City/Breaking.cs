@@ -112,7 +112,7 @@ public sealed class Breaking : ISystem
     public void Step(World w, float dt)
     {
         Shown(); if (w.Isles?.Skies is { Out: true }) return; /* no house is left */ if (!Follows) Dig(); if (!Follows) foreach (var m in w.Monsters) if (m.Alive && m.R >= BiteR && town.Near(m.X, m.Z, Body.Bodies.Reach * m.R + 1, near) > 0) w.Bodies.Of(m, w.Fights?[m.Id]); /* every step, or its feet would not stand where one sees them */ if (!Follows && (biteIn -= dt) <= 0) { biteIn = 0.05f; bites++; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive && (w.Monsters[i].R < 10 || (bites + i & 1) == 0)) Bite(w.Monsters[i]); Shown(); /* a big body covers less of its own length in that time: ten times a second is enough, and half the words online */ }
-        judged = w.Tick; for (int left = 4; left > 0 && judge.Count > 0; left--) { var (id, by) = judge.Dequeue(); if (InCourt(id)) { judge.Enqueue((id, by)); continue; } waiting.Remove(id); if (Houses[id].Count > 0) Sue(Houses[id], by, false); }
+        if (!Follows) Tread(); judged = w.Tick; for (int left = 4; left > 0 && judge.Count > 0; left--) { var (id, by) = judge.Dequeue(); if (InCourt(id)) { judge.Enqueue((id, by)); continue; } waiting.Remove(id); if (Houses[id].Count > 0) Sue(Houses[id], by, false); }
         for (int i = 0, let = 1; i < court.Count && let > 0; i++) { var v = court[i]; if (v.Due > w.Tick) continue; v.Work.Wait(); court.RemoveAt(i--); let--; Sentence(v); idle.Push(v); }
         for (int i = strained.Count - 1; i >= 0; i--)
         {
@@ -121,11 +121,21 @@ public sealed class Breaking : ISystem
         }
         for (int i = Falls.Count - 1; i >= 0; i--) if (Move(Falls[i], dt)) { var f = Falls[i]; Falls.RemoveAt(i); landing = true; Land(f); landing = false; }
     }
+    /// <summary>From this size on the ground breaks round a foot that comes down. A giant's legs stand so wide apart that whole rows of houses lay unhurt between them: at R 60 it walked over eleven houses of 18 m and not a room was gone.</summary>
+    const float Weighty = 14; readonly List<int> trod = new();
+    void Tread()
+    {
+        for (int i = 0; i < world.Monsters.Count; i++)
+        {
+            var m = world.Monsters[i]; if (trod.Count <= i) trod.Add(m.Steps); if (trod[i] == m.Steps) continue; trod[i] = m.Steps; if (!m.Alive || m.R < Weighty || m.R > 400 || m.Air) continue;
+            float k = Num.Smooth(Weighty, 45, m.R), r = m.R * Num.Lerp(0.2f, 0.42f, k), high = m.Y + 0.6f * r; Strike(BlowKind.Fall, m.TrodX, high, m.TrodZ, m.TrodX + (m.X - m.TrodX) * 0.8f * k, high, m.TrodZ + (m.Z - m.TrodZ) * 0.8f * k /* and inwards, to under the body */, r, i, 700);
+        }
+    }
     void Again(House h, int by) { if (h.Count > 0 && waiting.Add(h.Id)) judge.Enqueue((h.Id, by)); }
 
     /// <summary>What one room feeds, by species and size (R 2.5, 5, 8, 14, 30, 60). The body clears a narrower lane than the two balls did that struck before it, a slim one more so than one that walks on its fists:
     /// with these shares a walk of 20 s through the blocks feeds each of them as it did (test/city blocks).</summary>
-    static readonly float[][] rich = { new[] { 0.8f, 1, 1.25f, 1.55f, 1.6f, 1.6f }, new[] { 0.7f, 0.75f, 0.85f, 1.24f, 1.7f, 2.7f }, new[] { 0.6f, 0.65f, 0.82f, 1.12f, 1.4f, 1.7f }, new[] { 1, 1.5f, 1.67f, 1.86f, 1.32f, 1.13f } }; static readonly float[] sizes = { 2.5f, 5, 8, 14, 30, 60 };
+    static readonly float[][] rich = { new[] { 0.8f, 1, 1.25f, 1.55f, 1.68f, 1.6f }, new[] { 0.7f, 0.75f, 0.85f, 1.24f, 1.76f, 2.7f }, new[] { 0.6f, 0.65f, 0.82f, 1.12f, 1.43f, 1.72f }, new[] { 1, 1.5f, 1.67f, 1.86f, 1.38f, 1.15f } }; static readonly float[] sizes = { 2.5f, 5, 8, 14, 30, 60 };
     static float Rich(Monster m) { var t = rich[(int)m.Species]; int i = 0; while (i < 5 && m.R > sizes[i]) i++; return i == 0 ? t[0] : Num.Lerp(t[i - 1], t[i], Num.Clamp01((m.R - sizes[i - 1]) / (sizes[i] - sizes[i - 1]))); }
     public double Fed;
     void Bite(Monster m)

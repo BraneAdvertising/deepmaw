@@ -100,7 +100,7 @@ void fragment() {
 #endif
 	if (lamp_on) lit += col * WARM * (0.45 + 0.75 * fract(mp.y / 3.5));
 	if (k >= 2 && k <= 4 || k == 7 || k == 11) { float dust = smoothstep(0.35, 0.85, noise(mp * 0.9) * 0.7 + grit * 0.5 + (ln.y > 0.5 ? 0.12 : 0.0)); col = mix(col, vec3(0.38, 0.355, 0.31), dust * (k == 11 ? 0.4 : 0.4 + 0.35 * step(0.5, ln.y))); nr.b = mix(nr.b, 0.95, dust); }
-	if (k == 11) col *= 0.78;   /* a heap in the sun was as white as plaster */
+	if (k == 11) col *= mix(0.78, 0.5, smoothstep(120.0, 420.0, dist));   /* a heap in the sun was as white as plaster */
 	/* soot, and edges that still glow */
 	float so = clamp(what.y * 1.5 - 0.1 + (grit - 0.5) * 0.5 * step(0.02, what.y), 0.0, 1.0); so = so * so * (3.0 - 2.0 * so); col = mix(col, vec3(0.018, 0.016, 0.015), so * 0.92); nr.b = mix(nr.b, 0.95, so); spec = mix(spec, 0.2, so); lit *= 1.0 - so;
 	float heat = what.z > 0.0 ? exp(-(match_time - what.z) / 1.8) * smoothstep(0.3, 0.75, grit + (k == 5 || k == 6 ? 0.35 : 0.0)) : 0.0; EMISSION = vec3(3.2, 0.62, 0.06) * pow(heat, 1.6) * 3.0 + vec3(3.0, 2.2, 0.9) * pow(heat, 6.0) * 3.0;
