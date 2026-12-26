@@ -9883,3 +9883,13 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 
 ## 2026-12-26 (12:57 UTC) Port, lead session: who holds whom
 - **Joined:** anim, newest (the held one throws neck and head back, the holder keeps its breast off; sums the same; core 1056/0, fight 105/0, city 50/0 on the lane). Seen by me on anim57_hold: clear for DEEPMAW, FERROX, SKRITCH; GORMAUL still covers SKRITCH from the fight camera's side, that is the eye's side, for the fight lane.
+
+## 2026-12-26 13:10 UTC (h33/late): cyclones seen, the end lands, blind marks
+
+- **Cyclone not drawn, mended:** only the three nearest to the eye were drawn, those behind it too; the one before the hero got no place. Now five (three on Low and Medium), only those in view. My first test pictures also looked the wrong way (the fight camera turned). New form (`scale/cyclone.gdshader`): eye and arms from above; from the edge a storm on the horizon with rain down to the sea. Placed 34 again, none starts in another. Picture `cyclone.jpg`.
+- **The end:** `Finale.Over` 23 to 21.6 s, when black is full, and the page 0.1 s later. Measured in the running game: one black picture (about 0.25 s) before the page.
+- **Storm front at 10 km:** it is the cyclone seen from its edge, no front of its own. The last change to it (no gap in the crest) not seen in a picture; lightning not seen either.
+- **One blind reader** (letters mixed, one picture a size, before is 3d63c50a), before to after: R 300 5 to 6, R 1,000 **5 to 4**, R 3,000 4 to 5, R 10,000 4 to 7. Mean 4.5 to 5.5, so **not 8**. "All four are the same blue sea with islands"; only 10,000 is a place of its own. Faults named: rival sliced by my opening, night too murky, glare of the sun at 3,000, the splash ring at the feet cannot be read, nothing on land shows scale.
+- **Mended after it:** opening in a rival 0.305 to 0.205, night an eighth of the way instead of a fifth. Picture `night_1000.jpg`; not marked again.
+- **Cost on Medium** at R 4,400, software card, whales, fires and cyclones against none (`--calm=1`): 15 % at first (two pairs), about 5 % after trimming (four pairs, 459 against 481 ms, single values scatter by 6 to 10 %). **The limit of 2 % is not met by this measure.** The rain and the filled eye came after it.
+- **Tests:** SeaChecks, test/scale, all_shaders pass on the last state; test/same sums stored anew; net_test "lands" 11 PASS and programs.sh PASS (High, R 2,500 to 2,958, 0 waited) before the last shader changes. Not run: whole godot/test, modes, story, programs.sh on Medium, a real card.
