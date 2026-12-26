@@ -105,6 +105,10 @@ public sealed class Pelt
             int o = k * sz + j * sy + i; bool a = g.F[o] < 0; void Face(int to, int u, int v) { if (a == g.F[o + to] < 0) return; int p = id[o - u - v], q = id[o - v], r = id[o], s = id[o - u]; if (!a) (q, s) = (s, q); float x = MathF.Min(Looks(p, r, q), Looks(p, s, r)), y = MathF.Min(Looks(p, s, q), Looks(q, s, r)); if (MathF.Min(x, y) > 0.8f ? (m.At[p] - m.At[r]).Length < (m.At[q] - m.At[s]).Length : x > y) { m.Three(p, r, q); m.Three(p, s, r); } else { m.Three(p, s, q); m.Three(q, s, r); } }
             Face(sx, sy, sz); Face(sy, sz, sx); Face(sz, sx, sy);
         }
+        if (thing != null) for (int turn = 0; turn < 2; turn++) for (int i = 0; i < m.Index.Count; i += 3) for (int k = 0; k < 3; k++)
+        {   // where two coats meet: the packed second colour must be the same at all corners of a face, or the picture mixes it into every colour there is
+            int a = m.Index[i + k], b = m.Index[i + (k + 1) % 3]; var (u, v) = m.Print[a]; var (u1, v1) = m.Print[b]; if (v == v1 || u < 0 && u1 < 0) continue; if (u < u1 && u < 0.5f) m.Print[a] = (0, v1); else if (u1 < 0.5f) m.Print[b] = (0, v);
+        }
         for (int turn = 0; turn < 3; turn++)
         {   // where a fold is finer than the net a point may have been pulled past its neighbour: such points go to the middle between their neighbours
             var bad = new HashSet<int>(); for (int i = 0; i < m.Index.Count; i += 3) if (Looks(m.Index[i], m.Index[i + 1], m.Index[i + 2]) < 0.08f) for (int k = 0; k < 3; k++) bad.Add(m.Index[i + k]); if (bad.Count == 0) break;
@@ -187,7 +191,7 @@ public sealed class Pelt
     {
         var by = new Dictionary<Flesh, List<(Flesh.Cut, int)>>(); var order = new List<Flesh>(); var balls = new List<int>(); for (int i = 0; i < thing.Parts.Count; i++)
         {
-            var p = thing.Parts[i]; if (p.Stuff.Name != stuff || (b.Roles[i] & (Role.Hears | Role.CutsAir)) != 0 || b.Roles[i] == Role.Bites) continue; if (p.Shape is Flesh.Cut c) { if (p.Name is "lock" or "claw" or "lips") continue; if (!by.TryGetValue(c.Of, out var l)) { by[c.Of] = l = new(); order.Add(c.Of); } l.Add((c, i)); } else if (p.Shape is Turned && p.Pose.At != V.Zero) balls.Add(i);
+            var p = thing.Parts[i]; if (p.Stuff.Name != stuff || (b.Roles[i] & (Role.Hears | Role.CutsAir | Role.CutsWater)) != 0 /* ears, wings and fins are thinner than the net is fine */ || b.Roles[i] == Role.Bites) continue; if (p.Shape is Flesh.Cut c) { if (p.Name is "lock" or "claw" or "lips" or "feather" or "tail feather" or "eye spot") continue; if (!by.TryGetValue(c.Of, out var l)) { by[c.Of] = l = new(); order.Add(c.Of); } l.Add((c, i)); } else if (p.Shape is Turned && p.Pose.At != V.Zero) balls.Add(i);
         }
         foreach (var f in order) { float r = 1e9f; foreach (var (c, _) in by[f]) for (int k = c.From; k <= c.To; k++) if (k > 0 && k < f.Rings.Length - 1 || f.Rings.Length < 3) r = MathF.Min(r, MathF.Min(f.Rings[k].Wide, 0.5f * (f.Rings[k].A - f.Rings[k].B).Length)); Group(soft * r); foreach (var (c, i) in by[f]) { Tube(f, c.From, c.To, i, order.Count > 14 && f.Rings.Length < 6 ? 1 : 2); Covers.Add(i); bones.Add(i); } }
         foreach (int i in balls) { var p = thing.Parts[i]; Group(0.7f * p.Half.X); Capsule(p.Pose.At, p.Pose.At, p.Half.X, p.Half.X, i); Covers.Add(i); if (p.Colour != b.Coat.Back) Paint(p.Pose.At, p.Pose.At, 1.12f * p.Half.X, 1.12f * p.Half.X, p.Colour); } return Covers.Count > 0;
