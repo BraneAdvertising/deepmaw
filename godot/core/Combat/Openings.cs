@@ -16,9 +16,9 @@ public sealed partial class Brawl
     /// <summary>Health after the first fall; after later ones Tuning.UpHealth.</summary>
     public static float FirstUp = 0.7f;
     /// <summary>Duel only, a computer against a person: what its hits are multiplied by on each level (Match sets Edge from it), and what those of the person are by hero, so that four ways to play are worth the same. Fitted with `test/fight -- duelfit`.</summary>
-    public static readonly float[] DuelEdge = { 2.5f, 1.97f, 1.33f, 1.39f }, HeroEdge = { 0.49f, 1.05f, 0.82f, 1.05f }, /* of a rival by its species */ RivalEdge = { 0.8f, 1.05f, 0.98f, 1.32f }; public float Edge = 1; public bool Duel;
+    public static readonly float[] DuelEdge = { 1.55f, 1.6f, 1.05f, 1.15f }, HeroEdge = { 0.46f, 1.03f, 0.82f, 1.13f }, /* of a rival by its species */ RivalEdge = { 0.8f, 1.05f, 0.98f, 1.32f }; public float Edge = 1; public bool Duel;
     /// <summary>Duel only: the bigger the two are, the longer a hold locks the one who was hit first, so the same rival won 17 of 100 at R 1 and 72 at R 20. At R 1, 8, 20, 100 and beyond.</summary>
-    static float SizeEdge(float r) { float x = MathF.Log2(MathF.Max(1, r)); return x < 3 ? Num.Lerp(1.62f, 0.93f, x / 3) : x < 4.32f ? Num.Lerp(0.95f, 0.66f, (x - 3) / 1.32f) : Num.Lerp(0.66f, 1.05f, Num.Clamp01((x - 4.32f) / 2.32f)); }
+    static float SizeEdge(float r) { float x = MathF.Log2(MathF.Max(1, r)); return x < 3 ? Num.Lerp(1.52f, 0.95f, x / 3) : x < 4.32f ? Num.Lerp(0.97f, 0.7f, (x - 3) / 1.32f) : Num.Lerp(0.7f, 1.12f, Num.Clamp01((x - 4.32f) / 2.32f)); }
     /// <summary>Duel only: from the fourth minute on every hit counts for more, up to that much in the seventh: it is fought out, not waited out.</summary>
     const float LateShare = 0.7f;
     /// <summary>A leap into a guard breaks it: dazed that long.</summary>
@@ -44,6 +44,10 @@ public sealed partial class Brawl
         }
     }
 
+    /// <summary>Against a person a rival bites in two ways. The quick bite: a guard throws it off. The heavy one, drawn back longer: it goes through a guard, only a step aside or a blow into its wind-up helps. Who stands behind his guard all the time gets more of these. Before, every warning had the same answer.</summary>
+    public static float FierceOften = 0.22f, FierceGuarded = 0.55f; public const float FierceMore = 0.45f, FierceShare = 1.25f;
+    bool Gathers(Fighter a, Fighter v) => a.Computer && !v.Computer && v.Down <= 0 && w.Rng.Chance(v.Braced ? FierceGuarded : FierceOften);
+
     /// <summary>Seconds a rival shows its blow longer to a person: to see a claw go up, to understand it and to choose takes 0.3 to 0.45 s, and up to R 14 whoever took 0.4 was bitten all the same. The better ones give nothing.</summary>
     static float ForEyes(Fighter a, Fighter v) => !a.Computer || v.Computer ? 0 : a.Skill.Wit < 0.5f ? 0.08f * (1 - 0.8f * Num.Smooth(14, 45, a.M.R)) /* a giant is slow enough */ : 0;
 
@@ -60,11 +64,23 @@ public sealed partial class Brawl
     // ---------------------------------------------------------------- four ways to use the same key
     /// <summary>Seconds after which a player's string of blows starts again from the first.</summary>
     const float StringGap = 4;
-    /// <summary>What a player's key does this time: GORMAUL strikes, strikes and throws; FERROX punches and then closes its press; the other two bite. (Rivals choose by Style.Blows.)</summary>
-    bool Strikes(Fighter a)
+    /// <summary>What a player's key does this time: GORMAUL strikes, strikes and throws; FERROX punches and then closes its press; SKRITCH claws from the front and bites from the flank; DEEPMAW bites. (Rivals choose by Style.Blows.)</summary>
+    /// <summary>Checks of the bite from the front switch SKRITCH's claws off.</summary>
+    public bool Claws = true;
+    bool Strikes(Fighter a, Fighter v)
     {
-        if (a.M.Species is not (Species.Gormaul or Species.Ferrox) || !(a.Parts.ArmLeft(true) || a.Parts.ArmLeft(false))) return false; return a.M.Species == Species.Gormaul ? a.String % 3 < 2 : a.String % 2 == 0;
+        if (!(a.Parts.ArmLeft(true) || a.Parts.ArmLeft(false))) return false; return a.M.Species switch { Species.Gormaul => a.String % 3 < 2, Species.Ferrox => a.String % 2 == 0, /* claws in the face, teeth in the flank */ Species.Skritch => Claws && Flank(a, v) <= 1, _ => false };
     }
+    /// <summary>DEEPMAW has somebody in its jaws and its player presses the key again with a way to the side or back: it tears its head round and flings the other one there, instead of holding on and feeding. From FlingFrom of the hold on; pressing forward and hammering the key changes nothing.</summary>
+    public const float FlingFrom = 0.3f, FlingShare = 0.75f;
+    bool Flings(Fighter a)
+    {
+        if (a.Computer || a.M.Species != Species.Deepmaw || a.Attack != Attack.Chomp || a.Phase != Phase.Hold || a.Torn || a.T < FlingFrom * a.Hold || f[a.Victim] is not { } v || !v.M.Alive || v.Down > 0) return false;
+        var m = a.M; float x = m.In.MoveX, z = m.In.MoveZ, l = MathF.Sqrt(x * x + z * z), dx = v.M.X - m.X, dz = v.M.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (l < 0.3f || (x * dx + z * dz) / (l * d) > 0.5f || m.R < 0.7f * v.M.R) return false;
+        Tear(a, v, FlingShare); if (v.M.Alive && v.Down <= 0) { Throw(a, v, x / l, z / l); Flung[m.Id & 63]++; } return true;
+    }
+    /// <summary>How often each of them has flung somebody.</summary>
+    public readonly int[] Flung = new int[64];
     /// <summary>SKRITCH bites short and hard from the side or from behind: that much more than from the front.</summary>
     public const float FlankShare = 1.4f, SkritchHold = 0.75f;
     static float Flank(Fighter a, Fighter v) { if (a.M.Species != Species.Skritch) return 1; float dx = a.M.X - v.M.X, dz = a.M.Z - v.M.Z; return MathF.Cos(Num.AngDiff(v.M.Yaw, MathF.Atan2(dx, dz))) < 0.4f ? FlankShare : 1; }

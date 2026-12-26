@@ -7,7 +7,7 @@ namespace Deepmaw;
 /// Only the pictures of the film are drawn; between them the rules, the bodies and the camera go on in steps of a fifteenth of a second.</summary>
 public sealed class Reel
 {
-    const int W = 480, H = 270; readonly string file; readonly string[] acts; readonly int n; readonly Main main; readonly Vector2 at, sea; readonly float yaw; readonly List<Image> pictures = new(); int act, taken; float t; bool started; public const float Dt = 1 / 15f;
+    static readonly int W = (int)Main.ArgF("wide", 480), H = W * 9 / 16; readonly string file; readonly string[] acts; readonly int n; readonly Main main; readonly Vector2 at, sea; readonly float yaw; readonly List<Image> pictures = new(); int act, taken; float t; bool started; public const float Dt = 1 / 15f;
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture); static Vector2 Place(string s, Vector2 other) { if (s == null) return other; var p = s.Split(','); return new(F(p[0]), F(p[1])); }
     public Reel(Main m, string f)
     {
@@ -27,7 +27,7 @@ public sealed class Reel
             case "ray": k.Breath = t > 0; k.AimYaw = yaw; on = 0; break; case "guard": k.Guard = t > 0; on = 0; break; case "stomp": k.Stomp = t is > 0 and < 0.2f; on = 0; break; case "dash": k.Dash = t is > 0 and < 0.2f; break; case "dive": k.Down = t > 0; break; case "emerge": k.Down = t < -0.15f; k.Jump = t >= -0.15f; on = 0.6f; break;
         }
         if (a == "sunk" && main.World.Monsters.Count > 1 && main.World.Monsters[1] is { Alive: true } beaten && beaten.R < main.Player.R) { var p = main.Player; float dx = beaten.X - p.X, dz = beaten.Z - p.Z; go = MathF.Atan2(dx, dz); on = dx * dx + dz * dz > 3 * p.R * p.R ? 0.5f : 0; k.Bite = t > 0 && t % 1.2f < 0.2f; }   // the hero has beaten it: he goes there and takes it
-        if (on < 0) main.HuntOnce(ref k); else { k.MoveX = MathF.Sin(go) * on; k.MoveZ = MathF.Cos(go) * on; if (a == "walk") { k.MoveX *= 0.6f; k.MoveZ *= 0.6f; } }
+        if (t > Main.ArgF("halt", 1e9f)) on = 0; /* it stops and watches */ if (on < 0) main.HuntOnce(ref k); else { k.MoveX = MathF.Sin(go) * on; k.MoveZ = MathF.Cos(go) * on; if (a == "walk") { k.MoveX *= 0.6f; k.MoveZ *= 0.6f; } }
     }
     /// <summary>One call a frame of the engine: goes on to the next picture. play: one fifteenth of a second of the game.</summary>
     public void Step(Action<float> play)
@@ -35,9 +35,9 @@ public sealed class Reel
         if (act >= acts.Length) return; string a = acts[act]; var (lead, len) = Times(a); len = Main.ArgF("len", len);
         if (!started)
         {
-            started = true; t = -lead; var p = main.Player; bool there = a is "enter" or "won" or "lost" or "time" or "crowd" or "rise"; /* where the match has put it */ float to = there ? p.Yaw : Wet(a) ? yaw + MathF.PI : yaw; var o = there ? new Vector2(p.X, p.Z) : Wet(a) ? sea : at; float r = main.Start; p.R = p.PrevR = r; p.Mass = Growth.MassOf(r); p.X = p.PrevX = o.X; p.Z = p.PrevZ = o.Y; p.Y = p.PrevY = Wet(a) ? -1.25f * r : main.World.Island.HeightAt(o.X, o.Y) + Main.ArgF("up", 0); p.Vx = p.Vz = p.Vy = 0; p.Sunk = 0; p.Air = false; p.Yaw = p.PrevYaw = to; main.Eye.Yaw = p.Yaw + Main.ArgF("side", 0); main.Eye.Pitch = Main.ArgF("pitch", 0.22f); if (a == "roar") main.Body.Mover?.Roar(1.4f); if (a == "enter") main.Enter(); if (a == "sweep") p.Powers.SetLevel(Power.Sweep, 2); /* the hero of a film has learnt nothing yet */ over = false; if (a == "crowd") Crowd(); if (a == "sunk") Sunk();
+            if (Main.Arg("late") != null) { float l = Main.ArgF("late", 0); main.Ahead(() => main.World.Time >= l); } /* --late: seconds of the match that pass first, for snow that lies */ started = true; t = -lead; var p = main.Player; bool there = a is "enter" or "won" or "lost" or "time" or "crowd" or "rise"; /* where the match has put it */ float to = there ? p.Yaw : Wet(a) ? yaw + MathF.PI : yaw; var o = there ? new Vector2(p.X, p.Z) : Wet(a) ? sea : at; float r = main.Start; p.R = p.PrevR = r; p.Mass = Growth.MassOf(r); p.X = p.PrevX = o.X; p.Z = p.PrevZ = o.Y; p.Y = p.PrevY = Wet(a) ? -1.25f * r : main.World.Island.HeightAt(o.X, o.Y) + Main.ArgF("up", 0); p.Vx = p.Vz = p.Vy = 0; p.Sunk = 0; p.Air = false; p.Yaw = p.PrevYaw = to; main.Eye.Yaw = p.Yaw + Main.ArgF("side", 0); main.Eye.Pitch = Main.ArgF("pitch", 0.22f); if (a == "roar") main.Body.Mover?.Roar(1.4f); if (a == "enter") main.Enter(); if (a == "sweep") p.Powers.SetLevel(Power.Sweep, 2); /* the hero of a film has learnt nothing yet */ over = false; if (a == "crowd") Crowd(); if (a == "sunk") Sunk();
         }
-        if (Main.Arg("hud") == null) foreach (var c in main.GetTree().Root.FindChildren("*", "CanvasLayer", true, false)) ((CanvasLayer)c).Visible = false; float next = len * taken / n; do { play(Dt); t += Dt; if (a == "crowd") See(); if (a == "sunk" && main.World.Match is { Ending: not Core.Modes.Ending.None }) main.Closing(Dt); if (a == "rise") Rise(len); if (a is "won" or "lost" or "time") End(a); if (a is "lens" or "between" && main.World.Monsters.Count > 1) { var o = main.World.Monsters[1]; var p = main.Player; float b = a == "lens" ? 4.2f : 2.6f; o.R = o.PrevR = p.R * Main.ArgF("victim", 1); o.X = o.PrevX = p.X - MathF.Sin(yaw + 0.25f) * b * p.R; o.Z = o.PrevZ = p.Z - MathF.Cos(yaw + 0.25f) * b * p.R; o.Y = o.PrevY = main.World.Island.HeightAt(o.X, o.Z); o.In = default; o.Yaw = o.PrevYaw = yaw; } } while (t < next); shoot = true;
+        if (Main.Arg("hud") == null) foreach (var c in main.GetTree().Root.FindChildren("*", "CanvasLayer", true, false)) ((CanvasLayer)c).Visible = false; float next = len * taken / n; do { play(Dt); t += Dt; Post(); if (a == "crowd") See(); if (a == "sunk" && main.World.Match is { Ending: not Core.Modes.Ending.None }) main.Closing(Dt); if (a == "rise") Rise(len); if (a is "won" or "lost" or "time") End(a); if (a is "lens" or "between" && main.World.Monsters.Count > 1) { var o = main.World.Monsters[1]; var p = main.Player; float b = a == "lens" ? 4.2f : 2.6f; o.R = o.PrevR = p.R * Main.ArgF("victim", 1); o.X = o.PrevX = p.X - MathF.Sin(yaw + 0.25f) * b * p.R; o.Z = o.PrevZ = p.Z - MathF.Cos(yaw + 0.25f) * b * p.R; o.Y = o.PrevY = main.World.Island.HeightAt(o.X, o.Z); o.In = default; o.Yaw = o.PrevYaw = yaw; } } while (t < next); shoot = true;
     }
     /// <summary>The end of a duel in deep water (--mode=duel --foe=gormaul --rival=1.35, or 0.7 for the hero as the eater): the smaller one is knocked down beside the other.</summary>
     void Sunk()
@@ -53,6 +53,13 @@ public sealed class Reel
     {
         var p = main.Player; var e = (main.Eye.GlobalPosition - new Vector3(p.X, p.Y, p.Z)) / p.R; if (wasR > 0 && t > 0.3f) { float d = (e - was).Length(); if (d > jump) { jump = d; jumpAt = p.R; } } was = e; wasR = p.R; if (Main.Arg("say") != null) GD.Print($"RISE {t:F2} R {p.R:G5} eye {e} stage {Ladder.StageOf(p.R)}");
         if (t > 0) { p.R = main.Start * MathF.Pow(Main.ArgF("to", 4), MathF.Min(1, t / len)); p.PeakR = MathF.Max(p.PeakR, p.R); p.Mass = Growth.MassOf(p.R); p.Form = Growth.Form(p.PeakR); } if (t > len * (n - 1) / n - Dt) { GD.Print($"SHOT rising to R {p.R:G5}: largest step of the eye {jump:F2} R at R {jumpAt:G5}"); jump = 0; }
+    }
+    Camera3D post;
+    /// <summary>--post=x,y,z,tox,toy,toz: a camera that stands there and looks at that place, for what falls while the hero goes on.</summary>
+    void Post()
+    {
+        if (Main.Arg("post") is not { } s) return; if (post == null) { var q = s.Split(','); main.AddChild(post = new Camera3D { Fov = Main.ArgF("fov", 45), Near = 0.5f, Far = 20000 }); post.LookAtFromPosition(new Vector3(F(q[0]), F(q[1]), F(q[2])), new Vector3(F(q[3]), F(q[4]), F(q[5]))); }
+        post.MakeCurrent(); RenderingServer.GlobalShaderParameterSet("kaiju_arm", 0f);
     }
     int seen, bad, full; float hiddenAll, fills;
     /// <summary>In numbers what a film shows: which of nine points of the hero lie behind a rival or off the picture, and the share of the picture the largest rival takes.</summary>
@@ -81,7 +88,7 @@ public sealed class Reel
     /// <summary>After the engine has drawn: takes the picture.</summary>
     public void Take()
     {
-        if (!shoot) return; shoot = false; var i = main.GetViewport().GetTexture().GetImage(); { float c = Main.ArgF("crop", 0.62f); int w = (int)(i.GetWidth() * c), h = (int)(i.GetHeight() * c); i = i.GetRegion(new Rect2I((i.GetWidth() - w) / 2, (int)((i.GetHeight() - h) * 0.55f), w, h)); } i.Resize(W, H, Image.Interpolation.Lanczos); i.Convert(Image.Format.Rgb8); pictures.Add(i); if (++taken < n) return; GD.Print($"REEL {acts[act]} R {main.Player.R:F2} at {main.Player.X:F0},{main.Player.Y:F1},{main.Player.Z:F0} eaten {main.Player.Eaten}"); taken = 0; started = false;
-        if (++act < acts.Length) return; var s = Image.CreateEmpty(W * n, H * acts.Length, false, Image.Format.Rgb8); for (int k = 0; k < pictures.Count; k++) s.BlitRect(pictures[k], new Rect2I(0, 0, W, H), new Vector2I(W * (k % n), H * (k / n))); s.SavePng(file); GD.Print($"SHOT {file}"); QuitGuard.Now(main.GetTree());
+        if (!shoot) return; shoot = false; var i = main.GetViewport().GetTexture().GetImage(); { float c = Main.ArgF("crop", 0.62f); int w = (int)(i.GetWidth() * c), h = (int)(i.GetHeight() * c); i = i.GetRegion(new Rect2I((i.GetWidth() - w) / 2, (int)((i.GetHeight() - h) * 0.55f), w, h)); } i.Resize(W, H, Image.Interpolation.Lanczos); i.Convert(Image.Format.Rgb8); if (Main.Arg("each") != null) { i.SaveJpg($"{file[..^4]}_{taken:D3}.jpg", 0.92f); i.Resize(16, 9); } /* a long film: every picture a file of its own */ pictures.Add(i); if (++taken < n) return; GD.Print($"REEL {acts[act]} R {main.Player.R:F2} at {main.Player.X:F0},{main.Player.Y:F1},{main.Player.Z:F0} eaten {main.Player.Eaten}"); taken = 0; started = false;
+        if (++act < acts.Length) return; var s = Image.CreateEmpty(Math.Min(16384, W * n), H * acts.Length, false, Image.Format.Rgb8); for (int k = 0; k < pictures.Count; k++) s.BlitRect(pictures[k], new Rect2I(0, 0, W, H), new Vector2I(W * (k % n), H * (k / n))); s.SavePng(file); GD.Print($"SHOT {file}"); QuitGuard.Now(main.GetTree());
     }
 }

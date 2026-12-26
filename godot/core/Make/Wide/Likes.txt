@@ -20,22 +20,15 @@ candy house, sweet house: gingerbread house*
 brass band, marching band, orchestra: four person* with a trumpet
 rock band, band: four person* with a guitar
 choir: five singing person*
-t-rex, trex, t rex, tyrannosaurus, tyrannosaurus rex: big angry dinosaur*
+t-rex, trex, t rex, tyrannosaurus, tyrannosaurus rex: big dinosaur*
 triceratops, stegosaurus, diplodocus, brontosaurus: big dinosaur*
 bin lorry, bin truck, garbage truck, rubbish truck, dustbin lorry, food truck, delivery truck, lorry: truck*
 ice cream van, ice cream truck: van* with an ice cream
 sheepdog, corgi, bulldog, terrier, collie, husky, guard dog, sausage dog, pug, spaniel, poodle, labrador, golden retriever: dog*
 race car, racing car, convertible, go kart, go-kart: fast sports car*
-kebab: hot dog*
 curry, stew, porridge, custard, yoghurt, broth, gravy: soup*
 coffee: brown cup*
-koala: small grey bear*
-kangaroo: big brown rabbit*
-otter, beaver, weasel, ferret, meerkat: small brown squirrel*
-raccoon, badger: small panda*
-sloth: slow bear*
-skunk: black squirrel*
-guinea pig, hamster, gerbil, chinchilla: small fat mouse*
+hamster, gerbil, chinchilla: small fat mouse*
 werewolf: big angry wolf*
 griffin, gryphon: lion* with wings
 phoenix: burning eagle*
@@ -88,7 +81,6 @@ quad, quad bike: motorcycle*
 monorail, bullet train, tram, metro, underground train: fast train*
 golf cart, bumper car, dodgem: small car*
 pliers, tongs, monkey wrench: spanner*
-drill, power drill: screwdriver*
 hose, garden hose: green rope*
 iron: small heavy steel boat*
 cushion, sponge, pincushion: small pillow*
@@ -100,11 +92,10 @@ keyboard, computer keyboard: computer*
 computer mouse: small remote control*
 match, matchstick: small torch*
 comet, asteroid, meteor, meteorite, shooting star: burning rock*
-smoke, steam, fog, mist: grey cloud*
-rain, rain cloud: dark cloud*
+smoke, steam: grey cloud*
+rain cloud: dark cloud*
 icicle: ice cactus*
 mole, shrew: small black mouse*
-lemur: small monkey*
 narwhal: whale* with a horn
 costume, uniform, clothes, outfit: shirt*
 foot, feet: boot*
@@ -115,8 +106,6 @@ belt: brown rope*
 ruler, tape measure: small brown stick*
 thermometer: test tube*
 eraser, rubber: small pink soap*
-stapler, tape: calculator*
-bagpipe: accordion*
 scales, scale: seesaw*
 brownie: small chocolate cake*
 wig: black feather*
@@ -132,41 +121,38 @@ lollipop lady: person* with a lollipop
 dj, rapper, singer, opera singer: singing person*
 popstar, pop star, rockstar, rock star, guitarist: person* with a guitar
 drummer: person* with a drum kit
-school, university, hospital, library, museum, town hall, hotel, motel, block of flats, flat, apartment, apartment block, office, office block: big house*
+library, museum, town hall, hotel, motel, block of flats, flat, apartment, apartment block, office, office block: big house*
 prison, jail, dungeon: stone tower*
 gym, arcade, casino, laundromat, bowling alley: shop*
 circus, big top, circus tent, marquee: big striped tent*
 gazebo, pavilion, bandstand: small temple*
-pigsty, chicken coop, hen house, stable: small barn*
+pigsty, stable: small barn*
 balcony, porch: stage*
 attic, basement, cellar, den, pillow fort, blanket fort: tent*
 pier, jetty, dam: long bridge*
 roundabout: carousel*
 crazy golf, golf course, football pitch, tennis court: goal*
 billboard: big traffic sign*
-steamroller, road roller, cement mixer, concrete mixer, milk float, snowplough, snow plough, snowplow: truck*
-combine harvester, harvester: big yellow tractor*
+steamroller, road roller, milk float, snowplough, snow plough, snowplow: truck*
 hearse: long black car*
 horse box: trailer*
 segway, hoverboard: skateboard*
-pogo stick: bouncy stick*
 stilts: two long stick
 zip line, zipline, washing line, clothes line, clothesline: long rope*
-cable car, ski lift, chair lift: elevator*
-water slide, waterslide, log flume, helter-skelter, helter skelter: big slide*
+chair lift: elevator*
+helter-skelter, helter skelter: big slide*
 tyre swing, tree swing, rope swing: swing*
 pedalo, paddleboat, banana boat, tugboat, lilo, inflatable boat: small boat*
 scuba diver, frogman: person* with a helmet
 space suit, spacesuit, diving suit: astronaut*
 life jacket: orange shirt*
-carrot cake, sponge cake, dumpling, crumpet, flapjack: cake*
+carrot cake, sponge cake, crumpet, flapjack: cake*
 eclair, scone, cinnamon roll, yorkshire pudding: bread*
 macaron: pink doughnut*
 popsicle, sundae, banana split, candy floss, cotton candy: pink ice cream*
 jelly bean, jellybean: small bean*
 fortune cookie: biscuit*
-nachos, quesadilla: taco*
-ramen, noodle soup: spaghetti
+quesadilla: taco*
 fried chicken, roast chicken: chicken leg*
 fish finger, fish fingers: chicken nugget*
 scrambled eggs, omelette, omelet: fried egg*
@@ -174,7 +160,6 @@ boiled egg, dragon egg, dinosaur egg: big egg*
 mash, mashed potato, mashed potatoes: potato*
 granola, trail mix: bowl* full of corn
 peanut butter: butter*
-bubble tea: drink*
 espresso, latte, cappuccino: small brown cup*
 lunch box, lunchbox, shoe box, shoebox, cardboard box: box*
 thermos, thermos flask, water bottle, flask: bottle*
@@ -192,7 +177,6 @@ dumbbell, barbell, weight, kettlebell: small heavy steel ball*
 running track, racetrack, race track: long rug*
 bauble, marble: small shiny ball*
 fairy lights, christmas lights: five light bulb*
-lava lamp: glowing bottle*
 wreath, mistletoe, clover, four leaf clover, shamrock: green flower*
 ice rink: flat ice table*
 bubble bath: bathtub* full of bubbles
@@ -221,5 +205,23 @@ solar system: planet* with a sun
 cup of coffee, coffee cup, mug of coffee: brown cup*
 hot chocolate, cocoa: brown cup*
 cat tree, scratching post: tree house*
-jelly, jello: red slime*
 driver, bus driver, taxi driver, truck driver, lorry driver, train driver, racing driver, pilot, conductor: person* with a hat
+firefly, glow worm, lightning bug: small glowing bee*
+moat: round pond*
+flying carpet, magic carpet: flying rug*
+nightcap, bonnet, beanie, beret, sombrero, bobble hat: hat*
+marshmallow: white pillow*
+# what happens to a place and is no thing: a cloud, a sun or a light that brings it. Which kind of weather it is stands in Sky.cs, for whoever makes the sky
+rain, rainstorm, downpour, drizzle, rainfall, monsoon, cloudburst, rain shower, heavy rain, rainy day: big grey cloud* that pours water
+snowstorm, blizzard, snowfall, heavy snow, snow shower: huge white cloud* that pours snow
+hailstorm, hail: big grey cloud* that throws ice
+thunderstorm, thunder storm, storm, thunder, lightning storm, stormy weather: huge black cloud* that throws lightning
+fog, mist, haze, foggy weather: huge flat white cloud*
+sandstorm, dust storm, duststorm: huge flat yellow cloud* that blows sand
+gale, windstorm, strong wind, breeze, gust, gust of wind, wind: white cloud* that blows air
+hurricane, cyclone, typhoon, twister, whirlwind: huge tornado*
+aurora, aurora borealis, northern lights, northern light, southern lights, polar lights: huge wide green glowing cloud*
+sunrise, dawn, sunset, dusk: huge glowing sun*
+heatwave, heat wave, sunshine, sunny day, summer day: huge burning sun*
+eclipse, solar eclipse: huge black sun*
+starry night, starry sky, meteor shower, shooting stars, falling stars: 12 glowing star*

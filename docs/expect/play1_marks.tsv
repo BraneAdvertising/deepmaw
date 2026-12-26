@@ -1,0 +1,61 @@
+number	request	K	R	picture	reason
+1	a trampoline	right	right	right	
+2	sofa	right	right	right	
+3	tall ladder	right	right	right	
+4	pizza	right	right	right	
+5	ice cream	right	right	right	
+6	paper planes	half	wrong	half	Full-size gliders, not paper planes.
+7	grand piano	right	right	right	
+8	bowling ball	half	half	half	Leather ball, not a bowling ball.
+9	butterfly swarm	right	wrong	right	
+10	tiny dragon	right	right	right	
+11	traffic cone	right	right	right	
+12	blimp	right	wrong	right	
+13	disco ball	right	right	right	
+14	sandcastle	right	right	right	
+15	robot butler	right	right	right	
+16	rain cloud	half	half	half	Plain cloud, no rain.
+17	jet ski	half	half	half	Motorboat instead of jet ski.
+18	marshmallows	wrong	wrong	wrong	Lollipops instead of marshmallows.
+19	parrot	right	right	right	
+20	knitting grandma	right	right	half	
+21	a flock of angry seagulls	right	half	right	
+22	a brass marching band	right	half	notseen	
+23	giant inflatable swan	right	wrong	right	
+24	ten tiny chefs with frying pans	right	half	right	
+25	a wooden rowing boat	right	right	right	
+26	shopping cart full of cabbages	right	right	right	
+27	a metal trash can	right	right	right	
+28	a sleepy hedgehog in a nightcap	half	half	half	Nightcap missing.
+29	a row of parked bicycles	right	wrong	right	
+30	a stack of pancakes with syrup	half	half	half	No syrup; separate pancakes rather than a clear stack.
+31	a giant balloon dog	half	wrong	half	Real giant dog, not a balloon dog.
+32	three juggling clowns	right	half	right	
+33	a cardboard box fort	half	wrong	half	Paper castle, not a cardboard box fort.
+34	a fire hydrant spraying water	right	right	right	
+35	a fish tank full of goldfish	half	half	right	Only one goldfish, tank not full.
+36	a ghost on roller skates	right	right	half	
+37	a sheep wearing sunglasses	right	right	half	
+38	a school bus full of penguins	right	wrong	right	
+39	a row of wind chimes	wrong	wrong	wrong	Drums instead of wind chimes.
+40	a crocodile in a bathtub	right	right	half	
+41	a baby elephant that charges the monster	right	right	right	
+42	a shopping trolley with a rocket engine	right	right	right	
+43	a giant sneaker that stomps the ground	right	right	right	
+44	a mother duck leading ducklings in a line	half	half	notseen	Six same-size ducks, no distinct ducklings.
+45	a bridge made of spaghetti across the road	half	half	half	Wooden bridge, no spaghetti.
+46	two firefighters with a water hose	half	half	half	No water hose or spraying.
+47	a snowman that sneezes glitter	right	right	right	
+48	an old steam train stopping across the street	right	wrong	right	
+49	a cheese wheel rolling down the street	wrong	wrong	notseen	Cheese box on wheels, not a cheese wheel.
+50	a tortoise carrying a tiny umbrella	right	half	right	
+51	a pirate ship on wheels with black sails	right	wrong	right	
+52	a roller coaster looping around a lamp post	right	wrong	right	
+53	a giant red rubber ball that bounces off the monster's head	right	half	half	
+54	dozens of tiny toy cars driving in a line	half	wrong	half	Six cars, not dozens.
+55	a grumpy orange cat that refuses to move	right	right	right	
+56	a teddy bear drifting down on a parachute	half	half	half	Bear flies separately; not hanging from parachute.
+57	a giant cartoon hand rising from the road to wave	half	half	half	Glove instead of a hand.
+58	a flying carpet with a tea set on top	half	half	half	Only a spoon, no tea set.
+59	a vending machine dispensing sodas	right	right	right	
+60	a bubble machine blowing giant bubbles	half	half	half	Coffee machine, not a bubble machine.

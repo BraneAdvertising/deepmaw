@@ -47,7 +47,7 @@ public sealed class Calm
     public float In(int i) => All ? 1 : S.Powers[i].Level == 0 || came[i] <= 0 ? 0 : UiSettings.LessMotion ? 1 : Mathf.Clamp(came[i] / Enter, 0, 1);
     public bool Moving { get { if (All) return false; for (int i = 0; i < 5; i++) if (In(i) is > 0 and < 1) return true; return false; } }
     /// <summary>The word under it, until it has been used once.</summary>
-    public string Under(HudState.Power p) => used.Contains(p.Id) ? "" : p.Id switch { "atomic" => "One huge blast", "dash" => "Leap ahead", "stomp" => "Shake the ground", "sweep" => "Hit all round", _ => "Hold to burn" };
+    public string Under(HudState.Power p) => used.Contains(p.Id) ? "" : p.Id switch { "atomic" => "Huge blast", "dash" => "Leap ahead", "stomp" => "Quake", "sweep" => "All round", _ => "Hold it" };
     /// <summary>For tests: as if nothing had been used yet.</summary>
     public void Forget() => used.Clear();
 }

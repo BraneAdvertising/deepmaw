@@ -35,6 +35,10 @@ public sealed class KaijuModel
         }
         return scene;
     }
+    /// <summary>How much of the light in the shade of houses the hide takes (shaders/look/body.gdshaderinc).</summary>
+    float Street => who == Species.Gormaul ? 0 : 1;
+    /// <summary>1: DEEPMAW is dark blue from the smallest size on, 0: green while young, as his picture is painted. Decision of the lead session of 26 December, open for the owner. --blueyoung=0 to compare.</summary>
+    static readonly float Blue = Main.ArgF("blueyoung", 1);
     float Bump => who == Species.Gormaul ? 1 : 0.89f;
     /// <summary>One of the form's pictures (assets/kaiju/hide, cut out of the model by tools/port/kaiju_maps.py).</summary>
     Texture2D Picture(string n) => Sized.Load($"res://assets/kaiju/hide/{System.IO.Path.GetFileNameWithoutExtension(path)}_{n}.webp") /* path may be the joined model of the package */;
@@ -42,12 +46,12 @@ public sealed class KaijuModel
     ShaderMaterial Hide(string part)
     {
         var h = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/kaiju_skin.gdshader"), ResourceName = part }; foreach (var n in new[] { "skin", "relief", "orm", "light", "when" }) h.SetShaderParameter(n, Picture(n)); h.SetShaderParameter("hurt_skin", Picture("hurt")); h.SetShaderParameter("hurt_relief", Picture("torn"));
-        h.SetShaderParameter("bump", Bump); h.SetShaderParameter("colour", light[(int)who]); h.SetShaderParameter("kin", (int)who); h.SetShaderParameter("machine", who == Species.Ferrox ? 1f : 0f); { var k = Core.Body.Blood.Of(who); h.SetShaderParameter("blood_dark", new Vector3(k.Dark.R, k.Dark.G, k.Dark.B)); h.SetShaderParameter("blood_pale", new Vector3(k.Pale.R, k.Pale.G, k.Pale.B)); h.SetShaderParameter("blood_fat", new Vector3(k.Fat.R, k.Fat.G, k.Fat.B)); h.SetShaderParameter("repaint", who == Species.Gormaul ? 0f : 1f); } h.SetShaderParameter("hurt", 0f); h.SetShaderParameter("charge", 0f); return h;
+        h.SetShaderParameter("bump", Bump); h.SetShaderParameter("colour", light[(int)who]); h.SetShaderParameter("kin", (int)who); h.SetShaderParameter("machine", who == Species.Ferrox ? 1f : 0f); { var k = Core.Body.Blood.Of(who); h.SetShaderParameter("blood_dark", new Vector3(k.Dark.R, k.Dark.G, k.Dark.B)); h.SetShaderParameter("blood_pale", new Vector3(k.Pale.R, k.Pale.G, k.Pale.B)); h.SetShaderParameter("blood_fat", new Vector3(k.Fat.R, k.Fat.G, k.Fat.B)); h.SetShaderParameter("repaint", who == Species.Gormaul ? 0f : 1f); } h.SetShaderParameter("hurt", 0f); h.SetShaderParameter("charge", 0f); h.SetShaderParameter("street_share", Street); h.SetShaderParameter("soak_dark", who == Species.Deepmaw ? 0f : 1f); if (who == Species.Deepmaw) h.SetShaderParameter("blue_young", Blue); return h;
     }
     /// <summary>Eyes, mouth, visor and fur: never wounded, but they thin out in the lens like the rest.</summary>
     ShaderMaterial Plain(string part)
     {
-        var h = new ShaderMaterial { Shader = GD.Load<Shader>(part == "fur" ? "res://shaders/kaiju_fur.gdshader" : "res://shaders/kaiju_plain.gdshader"), ResourceName = part }; foreach (var n in new[] { "skin", "relief", "orm" }) h.SetShaderParameter(n, Picture(n)); h.SetShaderParameter("lamp", Picture("light")) /* light is the name of a function there */; h.SetShaderParameter("bump", Bump); if (part == "fur") h.SetShaderParameter("kin", (int)who); return h;
+        var h = new ShaderMaterial { Shader = GD.Load<Shader>(part == "fur" ? "res://shaders/kaiju_fur.gdshader" : "res://shaders/kaiju_plain.gdshader"), ResourceName = part }; foreach (var n in new[] { "skin", "relief", "orm" }) h.SetShaderParameter(n, Picture(n)); h.SetShaderParameter("lamp", Picture("light")) /* light is the name of a function there */; h.SetShaderParameter("bump", Bump); h.SetShaderParameter("street_share", Street); h.SetShaderParameter("soak_dark", who == Species.Deepmaw ? 0f : 1f); if (part == "fur") h.SetShaderParameter("kin", (int)who); return h;
     }
     static T Find<T>(Node n) where T : Node { if (n is T t) return t; foreach (var c in n.GetChildren()) { var r = Find<T>(c); if (r != null) return r; } return null; }
 }

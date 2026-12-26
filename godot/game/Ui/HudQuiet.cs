@@ -39,6 +39,7 @@ public partial class HudQuiet : Hud
     {
         const float s = 62, gap = 30; bool all = Calm.All; for (int n = 0; n < 5; n++)
         {
+            if (only >= 0 && n != only) continue;
             var p = S.Powers[n]; if (Calm.In(n) <= 0) continue; var (x, down) = Slot(b, n, s, gap); b.DrawSetTransform(new Vector2(0, down)); string under = all ? "" : Calm.Under(p);
             bool lk = p.Level == 0; var box = new Rect2(x, 12, s, s); b.Box(box, Coach?.Pointed == p.Id ? SlotCoach : p.Ready ? SlotOn : Slot); b.Icon(p.Id, box.GetCenter(), 34, lk ? new Color(UiStyle.Bone, 0.38f) : p.Cooldown > 0 ? new Color(UiStyle.Bone, 0.16f) /* the number stands on it */ : p.Id == "atomic" ? new Color("d8ff3a") : Colors.White);
             if (lk && p.Need > 0) { b.Rect(x + 6, 12 + s - 8, s - 12, 3, new Color(UiStyle.Bone, 0.16f)); b.Rect(x + 6, 12 + s - 8, (s - 12) * Mathf.Min(1, p.Have / (float)p.Need), 3, UiStyle.Lure); }

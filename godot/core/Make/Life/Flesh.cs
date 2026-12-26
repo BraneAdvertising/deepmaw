@@ -41,10 +41,12 @@ public sealed class Flesh
     }
     /// <summary>The piece from one slice to another.</summary>
     public Shape Piece(int from, int to) => new Cut(this, from, to);
+    /// <summary>The same body in another coat, for one part of it: "a pink mane".</summary>
+    internal Flesh Twin(Coat coat) { var f = (Flesh)MemberwiseClone(); f.Coat = coat; return f; }
     /// <summary>A shape cut from a body: a wish for another colour reaches the coat through it.</summary>
     internal sealed class Cut : Shape
     {
-        internal Flesh Of => f; internal int From => from; internal int To => to;
+        internal Flesh Of => f; internal Cut Dyed(Flesh other) => new(other, from, to) { Wall = Wall }; internal int From => from; internal int To => to;
         readonly Flesh f; readonly int from, to; readonly V half, middle;
         public Cut(Flesh f, int from, int to) { this.f = f; this.from = from; this.to = to; V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; for (int k = 0; k <= 2 * (to - from); k++) for (int i = 0; i < 12; i++) { V p = f.At(from + 0.5f * k, i * MathF.Tau / 12); lo = V.Least(lo, p); hi = V.Most(hi, p); } half = (hi - lo) * 0.5f; middle = (hi + lo) * 0.5f; }
         public override (V, V) Bounds => (half, middle);

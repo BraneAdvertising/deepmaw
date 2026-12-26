@@ -135,4 +135,50 @@ if (part == "breath")
         Console.WriteLine($"{way}, {sp}: breath at R {string.Join(" ", rows.Select(q => q.At < 0 ? "never" : $"{q.R:F0}"))}; minute {string.Join(" ", rows.Select(q => q.At < 0 ? "-" : $"{q.At / 60:F1}"))}; 120th living thing at R {string.Join(" ", rows.Select(q => $"{q.Full:F0}"))}; living things eaten by R 28 / 50 / 120: {string.Join(" ", rows.Select(q => $"{q.L28}/{q.L50}/{q.L120}"))}; R 28 after {string.Join(" ", rows.Select(q => $"{q.T28 / 60:F1}"))}, R 120 after {string.Join(" ", rows.Select(q => $"{q.T120 / 60:F1}"))} min | {string.Join(" ", rows.Select(q => q.Menu))}");
     }
 }
+// hours of play over modes, sizes, species and ways of playing: hours <first> <step> <minutes of play>. Only faults are told: errors, numbers that are none, bodies under the ground, somebody on one spot, slow steps, matches without an end
+if (part == "hours")
+{
+    string[] odd = { "anvil", "piano", "oil", "glue", "camp fire", "siren", "meat", "wall", "dancing dog", "cow that sings", "lion that chases the monster", "duck that gives eggs", "balloon with wings", "boat", "umbrella", "drone", "horse with wings", "mirror that copies itself", "robot that throws balls", "giant snail", "tent", "elevator", "bomb that bursts", "wolf", "ladder with wings", "car", "fan", "burning car", "ice wall", "honey", "bed with wheels", "dragon", "shark", "church", "trampoline", "crocodile that eats the monster", "snake that holds the monster", "lamp that follows me", "chair that jumps", "magnet that pulls the monster" };
+    int first = int.Parse(args[1]), stride = int.Parse(args[2]); float left = 60 * float.Parse(args[3]); var played = new SortedDictionary<string, (int N, float S, int Won, int Lost, int Time, int None)>(); int faults = 0; void Say(string t) { faults++; Console.WriteLine("FAULT " + t); Console.Out.Flush(); }
+    for (int k = first; left > 0; k += stride)
+    {
+        var d = new Rng((uint)k * 7919 + 5); Species Any() => (Species)d.Int(4); string mode = Environment.GetEnvironmentVariable("ONLY") ?? (k % 10) switch { 0 or 1 => "duel", 2 => "feast", 3 or 4 or 5 => "free", 6 => "late", 7 or 8 => "maker", _ => "survival" }; uint seed = (uint)(1000 + k); Setup s; string who = "";
+        if (mode == "duel") { s = Setup.Duel(seed, Any(), (Level)d.Int(4)); s.Hero = Any(); s.StartR = new[] { 0.6f, 1.1f, 2.18f, 5, 12, 40, 150, 900 }[d.Int(8)]; who = $"{s.Hero} - {s.Rivals[0].Species} {s.Rivals[0].Level} R {s.StartR}"; }
+        else if (mode == "feast") { s = Setup.Feast(seed); s.Hero = Any(); s.StartR = new[] { 0.3f, 1.1f, 3, 9 }[d.Int(4)]; who = $"{s.Hero} R {s.StartR}"; }
+        else if (mode == "free") { s = Setup.Free(seed, d.Int(4), (Level)d.Int(4)); s.Hero = Any(); s.StartR = new[] { 0.2f, 0.3f, 1.1f, 1.1f, 4, 25, 80, 400, 3000 }[d.Int(9)]; s.InTurn = d.Chance(0.3f); foreach (var q in s.Rivals) q.Species = Any(); who = $"{s.Hero} R {s.StartR}, {s.Rivals.Count} rivals"; }
+        else if (mode == "late") { s = Setup.Free(seed, d.Int(4), (Level)d.Int(4)); s.Hero = Any(); int st = 1 + d.Int(5); s.BeginIn(st); who = $"{s.Hero} stage {st}, {s.Rivals.Count} rivals"; }
+        else if (mode == "maker") { s = Setup.Making(seed, 1 + d.Int(3), Any(), d.Int(2)); who = $"{s.Rivals.Count} {s.Rivals[0].Species}"; }
+        else { s = Setup.Survival(seed, 1 + d.Int(4)); foreach (var q in s.Rivals) q.Species = Any(); who = $"{s.Rivals.Count} hunters"; }
+        float cap = mode switch { "duel" => 1300, "feast" => 720, "maker" or "survival" => 1000, _ => 3600 }; string way = ""; Ending end = Ending.None; float time = 0; var slow = new List<string>();
+        try
+        {
+            var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Hour = d.Range(0, 24), Rules = s }); Populate.Town(w); w.Isles ??= new Isles(w, s.Far); Match g = null; Survival v = null; Action think; Func<Ending> End;
+            if (mode == "maker") { var mk = new Maker(w, s); v = mk.Game; v.Settle(w.Town, seed); var wy = (Way)d.Int(10); way = wy.ToString(); var b = new MakerPilot(mk, wy, d.Range(0.2f, 1), seed, wy == Way.Lazy ? odd[d.Int(odd.Length)] : null); think = () => b.Step(World.Dt); End = () => v.Ending; }
+            else if (mode == "survival") { v = new Survival(w, s, w.Town); v.Settle(w.Town, seed); var b = new Runner(v, d.Range(0, 1), seed); think = () => b.Step(World.Dt); End = () => v.Ending; }
+            else
+            {
+                g = w.Match = new Match(w, s, new Brawl(), w.Town); g.Hero.Frenzy = new Frenzy(); int p = d.Int(3); way = p == 0 ? "person" : p == 1 ? "person with sign" : "pilot"; End = () => g.Ending; if (p < 2) { var b = new HumanPilot(g, seed) { Sign = p == 1 || mode is "free" or "late" ? new Lead() : null }; think = () => b.Step(w); } else { var b = new Pilot(g, d.Range(0.1f, 0.9f), seed); think = () => b.Step(w); }
+            }
+            const int most = 24; var ax = new float[most]; var ay = new float[most]; var az = new float[most]; var since = new float[most]; var under = new float[most]; var told = new bool[most]; var toldU = new bool[most]; var toldS = new bool[most]; var clock = new System.Diagnostics.Stopwatch(); float pm = 0, px = 0, pz = 0, ps = 0; bool pt = false;
+            while ((end = End()) == Ending.None && w.Time < cap)
+            {
+                think(); clock.Restart(); w.Step(); double ms = clock.Elapsed.TotalMilliseconds; if (ms > 400 && w.Time > 3 && slow.Count < 3) slow.Add($"{ms:F0} ms at {w.Time:F0} s"); w.Events.Clear(); bool space = w.Isles?.Skies is { Out: true };
+                if (v != null) { var o = v.Person; if (!float.IsFinite(o.X + o.Y + o.Z + o.Vx + o.Vz + o.Vy)) { Say($"{k} {mode} {who} {way}: the person is no number at {w.Time:F1} s"); break; } if (o.Here && o.Y < w.Island.HeightAt(o.X, o.Z) - 0.8f) { pm += World.Dt; if (pm is > 1 and < 1.02f) Say($"{k} {mode} {who} {way}: person {w.Island.HeightAt(o.X, o.Z) - o.Y:F1} m under the ground at {w.Time:F0} s, {o.X:F0},{o.Z:F0}"); } }
+                if (v != null) { var o = v.Person; float go = MathF.Sqrt(o.MoveX * o.MoveX + o.MoveZ * o.MoveZ); if (!o.Here || o.Under > 0 || o.Down || go < 0.3f || MathF.Abs(o.X - px) + MathF.Abs(o.Z - pz) > 0.3f) { px = o.X; pz = o.Z; ps = w.Time; pt = false; } else if (w.Time - ps > 8 && !pt && !Enumerable.Range(0, 8).Any(q => { float ex = o.X + 0.12f * MathF.Sin(q * MathF.PI / 4), ez = o.Z + 0.12f * MathF.Cos(q * MathF.PI / 4); return !v.Cover.Solid(ex, o.Y + 1, ez) && w.Island.HeightAt(ex, ez) >= 0.2f; })) { pt = true; float h = w.Island.HeightAt(o.X, o.Z); Say($"{k} {mode} {who} {way}: the PERSON cannot move since {ps:F0} s at {o.X:F0},{o.Z:F0}, ground {h:F1}, y {o.Y:F1}, in a wall {w.Town.Solid(o.X, o.Y + 1, o.Z)}, in a thing {v.Maker != null && v.Maker.Solid(o.X, o.Y + 1, o.Z)}, on something {v.Maker?.Doings.Find(o.No)?.On.Thing.Name}, air {o.Air}"); } }
+                for (int i = 0; i < w.Monsters.Count && i < most; i++)
+                {
+                    var m = w.Monsters[i]; if (!float.IsFinite(m.X + m.Y + m.Z + m.R + m.Yaw + m.Mass + m.Vx + m.Vz + m.Vy) || m.R <= 0) { Say($"{k} {mode} {who} {way}: {m.Species} {i} is no number at {w.Time:F1} s"); goto over; } if (!m.Alive) { since[i] = w.Time; continue; } bool hero = i == 0 && v == null; string name = $"{(hero ? "hero" : "rival")} {m.Species} R {m.R:G3}";
+                    float ground = w.Island.HeightAt(m.X, m.Z); if (!space && m.Y < ground - 0.5f * m.R - 0.3f) { under[i] += World.Dt; if (under[i] > 1 && !toldU[i]) { toldU[i] = true; Say($"{k} {mode} {who} {way}: {name} is {(ground - m.Y) / m.R:F1} R under the ground for a second at {w.Time:F0} s, {m.X:F0},{m.Z:F0} air {m.Air} held {m.Carried}"); } } else under[i] = 0;
+                    if (!space && !m.Air && m.Y > MathF.Max(ground, w.Town?.FloorAt(m.X, m.Z, m.Y, 0) ?? ground) + 6 * m.R + 30 && m.Y > 6 * m.R + 30 && !toldS[i]) { toldS[i] = true; Say($"{k} {mode} {who} {way}: {name} stands {(m.Y - ground) / m.R:F1} R above the ground at {w.Time:F0} s"); }
+                    float dx = m.X - ax[i], dy = m.Y - ay[i], dz = m.Z - az[i], wants = MathF.Sqrt(m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ); if (dx * dx + dy * dy + dz * dz > MathF.Pow(1.5f * m.R + 1, 2) || m.Downed > 0 || g?.Finale != null || v?.Hunters.Find(x => x.M == m)?.State == Hunt.Held /* caught by the maker */) { ax[i] = m.X; ay[i] = m.Y; az[i] = m.Z; since[i] = w.Time; told[i] = false; }
+                    else if (w.Time - since[i] > (hero ? 30 : 60) && !told[i]) { told[i] = true; var q = v == null ? g.Minds.Find(x => x.M == m) : null; var h = v?.Hunters.Find(x => x.M == m); Say($"{k} {mode} {who} {way}: {name} on one spot since {since[i]:F0} s at {m.X:F0},{m.Z:F0} depth {m.Depth / m.R:F1} R, wants {wants:F1}, eaten {m.Eaten}, {q?.Wish.ToString() ?? h?.State.ToString()}"); }
+                }
+            }
+            over: time = w.Time; if (end == Ending.None && w.Time >= cap) Say($"{k} {mode} {who} {way}: no end after {cap:F0} s, R {w.Monsters.FirstOrDefault()?.R:G4}{(v != null ? $", rescue {v.Rescue:F0}, person here {v.Person.Here}, down {v.Person.Down}, at {v.Person.X:F0},{v.Person.Z:F0}, landing {v.LandX:F0},{v.LandZ:F0}, hunters {string.Join(" ", v.Hunters.Select(h => h.State))}" : "")}");
+        }
+        catch (Exception e) { Say($"{k} {mode} {who} {way}: ERROR {e.ToString().Replace('\n', ' ')[..Math.Min(900, e.ToString().Length)]}"); }
+        if (slow.Count > 0) Console.WriteLine($"SLOW {k} {mode} {who} {way}: {string.Join(", ", slow)}"); left -= MathF.Max(time, 1); var a = played.GetValueOrDefault(mode); played[mode] = (a.N + 1, a.S + time, a.Won + (end == Ending.Won ? 1 : 0), a.Lost + (end == Ending.Lost ? 1 : 0), a.Time + (end == Ending.Time ? 1 : 0), a.None + (end == Ending.None ? 1 : 0));
+    }
+    foreach (var (n, a) in played) Console.WriteLine($"TOTAL {n}: {a.N} matches, {a.S / 3600:F2} h, won {a.Won}, lost {a.Lost}, clock {a.Time}, without an end {a.None}"); Console.WriteLine($"DONE faults {faults}, memory {GC.GetTotalMemory(true) >> 20} MB");
+}
 sealed class Level0 : IGround { public float HeightAt(float x, float z, float y) => Island.Plate; }
