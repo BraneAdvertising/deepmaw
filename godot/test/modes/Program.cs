@@ -20,6 +20,11 @@ if (args.Length > 1 && args[0] == "deeds") { DeedWatch.Run(args[1].Split(",")); 
 if (args.Length > 1 && args[0] == "cost") { MakerCost.Run(args[1].Split(",")); return 0; }
 if (args.Length > 1 && args[0] == "watch") { BeastWatch.Run(args[1]); return 0; }
 if (args.Length > 2 && args[0] == "scene") { SceneSearch.Run(int.Parse(args[1]), args[2].Split(","), args.Contains("tell")); return 0; }
+if (args.Length > 2 && args[0] == "rides") { RideSearch.Run(int.Parse(args[1]), args[2].Split(","), args.Contains("tell")); return 0; }
+if (args.Length > 1 && args[0] == "parts") { SeatList.Parts(args[1]); return 0; }
+if (args.Length > 1 && args[0] == "holds") { SeatList.Run(args[1]); return 0; }
+if (args.Length > 1 && args[0] == "tale") { Tale.Run(args[1]); return 0; }
+if (args.Length > 1 && args[0] == "sixty") { Sixty.List(args[1]); return 0; }
 if (args.Length > 1 && args[0] == "meaning") { MakerWords.List(args[1].Split(",")); return 0; }
 var T = Stopwatch.StartNew(); string mode = args.Length > 0 ? args[0] : ""; int n = args.Length > 1 ? int.Parse(args[1]) : 200;
 if (mode == "duel") { foreach (Level l in Enum.GetValues<Level>()) foreach (float k in new[] { 0.3f, 0.6f, 0.85f }) Console.WriteLine($"{l,-7} skill {k}: {Line(Many(n, s => Setup.Duel(s, (Species)(1 + s % 3), l), k))}"); foreach (Species q in Enum.GetValues<Species>()) Console.WriteLine($"Normal 0.3 against {q}: {Line(Many(n, s => Setup.Duel(s, q), 0.3f))}"); }
@@ -44,9 +49,11 @@ if (mode == "cost") Climb.Cost(args.Length > 1 ? uint.Parse(args[1]) : 1, args.L
 if (mode == "stage") { var s = Setup.Free(3, 2); s.BeginIn(n); var w = new World(new MatchSetup { Seed = 3, Rules = s }); Populate.Town(w); w.Isles = new Isles(w, s.Far); var g = w.Match = new Match(w, s, new Brawl(), w.Town); var p = new Deepmaw.Core.Play.HumanPilot(g, 3) { Sign = new Deepmaw.Core.Play.Lead() }; for (int i = 0; i < 9000 && g.Ending == Ending.None; i++) { long a = Stopwatch.GetTimestamp(); p.Step(w); double t1 = Stopwatch.GetElapsedTime(a).TotalMilliseconds; w.Step(); w.Events.Clear(); double t2 = Stopwatch.GetElapsedTime(a).TotalMilliseconds; if (t2 > 30 || i % 900 == 0) Console.WriteLine($"{i} pilot {t1:F1} ms, all {t2:F1} ms, R {g.Hero.R:E2}"); } }
 if (mode == "keys") { string e = Space.Keys(out string t); Console.WriteLine($"{(e == "" ? "PASS" : "FAIL")} {t}{e}"); return 0; }
 if (mode == "space") { var o = new string[n]; Parallel.For(0, n, i => o[i] = Space.Run((uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f)); Console.WriteLine(Space.Census(1) + "\n" + string.Join("\n", o)); return 0; }
+if (mode == "between") { int wrong = 0; BetweenChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "maker") { MakerTable.Table(args.Length > 1 ? int.Parse(args[1]) : 24, args.Length > 2 ? float.Parse(args[2]) : 0.6f, args.Contains("words") || args.Length > 3, args.Length > 3 && args[3] != "words" ? args[3] : null); return 0; }
 if (mode == "night") { MakerTable.Trace(uint.Parse(args[1]), Enum.Parse<Way>(args[2]), 0.6f, args.Length > 3 ? args[3] : null); return 0; }
 if (mode == "hands") { int wrong = 0; HandChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
+if (mode == "seats") { int wrong = 0; SeatChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "things") { int wrong = 0; ThingChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "pacecheck") { int wrong = 0; Pace.Checks((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "signs") { Pace.Signs(true); return 0; }

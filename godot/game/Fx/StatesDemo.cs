@@ -44,11 +44,21 @@ public partial class StatesDemo : Node3D
     static Func<int, Vector3> Skin(Node3D v) { Skeleton3D Find(Node n) { if (n is Skeleton3D k && k.IsVisibleInTree()) return k; foreach (var c in n.GetChildren()) if (Find(c) is { } q) return q; return null; } var bones = Find(v); return bones == null ? null : i => { int n = bones.GetBoneCount(); return bones.GlobalTransform * bones.GetBoneGlobalPose(i * 7 % n).Origin; }; }
     static ulong Made() { ulong n = 0; foreach (var k in new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }) n += RenderingServer.GetRenderingInfo(k); return n; }
     ulong made;
+    /// <summary>--only=deeds1,deeds2,... : five things in a row, each does one thing it was told to.</summary>
+    sealed class Flat : IGround { public float Floor(float x, float y, float z) => Core.Island.Plate; public void Walls(ref float x, ref float z, float radius, float low, float high) { } }
+    static readonly (Verb Verb, string Of)[][] Pages = { new[] { (Verb.Blow, "fire"), (Verb.Blow, "ice"), (Verb.Blow, ""), (Verb.Blow, "battery"), (Verb.Blow, "water") }, new[] { (Verb.Pour, "water"), (Verb.Drop, "egg"), (Verb.Shine, ""), (Verb.Sound, ""), (Verb.Heal, "") }, new[] { (Verb.Vanish, ""), (Verb.Burst, "fire"), (Verb.Scare, ""), (Verb.Lure, ""), (Verb.Push, "") } };
+    readonly List<(Making.Body Body, Verb Verb, string Of, Making.Thing What)> doers = new(); float deedAt; readonly List<Node3D> stands = new();
+    void Deeds(float dt)
+    {
+        if (doers.Count == 0 || (deedAt -= dt) > 0) return; bool stream = doers[0].Verb == Verb.Blow; deedAt = stream ? 0.25f : 1.2f; foreach (var (b, v, of, t) in doers) fx.Deed(new Done(new Making.Deed(v, About.Foe, of), b, v is Verb.Blow ? b.Centre : b.Centre + new V(0, 0, 0.6f), new V(1, 0.05f, 0.35f).Unit, null), t, of == "fire", of == "battery", 0.9f);
+    }
     void Begin(string what)
     {
+        doers.Clear(); foreach (var q in stands) q.QueueFree(); stands.Clear(); if (what.StartsWith("deeds")) { deedAt = 0; Words.Fill(); var all = new Bodies(new Flat()); int page = what[^1] - '1'; for (int i = 0; i < 5; i++) { var (v, of) = Pages[page][i]; var t = Words.Understand(new[] { "frog", "duck", "chair", "robot", "cat" }[i]).Make(1); var b = all.Put(t, new V(1 + 2.6f * i, Island.Plate, 0), 1.2f); doers.Add((b, v, of, of == "" ? null : Words.Understand(of == "fire" ? "camp fire" : of == "ice" ? "block of ice" : of).Make(1))); var n = new MeshInstance3D { Mesh = MakeView.Of(t, 0), Position = new(1 + 2.6f * i, Island.Plate, 0), Rotation = new(0, 1.2f, 0) }; AddChild(n); stands.Add(n); } }
         fx.Dry(); fx.Sweep(); made = Made();
         foreach (var (n, t, live) in things)
         {
+            if (what.StartsWith("deeds")) { fx.Clear(n); n.Visible = false; continue; }
             fx.Clear(n); n.Visible = true; var foot = n.GlobalPosition; if (what == "ground") { fx.Patch(foot, t == null ? 1.1f : 0.6f * MathF.Max(t.Size.X, t.Size.Z), things.IndexOf((n, t, live)) % 2 == 0); continue; }
             if (what == "breaking") { if (t == null) continue; fx.Break(n, t, n.GlobalTransform * new Vector3(0.3f * t.High.X, t.Low.Y + 0.6f * t.Size.Y, 0.8f * t.High.Z), 1); continue; } if (what == "making") { if (t != null) fx.Build((MeshInstance3D)n, t); continue; } if (!Enum.TryParse<State>(what == "burnbreak" ? "burning" : what, true, out var st)) continue;
             Vector3? at = t == null ? foot + new Vector3(0.3f, 0.6f, 0.4f) : n.GlobalTransform * new Vector3(t.High.X, st is State.Burning or State.Hot ? 0.35f * t.High.Y : 0.5f * t.High.Y, t.High.Z); if (st is State.Frozen or State.Charged) at = null; fx.Set(n, st, 1, at, t, null, live);
@@ -58,7 +68,7 @@ public partial class StatesDemo : Node3D
     {
         if (busy) return; if (frames++ < 16) { fx.Draw(eye, frames < 8 ? 0.001f : 0.5f); return; } if (now >= list.Length) return; if (!begun) { begun = true; t = 0; Begin(list[now]); fx.Watch(); }
         if (shot == null) { hero?.Draw(1, (float)delta); fx.Draw(eye, (float)delta); if ((t += (float)delta) > 12) { begun = false; now = (now + 1) % list.Length; } return; }
-        if (Main.Arg("live") != null && t < times[taken]) { hero?.Draw(1, Dt); fx.Draw(eye, Dt); t += Dt; return; } while (t < times[taken]) { if (list[now] == "burnbreak" && t < 5 && t + Dt >= 5) foreach (var (n, q, _) in things) if (q != null) fx.Break(n, q, n.GlobalTransform * new Vector3(0.3f * q.High.X, q.Low.Y + 0.6f * q.Size.Y, 0.8f * q.High.Z), 0.8f); if (t is > 5 and < 5.2f) System.Threading.Thread.Sleep(15); System.Threading.Thread.Sleep(t < 0.1f ? 20 : 0); hero?.Draw(1, Dt); fx.Draw(eye, Dt); t += Dt; } busy = true; Take();
+        if (Main.Arg("live") != null && t < times[taken]) { hero?.Draw(1, Dt); fx.Draw(eye, Dt); t += Dt; return; } while (t < times[taken]) { if (list[now] == "burnbreak" && t < 5 && t + Dt >= 5) foreach (var (n, q, _) in things) if (q != null) fx.Break(n, q, n.GlobalTransform * new Vector3(0.3f * q.High.X, q.Low.Y + 0.6f * q.Size.Y, 0.8f * q.High.Z), 0.8f); if (t is > 5 and < 5.2f) System.Threading.Thread.Sleep(15); System.Threading.Thread.Sleep(t < 0.1f ? 20 : 0); hero?.Draw(1, Dt); Deeds(Dt); fx.Draw(eye, Dt); t += Dt; } busy = true; Take();
     }
     async void Take()
     {

@@ -16,7 +16,7 @@ public static class Words
         return n switch
         {
             News.FightingOpen => ("The truce is over", "You can hurt each other now"),
-            News.Down => me ? ("You are down", "Get up and get away") : ($"{a} is down", mine || whom == null ? "Now it is easier to swallow" : $"{b} did it"),
+            News.Down => me ? ("You are down", "Get up and get away") : ($"{a} is down", mine || whom == null ? value <= 0 || who == null ? "Now it is easier to swallow" : hero.R >= value * who.R ? "Finish it: walk into it" : "Bite on: still too big to swallow" : $"{b} did it"),
             News.Swallowed => me ? ($"You swallowed {b}", "") : mine ? ("", "") : ($"{a} swallowed {b}", $"{a} is bigger now"),
             News.Grudge => mine ? ($"{a} has a grudge", "It will come back for you") : ("", ""),
             News.Revenge => mine ? ($"{a} wants revenge", "") : ("", ""),

@@ -10,7 +10,7 @@ public static class SeaTiles
 {
     const int S = 512;
     /// <summary>Begins both on other threads; they are the same in every match and stay (2 MB).</summary>
-    public static void Begin() { lock (gate) { ripples ??= Task.Run(MakeRipples); foam ??= Task.Run(MakeFoam); } } static Task<Image> ripples, foam; static readonly object gate = new();
+    public static void Begin() { lock (gate) { ripples ??= Crew.Run(MakeRipples); foam ??= Crew.Run(MakeFoam); } } static Task<Image> ripples, foam; static readonly object gate = new();
     public static ImageTexture Ripples() { Begin(); return ImageTexture.CreateFromImage(ripples.Result); }
     public static ImageTexture Foam() { Begin(); return ImageTexture.CreateFromImage(foam.Result); }
     static Image MakeRipples()

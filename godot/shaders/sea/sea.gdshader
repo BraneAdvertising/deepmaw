@@ -19,6 +19,7 @@ uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
 #include "under.gdshaderinc"
 #include "../look/shade.gdshaderinc"
 #include "../look/ball.gdshaderinc"
+#include "../look/banks.gdshaderinc"
 varying vec3 wp;
 varying vec4 shore;   // metres off, phase, crest 0..1, lean
 // Bodies that fell into the water or leapt out of it: x, z, radius, second of it (radius 0: none). First a hole, then the water that closes over it stands up, and rings run out.
@@ -100,10 +101,11 @@ void fragment() {
 	vec2 fold = sea_only > 0.0 ? crowd(p, px) : vec2(0.0); fo = max(fo, sea_only * max(mix(0.95, 0.8, smoothstep(30.0, 220.0, far)) * smoothstep(sharp, sharp + 0.17, fold.x + torn), 0.52 * smoothstep(sharp - 0.03, sharp + 0.09, fold.y + torn)));
 	if (spectrum) fo = max(fo, sea_only * 0.75 * smoothstep(0.36, 0.66, folded + 0.4 * torn) * exp(-far * 0.004));   // small crests that fold over, and what they leave
 	if (gale > 0.0) { vec2 along = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float str = texture(foam_tile, vec2(along.x / 95.0, along.y / 9.0)).x; fo = max(fo, gale * 0.62 * smoothstep(0.35, 0.75, texture(foam_tile, along / vec2(260.0, 73.0) + 0.21).x + 0.5 * (r3.z - 0.5)) * smoothstep(0.22, 0.6, str) * (0.7 + 0.6 * r4.z) * smoothstep(60.0, 120.0, s) * exp(-far * 0.0012)); }   // foam drawn out in streaks down the wind
+	float ch = 0.0;   // churned by a body: thick and white where it is fresh, milky and thin where it is old; drawn by its own hand further down, a lace of lines lay over it like a net
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
 		float rim = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, rim) * smoothstep(0.72, 1.0, rim) * (0.4 + 0.4 * pace); vec2 rq = p / body.z; ring *= smoothstep(0.30, 0.62, 0.6 * texture(ripples, rq * 0.9 + time * 0.03).z + 0.4 * texture(ripples, rq.yx * 2.3 - time * 0.05).z);   /* broken, or it is a line drawn round him */
-		fo = max(fo, body.w * ring); }
-	if (hulls_n > 0) { vec2 b = hull(p); vec2 q = p / hulls[0].z; fo = max(fo, 0.85 * smoothstep(0.42, 0.95, b.y + 0.95 * (texture(ripples, q * 0.7 - time * 0.04).z - 0.5) + 0.6 * (texture(ripples, q.yx * 2.1 + time * 0.06).z - 0.5))); }
+		ch = max(ch, 0.9 * body.w * ring); }
+	if (hulls_n > 0) { vec2 b = hull(p); vec2 q = p / hulls[0].z; ch = max(ch, 0.95 * smoothstep(0.42, 0.95, b.y + 0.95 * (texture(ripples, q * 0.7 - time * 0.04).z - 0.5) + 0.6 * (texture(ripples, q.yx * 2.1 + time * 0.06).z - 0.5))); }
 	/* a giant stands in the sea (look lane): white water wherever a leg cuts the surface, measured by how little water lies before what is behind it; so it fits every monster and pose. Its grain grows with the giant. */
 	float big = smoothstep(40.0, 220.0, body.z), by = length(p - body.xy) / max(body.z, 1.0), girdle = 0.0, gloom = 0.0; if (big > 0.0 && by < 2.6) {
 		float R = body.z; vec3 bw = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz, bn = normalize(cross(dFdx(bw), dFdy(bw)) + vec3(0.0, 1e-12, 0.0)); float leg = smoothstep(0.92, 0.70, abs(bn.y)) /* the flat shelf of an island is no leg */, thin = max(0.0, VERTEX.z - bed.z) / R, reach = smoothstep(2.6, 1.7, by) * smoothstep(80.0, 200.0, s); vec3 l1 = texture(foam_tile, p / (R * 0.21) + vec2(time * 0.012, 0.0)).xyz, l2 = texture(foam_tile, p.yx / (R * 0.47) - vec2(0.0, time * 0.02)).xyz; float pat = 0.6 * l1.x + 0.4 * l2.x, beat = 0.5 + 0.5 * sin(time * 0.7 - by * 9.0);
@@ -112,14 +114,18 @@ void fragment() {
 		bool go = dot(rise_go.xy, rise_go.xy) > 0.5; vec2 way = vec2(q.y, q.x + rise_go.z), bent = way + 0.55 * (vec2(texture(ripples, way * 0.31).z, texture(ripples, way.yx * 0.27 + 0.5).z) - 0.5), k = go ? vec2(bent.x * 0.62, bent.y * 0.30) : vec2(atan(q.y, q.x) * 1.9, r * 0.22 - time * 0.5 / sqrt(rise.z));
 		float n = 0.42 * texture(ripples, k).z + 0.33 * texture(ripples, k * vec2(2.7, 2.1) + 0.4).z + 0.25 * texture(ripples, k * vec2(6.9, 5.3) + 0.7).z, where = go ? max(smoothstep(0.40, 0.95, q.x) * smoothstep(1.75, 1.15, q.x) * smoothstep(1.7, 0.5, abs(q.y)), 0.55 * smoothstep(0.35, 0.0, abs(abs(q.y) - 0.95 - 0.16 * max(0.0, 0.6 - q.x))) * smoothstep(1.0, 0.2, q.x) * smoothstep(-4.3, -1.0, q.x)) : 0.7 * smoothstep(0.8, 1.3, r) * smoothstep(2.3, 1.5, r);
 		float fine = texture(foam_tile, p / 3.1).x; girdle = max(girdle, smoothstep(0.15, 0.55, rise.w) * where * smoothstep(0.50, 0.68, n + 0.34 * (fine - 0.5) + 0.09 * where) * 0.85); } }
-	if (plunged) fo = max(fo, hole(p).y);
-	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, dot(texture(wake, p / wake_at.z).rg, vec2(1.0)) * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
-	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = max(smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo), girdle);
+	if (plunged) ch = max(ch, 0.9 * hole(p).y);
+	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) { vec2 k = texture(wake, p / wake_at.z).rg; ch = max(ch, max(k.x, 0.8 * k.y) * smoothstep(0.49, 0.42, max(wq.x, wq.y))); }
+	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = max(smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo), girdle), milk = 0.0;
+	if (ch > 0.01) { vec2 q = drift / max(body.z, 0.4); float n = 0.34 * texture(ripples, q * 0.61 + time * 0.012).z + 0.29 * texture(ripples, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * q * 1.7 - time * 0.02).z + 0.21 * texture(ripples, q.yx * 4.9 + 0.3).z + 0.16 * texture(ripples, q * 13.7 + 0.6).z, k = min(ch, 1.0), m = clamp(0.5 + 1.9 * (n - 0.5) + 0.30 * (pat - 0.5), 0.0, 1.0);
+		foam = max(foam, smoothstep(1.02 - 0.88 * k, 1.72 - 0.95 * k, m) * mix(0.5, 0.92, k)); milk = k * (0.45 + 0.55 * m); }
 	float film = smoothstep(0.0, 0.03, deep);   // the last film of water has no rim of its own: it runs into the sand
 	float fres = 0.02 + 0.98 * pow(max(0.0, 1.0 - nv), 5.0) / (1.0 + 2.2 * melt * (1.0 - nv)); fres *= 1.0 - 0.35 * smoothstep(0.0, 900.0, far);
 	vec3 seen = textureLod(screen_tex, uv, 0.0).rgb * mix(vec3(0.62, 0.6, 0.58), vec3(1.0), 1.0 - film * 0.35);
 	float lip = s < 110.0 && s > 1.0 ? shore_glow(s, shore.y, along(p)) : 0.0;   // light through the thin top of a wave
 	vec3 tone = murk * (1.0 - keep) + vec3(0.02, 0.16, 0.13) * lip * 0.5; if (spectrum && sea_only > 0.0) { float top = clamp(at.y * 0.55 + 0.55 * tops + 0.18, 0.0, 1.4), into = pow(max(0.0, dot(-Vw, normalize(sea_sun.xyz * vec3(1.0, 0.35, 1.0) + vec3(1e-4)))), 3.0), lean = 0.5 + 0.5 * dot(Vw, Ns); tone += vec3(0.010, 0.115, 0.095) * sea_only * sea_sun.w * top * (0.95 * into * (1.0 - 0.6 * lean) + 0.16 * lean * lean) * exp(-far * 0.0022); }   // the sun shines through the upper part of a wave that stands between it and the eye
+	{ float bk = bank_at(p, CAMERA_POSITION_WORLD.y); if (bk > 0.0) tone = mix(tone, bank_tone(bk), min(1.0, 1.6 * bk)); }   /* islands that lie together stand on one bank */
+	tone = mix(tone, vec3(0.10, 0.36, 0.36) * (0.35 + 0.65 * sea_sun.w), 0.55 * milk); seen *= 1.0 - 0.6 * milk;   // full of fine bubbles: lighter and dense, under and round the white
 	ALBEDO = mix(tone * (1.0 - fres), vec3(0.80, 0.83, 0.84) * (0.72 + 0.28 * t2.y), foam);
 	EMISSION = mix(seen, seen * keep * (1.0 - fres), film) * (1.0 - foam);
 	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); ROUGHNESS = mix(max(dull, mix(0.045, 0.34, sqrt(melt))), 0.85, foam); METALLIC = 0.0;
