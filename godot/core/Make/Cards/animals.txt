@@ -1297,3 +1297,211 @@ dragon
     1.20 -0.46 -0.90 0.12 0.18  0.95 -0.30 -0.96 0.16 0.24  0.74 -0.30 -0.90 0.13 0.26  0.53 -0.56 -0.93 0.09 0.25  0.35 -0.84 -1.05 0.066 0.24  0.22 -0.84 -1.0 0.066 0.24
     0.12 -0.78 -0.97 0.075 0.24  0.06 -0.62 -0.97 0.105 0.24  0 -0.62 -0.95 0.095 0.24
   wing: web | on chest | shoulder 0.20 1.42 0.42 | wrist 1.05 2.35 0.30 | r 0.055 | arch 0.12 | colour belly | tips 2.55 2.05 0.10  2.35 1.55 -0.62  1.60 1.22 -1.02  0.26 1.28 -0.62
+
+# ---- wished for most often by fresh readers and missing until now (docs/expect/w1..w4.tsv)
+kangaroo
+  is a: mammal
+  like: dinosaur
+  size: high 1.2 2.2 | kg 25 95 | pace 0.7 2.4 | source own knowledge
+  scale: 0.29
+  marks: upright, long feet, thick tail on the ground, long ears, small arms
+  words: wallaby > small kangaroo, roo, joey > tiny kangaroo
+  made of: fur
+  skin: one | brow 0.3 | cheek 0.5 | muscle 0.8 | nostril 0.1
+  coat.1: back a87848 | second 8a5e38 | belly e0c8a4 | ends 5a4030 | pattern shades | size 0.4 | share 0.25 | hair 0.03
+  coat.2: back 8a8078 | second 6e645c | belly d4ccc0 | ends 4a423c | pattern shades | size 0.4 | share 0.25 | hair 0.03
+  trunk.wide: 0.8
+  trunk.deep: 1
+  neck.thick: 0.9
+  legs.long: 0.82
+  foot.big: 1.5
+  body/slices: -6.0 0.35 -6.0 0.2 0.05  -4.8 0.62 -4.8 0.25 0.16  -3.7 1.0 -3.6 0.45 0.26  -2.6 1.65 -2.4 0.85 0.36  -1.5 2.45 -1.1 1.4 0.5  -0.7 3.3 0.3 1.7 0.78  0.1 4.1 1.0 2.4 0.72  0.7 4.8 1.5 3.4 0.55  1.05 5.3 1.75 4.2 0.38  1.3 5.8 1.85 4.95 0.27  1.5 6.2 2.05 5.5 0.24
+  head/slices: 1.4 6.3 1.7 5.6 0.2  1.7 6.65 1.85 5.6 0.34  2.2 6.65 2.2 5.6 0.34  2.75 6.25 2.6 5.55 0.22  3.2 5.95 3.05 5.5 0.17  3.42 5.8 3.3 5.5 0.13  3.5 5.7 3.42 5.55 0.07
+  jaw: none
+  teeth: none
+  brow: none
+  eyes/r: 0.09
+  eyes/colour: 1c0e08
+  nose: ball | on head | of hide | colour 1c1410 | r 0.1 | at 0 5.74 3.46
+  ear: spike | pair | on head | role hears | r 0.16 0.04 | most 0.06 | flat 0.45 | line 0.2 6.55 1.8  0.32 7.2 1.72  0.36 7.8 1.8
+  arm/r: 0.13 0.08
+  arm/line: 0.40 4.2 1.35  0.56 3.5 1.65  0.44 3.15 2.25
+  finger/line: 0.44 3.16 2.22  0.42 3.06 2.4  0.4 2.94 2.46
+
+sloth
+  is a: mammal
+  like: bear
+  size: high 0.35 0.75 | kg 4 24 | pace 0.1 0.5 | source own knowledge
+  marks: shaggy, long arms, pale face with a dark band over the eyes, long claws
+  tall: 0.44
+  legs.long: 1.1
+  legs.thick: 0.8
+  foot.big: 0.8
+  neck.long: 0.9
+  head.big: 1
+  head.snout: 0.8
+  coat.1: back 6e5e46 | second 584a34 | belly 7e6e54 | ends 5e4e38 | pattern shades | size 0.08 | share 0.4 | hair 0.05
+  coat.2: none
+  eyes/colour: 140c08
+  ear: none
+  face: ball | on head | of fur | colour c8b490 | r 0.029 | at 0 0.268 0.298
+  nose: ball | on head | of hide | colour 2a1c18 | r 0.011 | at 0 0.272 0.345
+  band: ball | pair | on head | of fur | colour 3a2a1c | r 0.013 | at 0.018 0.281 0.306
+
+otter
+  is a: mammal
+  like: cat
+  size: high 0.2 0.45 | kg 4 18 | pace 0.4 1.0 | source own knowledge
+  marks: long low body, short legs, thick tapering tail, pale throat, blunt whiskered muzzle
+  words: otters, beaver, weasel, stoat, mink, ferret, marten, polecat, mongoose
+  tall: 0.22
+  trunk.long: 1.12
+  trunk.wide: 1.1
+  legs.long: 0.55
+  legs.thick: 1.15
+  foot.big: 1.3
+  neck.thick: 1.35
+  neck.tilt: -6
+  head.big: 1
+  tail.thick: 2.4
+  tail.long: 0.75
+  tail.tilt: 40
+  ear.long: 0.45
+  coat.1: back 6a4a30 | second 543822 | belly d0b898 | ends 4a3220 | pattern shades | size 0.08 | share 0.2 | hair 0.01
+  coat.2: none
+  coat.3: none
+  eyes/colour: 140c08
+  eyes/at: 2.7 0.95
+  eyes/r: 0.006
+  head.snout: 0.9
+
+raccoon
+  is a: mammal
+  like: fox
+  size: high 0.3 0.6 | kg 4 16 | pace 0.5 1.0 | source own knowledge
+  marks: black mask round the eyes, ringed bushy tail, grey, hunched
+  words: racoon, trash panda, red panda, badger, skunk, polecat
+  tall: 0.32
+  legs.long: 0.72
+  trunk.wide: 1.15
+  trunk.deep: 1.12
+  ear.long: 0.7
+  head.big: 1.05
+  head.snout: 0.85
+  coat.1: back 7a7268 | second 5a524a | belly a8a094 | ends 2a2420 | pattern shades | size 0.1 | share 0.35 | hair 0.02
+  tail/ends: 0 0.8
+  mask: ball | pair | on head | of fur | colour 1c1816 | r 0.02 | at 0.03 0.735 0.525
+  ring: none
+  eyes/colour: 140c08
+
+koala
+  is a: mammal
+  like: bear
+  size: high 0.35 0.7 | kg 5 20 | pace 0.3 0.8 | source own knowledge
+  marks: big round fluffy ears, large black nose, grey, hardly a tail
+  tall: 0.42
+  head.big: 1.25
+  head.snout: 0.7
+  legs.thick: 0.95
+  coat.1: back 6e6c6e | second 5c5a5c | belly bab6b2 | ends 565254 | pattern shades | size 0.08 | share 0.2 | hair 0.03
+  coat.2: none
+  eyes/colour: 140c08
+  ear: ball | pair | on head | role hears | of fur | colour 9a9696 | r 0.026 | at 0.044 0.322 0.232
+  nose: ball | on head | of hide | colour 16100e | r 0.014 | at 0 0.268 0.33
+
+capybara
+  is a: mammal
+  like: pig
+  size: high 0.4 0.7 | kg 30 80 | pace 0.5 1.1 | source own knowledge
+  marks: barrel body, blunt square muzzle, tiny ears, no tail, brown
+  words: guinea pig > small capybara, wombat, groundhog, marmot, tapir > big capybara
+  tall: 0.5
+  made of: fur
+  legs.long: 0.72
+  legs.thick: 0.85
+  head.big: 1.1
+  head.snout: 0.72
+  coat.1: back 6a4428 | second 573620 | belly 7a5838 | ends 432c1c | pattern shades | size 0.1 | share 0.3 | hair 0.03
+  muzzle: none
+  ear/line: 0.09 1.58 1.18  0.115 1.62 1.18  0.12 1.65 1.2
+  ear/r: 0.032 0.012
+  ear/colour: 5a3e28
+  tail: none
+  eyes/colour: 140c08
+  neck.tilt: -14
+
+alpaca
+  is a: hoofed animal
+  like: sheep
+  size: high 1.2 2.0 | kg 45 170 | pace 0.8 1.6 | source own knowledge
+  marks: long upright neck, woolly body, upright ears, tuft on the head
+  words: llama > big alpaca, alpacas, llamas, vicuna
+  tall: 0.95
+  neck.long: 1.9
+  neck.thick: 0.85
+  neck.tilt: -52
+  legs.long: 1.05
+  head.big: 0.8
+  coat.1: back e4d8c4 | second d4c6ae | belly e4d8c4 | ends c8b89c | pattern shades | size 0.12 | share 0.3 | hair 0.05
+  coat.2: back 8a5e3c | second 744c30 | belly 8a5e3c | ends 6a4830 | pattern shades | size 0.12 | share 0.3 | hair 0.05
+  coat.face: back e8dcc8 | belly e8dcc8 | ends d8c8b0 | pattern plain
+  ear/line: 0.06 1.56 1.2  0.075 1.68 1.19  0.07 1.78 1.21
+  ear/colour: d8c8b0
+
+meerkat
+  is a: mammal
+  like: cat
+  size: high 0.15 0.4 | kg 1 5 | pace 0.4 1.0 | source own knowledge
+  marks: slim, dark rings round the eyes, thin tail, pointed muzzle
+  words: meerkats, lemur
+  tall: 0.2
+  trunk.wide: 0.8
+  trunk.deep: 0.85
+  legs.long: 0.8
+  neck.long: 1.5
+  neck.tilt: -45
+  head.snout: 1.35
+  head.big: 0.95
+  ear.long: 0.4
+  tail.thick: 0.8
+  coat.1: back c8a070 | second 9a7448 | belly ecdcc0 | ends 5a4028 | pattern stripes | size 0.05 | share 0.25 | hair 0.008
+  coat.2: none
+  coat.3: none
+  eyes/colour: 140c08
+
+hyena
+  is a: dog family
+  like: wolf
+  size: high 0.7 1.1 | kg 25 80 | pace 0.8 1.5 | source own knowledge
+  marks: high shoulders, sloping back, spots, round ears
+  words: hyenas, african wild dog, jackal
+  tall: 0.78
+  trunk.wide: 1
+  neck.thick: 1.35
+  neck.long: 1.1
+  head.big: 1.1
+  head.snout: 0.95
+  ear.long: 0.8
+  coat.1: back b09468 | second 4a3826 | belly c4ac84 | ends 4a3a2a | pattern spots | size 0.07 | share 0.35 | hair 0.02
+  coat.2: none
+  form.withers: 0.14
+
+buffalo
+  is a: hoofed animal
+  like: cow
+  size: high 1.4 2.1 | kg 450 1200 | pace 0.9 1.7 | source own knowledge
+  marks: huge shoulders, shaggy dark front, short curved horns
+  words: bison, water buffalo, yak, wildebeest, musk ox
+  tall: 1.12
+  trunk.deep: 1.12
+  trunk.wide: 1.1
+  neck.thick: 1.5
+  neck.long: 0.8
+  neck.tilt: 14
+  head.big: 1.15
+  legs.long: 0.85
+  udder: none
+  coat.1: back 4a3222 | second 36241a | belly 3a281c | ends 1c1410 | pattern shades | size 0.2 | share 0.4 | hair 0.05
+  coat.2: none
+  coat.3: none
+  form.withers: 0.22
