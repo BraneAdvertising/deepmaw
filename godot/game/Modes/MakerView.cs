@@ -67,7 +67,8 @@ public partial class MakerView : Node3D
     }
     readonly System.Collections.Concurrent.ConcurrentQueue<(Body, One, MakeView.Raw, MakeView.Raw)> hollow = new();
     /// <summary>One hollow shell a picture is handed to the card; it was worked out beside the picture.</summary>
-    void Hollows() { if (!hollow.TryDequeue(out var q)) return; var (b, o, open, cabin) = q; if (b.Gone || !IsInstanceValid(o.Mesh)) return; using var clock = Hitch.Of("hollow car"); o.Shut = o.Mesh.Mesh as ArrayMesh; o.Bare = MakeView.Build(open); o.Mesh.AddChild(o.Cabin = new MeshInstance3D { Mesh = MakeView.Build(cabin) }); o.Mesh.Mesh = o.Manned ? o.Bare : o.Shut; o.Cabin.Visible = o.Manned; }
+    void Hollows() { if (!hollow.TryDequeue(out var q)) return; var (b, o, open, cabin) = q; if (b.Gone || !IsInstanceValid(o.Mesh)) return; using var clock = Hitch.Of("hollow car"); long began = System.Diagnostics.Stopwatch.GetTimestamp(); o.Shut = o.Mesh.Mesh as ArrayMesh; o.Bare = MakeView.Build(open); o.Mesh.AddChild(o.Cabin = new MeshInstance3D { Mesh = MakeView.Build(cabin) }); o.Mesh.Mesh = o.Manned ? o.Bare : o.Shut; o.Cabin.Visible = o.Manned; if (Main.Arg("film") != null) GD.Print($"HOLLOW {b.Thing.Name}: closed {Faces(o.Shut)}, open {Faces(o.Bare)}, inside {Faces(o.Cabin.Mesh as ArrayMesh)} triangles, {System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds:F1} ms of the picture"); }
+    static int Faces(ArrayMesh m) { int n = 0; for (int i = 0; m != null && i < m.GetSurfaceCount(); i++) n += m.SurfaceGetArrayIndexLen(i) / 3; return n; }
     /// <summary>From far a car is closed; once somebody sits in it, it is hollow: the shell is open where its panes are, the panes are clear, and there are seats, a floor, a board and a wheel (core/Things/Rooms.cs).</summary>
     void Panes(Body b, One o)
     {
