@@ -31,8 +31,9 @@ static class JoinChecks
         }
         foreach (var sp in Enum.GetValues<Species>())
         {
+            { var a = Leaps(root, sp, 2); var b = Leaps(root, sp, 60); Check($"joins: {sp.ToString().ToUpper()} gathers itself before a leap, a giant longer and deeper", a.stays > 0.08f && a.gathers > 0.03f && b.stays > 1.5f * a.stays && b.gathers > 1.5f * a.gathers, $"R 2 its feet stay for {a.stays:F2} s and the hips go down {a.gathers:F2} R, R 60 {b.stays:F2} s and {b.gathers:F2} R"); }
             var small = Lands(root, sp, 2); var big = Lands(root, sp, 100); Check($"joins: {sp.ToString().ToUpper()} lands heavier and slower the larger it is", big.dip > 1.4f * small.dip && big.at > 4 * small.at, $"R 2 goes down {small.dip:F2} R, lowest after {small.at:F2} s; R 100 {big.dip:F2} R, {big.at:F2} s");
-            if (sp is Species.Deepmaw or Species.Ferrox) { float a = Hangs(root, sp, 4, 1.05f), b = Hangs(root, sp, 4, 2.1f), c = Hangs(root, sp, 1, 1.05f); Check($"joins: {sp.ToString().ToUpper()} does not hang in the air when it starts off to one side", MathF.Max(a, MathF.Max(b, c)) < 0.4f, $"no foot down for {a:F2} s at R 4 and 60 degrees, {b:F2} s at 120, {c:F2} s at R 1"); }
+            if (sp is Species.Deepmaw or Species.Ferrox) { float a = Hangs(root, sp, 4, 1.05f), b = Hangs(root, sp, 4, 2.1f), c = Hangs(root, sp, 1, 1.05f); float d = MathF.Max(Hangs(root, sp, 4, MathF.PI - 0.001f), Hangs(root, sp, 4, 0.001f - MathF.PI)); Check($"joins: {sp.ToString().ToUpper()} does not hang in the air when it starts off to one side", MathF.Max(MathF.Max(a, d), MathF.Max(b, c)) < 0.36f, $"no foot down for {a:F2} s at R 4 and 60 degrees, {b:F2} s at 120, {d:F2} s at a half turn either way, {c:F2} s at R 1"); }
         }
     }
     /// <summary>Seconds without a foot on the ground, the longest stretch, of a start that goes off to one side.</summary>
@@ -41,6 +42,17 @@ static class JoinChecks
         var rig = BodyChecks.Load($"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new BodyChecks.Plane { H = (_, _) => Island.Plate }; int gone = 0, most = 0;
         for (int i = 0; i < 240; i++) { m.In = default; if (i > 60) { m.In.MoveX = MathF.Sin(side); m.In.MoveZ = MathF.Cos(side); } m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); gone = mv.Feet[0].Down || mv.Feet[1].Down ? 0 : gone + 1; most = Math.Max(most, gone); }
         return most / 60f;
+    }
+    /// <summary>A leap with the speed the rules give it: how long the feet stay on the ground, and how far the hips go down first (R). The rules throw the body up at once.</summary>
+    static (float stays, float gathers) Leaps(string root, Species sp, float r)
+    {
+        var rig = BodyChecks.Load($"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new BodyChecks.Plane { H = (_, _) => Island.Plate }; float y = 0, vy = 0, h0 = 0, low = 0, stays = 0; bool up = false;
+        for (int i = 0; i < 360; i++)
+        {
+            m.In = default; m.Step(w, World.Dt); w.Events.Clear(); if (i == 300) vy = MathF.Sqrt(2 * Growth.Gravity(r) * (0.9f * r + 0.5f * Growth.Small(r))); if (i >= 300) { y += vy * World.Dt; vy -= Growth.Gravity(r) * World.Dt; } m.Y = Island.Plate + y; m.Air = i >= 300; m.Vy = vy; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt);
+            float h = mv.Pose.P[rig.Hips].Y + y / r, foot = 9; for (int k = 0; k < 2; k++) { var l = rig.Limbs[k]; foot = MathF.Min(foot, (mv.ToWorld(mv.Pose.P[l.End] + Vector3.Transform(l.Ball, mv.Pose.Q[l.End])).Y - Island.Plate) / r); } if (i == 299) h0 = h; if (i < 300 || vy < 0) continue; low = MathF.Max(low, h0 - h); up |= foot > 0.06f; if (!up) stays = (i - 299) / 60f;
+        }
+        return (stays, low);
     }
     static (float dip, float at) Lands(string root, Species sp, float r)
     {
