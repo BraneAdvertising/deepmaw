@@ -147,7 +147,7 @@ church bell: 1.989 3100 0 wide
 cloak: 1.76 2568 0 narrow
 clock: 0.34 2112 0 narrow
 cloud: 3.473 8144 0 wide
-clown: 2.029 11875 0 narrow
+clown: 2.029 11869 0 narrow
 clownfish: 0.116 8988 0 narrow
 coat rack: 1.865 6000 0 narrow
 coconut: 0.164 2600 0 narrow
@@ -353,7 +353,7 @@ kebab: 0.154 6200 0 narrow
 ketchup: 0.206 1980 0 narrow
 kettle: 0.282 2128 0 narrow
 key: 0.092 692 0 narrow
-king: 1.881 11874 0 narrow
+king: 1.881 11878 0 narrow
 kiosk: 2.86 1204 8 wide
 kitchen: 2.66 3120 0 wide
 kite: 1.337 560 0 narrow
@@ -378,7 +378,7 @@ lightning: 1.5 52 0 narrow
 limousine: 8.347 9062 14 wide
 lion: 2.653 11298 1 narrow
 lipstick: 0.078 312 0 narrow
-llama: 2.077 11416 1 narrow
+llama: 2.262 11416 1 narrow
 lobster: 0.521 9000 0 narrow
 log: 2.02 2732 0 narrow
 lollipop: 0.196 1728 0 narrow
@@ -407,7 +407,7 @@ moat: 19.2 1556 0 wide
 monkey: 0.84 11244 0 narrow
 monster: 1.735 9168 0 wide
 moon: 0.254 380 0 narrow
-moose: 2.694 11088 2 wide
+moose: 2.645 11088 2 wide
 mop: 1.398 1884 0 narrow
 mosque: 12.675 3776 8 wide
 motorboat: 5.736 1594 8 wide

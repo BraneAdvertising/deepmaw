@@ -1564,7 +1564,7 @@ llama
   size: high 1.5 2.4 | kg 90 260 | pace 0.9 1.8 | source own knowledge
   marks: longer neck and face than an alpaca, banana ears, less wool on the head
   words: llamas, lama, lamas, guanaco
-  tall: 1.12
+  tall: 1.22
   head.big: 0.95
   head.snout: 1.2
   coat.1: back a8744a | second f0e8dc | belly f0e8dc | ends f0e8dc | pattern fields | size 0.4 | share 0.4 | hair 0.035
@@ -1575,7 +1575,7 @@ moose
   size: high 2.0 3.4 | kg 270 750 | pace 1.0 2.4 | source own knowledge
   marks: broad flat antlers, long hanging nose, high shoulders, dark brown
   words: mooses, european elk
-  tall: 1.66
+  tall: 1.63
   legs.long: 1.1
   legs.thick: 0.8
   trunk.deep: 0.95
