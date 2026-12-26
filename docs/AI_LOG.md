@@ -9914,3 +9914,9 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 **Tests:** build 0 errors, new `test/MealEyeChecks.cs` 8 passed, fightarm 3 PASS, all_shaders 101 odd 0 PASS, camtown (R 4 and 8, seeds 5 and 6): jumps 0, tilts 0 / 1, hidden 0.4 / 0.4 %.
 **Sheet:** `docs/art/port/meal_eye.jpg`: in pairs of rows (before, after) DEEPMAW, SKRITCH, GORMAUL, FERROX; left a person at R 1.5, right a car at R 8.
 **Not verified:** how the movement feels (seen only in stills), walking while eating, online guests, police and tanks, all other core, story and modes tests on this state.
+
+## 2026-12-26 (13:09 UTC) Port, lead session: long tests on 024e4960, everything of the morning joined
+- **024e4960 (= port/next), long tests:** story 80/0, modes 91/0, scale 28/0, perf 18/0, **net_test 910/0** (the world chapter for two is won). fight: 40 passed, then exit 134 with its log cut in the middle of a word at 12:39, when the disk was full; not run again on this state, it runs again in the next long tests. Strict programs.sh PASS.
+- **Joined, gate starts on it:** ui b20bcf27 (code and invitation in one plate; the task large for its first seconds), pc 420598f4 (the eye at a meal: 53 degrees round and a third nearer while he stands; duels keep the tail in the picture, lane was still filming that), build ac6530b0 (a falling mass whose stump is gone drops as it turns: tops had hung up to 3.3 s), fight 3980001b (FERROX's sweep from the hip), late (land's end: a quarter of a second of black).
+- **Late sizes, one reader before to after:** R 300 5 to 6, R 1,000 5 to 4, R 3,000 4 to 5, R 10,000 4 to 7; next there: land to stand on at R 1,000 to 3,000.
+- **Owner awake at about 13:00 UTC;** asked whether to build version 11 after the next full checks. No answer yet.
