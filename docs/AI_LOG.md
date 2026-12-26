@@ -8469,3 +8469,12 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - Open: "backpack" gives a suitcase (words, story lane). Animals need better forms of head and leg, not more drawing.
 - Picture: docs/art/port/made_near_before_after.jpg (left before, right last sheet, with marks).
 - Commits: 0b35aec6, 34a1c05d, 6aa19cee, 5e76aee6 and the one with this entry.
+
+## 2026-12-26 (03:08 UTC) Port, sound lane (branch h33/audio): sounds of deeds
+- **Goal (lead):** singing, playing, snoring, ticking, laughing, wing beats, steps by size and stuff, a quiet beat for a dance; pitch and rhythm from size and Beat; a small table, no recording for each word.
+- **Changed:** core/Sound/Rhythm.cs (the rules, no engine), pack deeds (52 single sounds, 0.4 MB, tools/port/sound/deeds.py), SoundStuff.cs (Performs, Behaves), Packs.cs, MakeRoom.cs (one line), SoundStuffs.cs (--deeds). **In the story lane's file** core/Make/Verbs.txt: tick, beep and honk are no bells any more (of=tick, of=horn).
+- **Measured:** tuned notes lie on C4 within 1 % (259 to 262 Hz); four metres from a person, thirteen things: -25 to -39 LUFS, peak at most -9 dBFS; drum of a dance -36, hats -46. A dance: 20 kicks in 20 s at Beat 2. No garbage in 6,000 steps. Room with a dancing dog, a singing chair and a snoring cat: 9 sounds at once at most.
+- **Tests:** test/sound 21 PASS (5 new). Core 968 passed, 0 failed (built before this step, with the animals). test/make: two time limits failed with core beside it; alone: FAIL  from the word to what is seen from close by under 50 ms (the best of its runs)  11.1 ms on average over all runs, slowest thing 173.7 (drinking fountain) FAIL  word to three meshes under 50 ms  34.35 ms on average, at most 127.3 (fawn); 6263, 1774, 711 triangles on average 2 FAILED .
+- **Not verified:** nothing heard by an ear; whether the synthetic voices are pleasant; deeds that wait for something (nobody calls Performs for them yet).
+- **Open:** Deed should carry its word (the story lane has it on its branch): until then "moos", "claps", "creaks" only call.
+- **Afterwards:** the two time limits of test/make fail in e67c4d37 without this work as well (drinking fountain 166.6 ms, fawn 124.1).

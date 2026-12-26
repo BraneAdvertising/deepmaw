@@ -92,7 +92,9 @@ drive: Go go=1.5
 laugh, giggle, chuckle, cackle: Sound of=laugh bob=0.05 beat=4
 cry, weep, sob: Sound of=cry nod=0.1 beat=1.2
 talk, speak, chat, chatter, gossip, complain, argue, tell stories, tell jokes: Sound of=talk nod=0.08 beat=1.5
-ring, tick, chime, beep, honk, hoot: Sound of=bell
+ring, chime, hoot: Sound of=bell
+tick: Sound of=tick
+beep, honk: Sound of=horn
 fart: Blow Now_and_then of=air
 leak, drip, drool: Pour of=water
 melt: Shrink

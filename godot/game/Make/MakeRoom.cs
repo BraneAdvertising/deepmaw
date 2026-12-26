@@ -70,6 +70,7 @@ public partial class MakeRoom : Node3D
         {
             /* what stopped it in this step was a blow */
             if (sound != null && Most(b.Of.T, b.Left) is { } made) sound.Moves(b.GetInstanceId().GetHashCode(), made, b.GlobalPosition, 2 * MathF.Max(b.Half.X, MathF.Max(b.Half.Y, b.Half.Z)), b.LinearVelocity, b.AngularVelocity.Length(), dt);
+            if (sound != null && !b.Shard && b.Left.Count * 2 > b.Of.T.Parts.Count) sound.Behaves(b.GetInstanceId().GetHashCode(), b.Of.T, b.GlobalPosition, dt);
             var v = b.LinearVelocity; float lost = (v - b.Was + new Vector3(0, 9.8f * dt, 0)).Length(); b.Was = v; b.Rest -= dt; var mid = b.GlobalPosition; bool pool = mid.X > PoolX - 5 && mid.X < PoolX + 9 && MathF.Abs(mid.Z) < 7; if (lost > 1.2f && b.Rest <= 0 && !(pool && mid.Y > -Deep * 0.8f)) { b.Rest = 0.25f; float low = 1e9f; var at = mid; foreach (int i in b.Left) { var p = b.Of.T.Parts[i]; var q = b.Look.GlobalTransform * To(p.Pose.Place(p.Middle)); if (q.Y < low) { low = q.Y; at = q; } } Strike(b, at, Act.Blow(b.Mass, lost, b.Of.T.Hard), Vector3.Zero); if (b.IsQueuedForDeletion()) continue; }
             if (pool && mid.Y < 3)
             {
