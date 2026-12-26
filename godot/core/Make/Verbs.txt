@@ -261,3 +261,6 @@ live, dwell, hang out: beat=0.3 bob=0.01
 flush: Pour of=water
 milk: Feed Kind
 loop, do a loop: beat=0.5 hop=0.8 tip=1
+switch off, turn off: Open Kind
+tuck in, tuck up, wrap up: Hold Maker
+do the washing up, do the dishes, do the washing: Clean Ground

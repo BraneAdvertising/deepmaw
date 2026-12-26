@@ -193,7 +193,7 @@ corn: maize, corn on the cob, sweetcorn
 bread: loaf, loaf of bread, toast
 baguette: french bread, bread stick
 croissant: pastry
-cheese: piece of cheese, swiss cheese, cheddar
+cheese: piece of cheese, cheese wheel, swiss cheese, cheddar
 egg: easter egg > pink egg, chicken egg, dinosaur egg > huge egg
 fried egg: omelette, sunny side up
 burger: hamburger, cheeseburger
