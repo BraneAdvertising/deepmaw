@@ -35,7 +35,7 @@ public sealed class Room
     {
         Helm = first; Middle = 0; Head = Belt + Math.Clamp(0.55f * (Top - Belt), 0.26f, 0.7f); Floor = MathF.Max(Head + Cabin.Floor, t.Low.Y + 0.1f); float lid = Front; foreach (var p in t.Parts) if (p.Name == "roof" && Reach(p) is { X: > 0.4f, Z: > 0.4f } h) lid = p.Pose.Place(p.Middle).Z + h.Z;
         float z = MathF.Min(lid - 0.25f, Front - 0.75f); if (z < Back + 0.3f) z = 0.5f * (Front + Back); float room = Wide - 0.07f; bool four = room > 1.05f && Front - Back > 3; var x = four ? new[] { room - 0.27f, room - 0.77f } : room > 0.55f ? new[] { MathF.Min(Cabin.Side, 2 * Wide * Cabin.SideOfWidth) } : room > 0.44f ? new[] { 0.26f } : new[] { 0f }; float step = four ? Cabin.BusRow : Cabin.Row;
-        for (int row = 0; row == 0 || z - 0.3f > Back && Heads.Count < Nature.Most; row++, z -= step) { if (first && row == 0 && four) { Heads.Add(new V(x[0], Head, z)); continue; } foreach (float q in x) if (q == 0) Heads.Add(new V(0, Head, z)); else { Heads.Add(new V(q, Head, z)); Heads.Add(new V(-q, Head, z)); } }
+        for (int row = 0; row == 0 || z - 0.42f > Back && Heads.Count < Nature.Most; row++, z -= step) { if (first && row == 0 && four) { Heads.Add(new V(x[0], Head, z)); continue; } foreach (float q in x) if (q == 0) Heads.Add(new V(0, Head, z)); else { Heads.Add(new V(q, Head, z)); Heads.Add(new V(-q, Head, z)); } }
         if (Heads.Count > Nature.Most) Heads.RemoveRange(Nature.Most, Heads.Count - Nature.Most);
     }
     /// <summary>Where one sits under this head: the top of the cushion.</summary>

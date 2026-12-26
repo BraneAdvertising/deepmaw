@@ -17,14 +17,14 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
 {
     /// <summary>The newest thing has not had its moment yet, or it is just being told (Moment.cs).</summary>
     public bool Busy => last1 is { Waits: true, Body.Gone: false } || World.Time - LineAt < 2.2f;
-    public const float Largest = 9, /* metres from corner to corner: a street has no room for more */ Full = 100, Refill = 4.1f, Reach = 30, High = 14, /* metres a second at which something falling hurts */ Falls = 3.5f, Caught = 9, Weak = 0.55f;
+    public const float Largest = Making.Limits.Phrase * Making.Limits.Metre, /* metres from corner to corner, what one phrase may cost (Making.Limits) */ Full = 100, Refill = 4.1f, Reach = 30, High = 14, /* metres a second at which something falling hurts */ Falls = 3.5f, Caught = 9, Weak = 0.55f;
     public readonly Survival Game; public readonly World World; public readonly Town Town; public readonly Bodies Things; public readonly List<Felt> Deeds = new(); public readonly List<Made> All = new();
     /// <summary>What was made of the last words, and what was guessed (Phrase.Note).</summary>
     public Phrase Understood; public float Charge = Full; public int Count; public readonly Dictionary<string, int> Used = new(StringComparer.Ordinal);
     /// <summary>A thing as the monsters see it.</summary>
     public sealed class Made { /* who made it: the number of a person, -1: a thing did */ public int By = -1; /* all that was typed */ public string Text; /* which thing of the request it is */ public int Nth; public float Beast; /* made by the bare recipe, not by words */ public bool Raw, Twin, Planned; public uint Seed; /* it came apart: its pieces go on */ public bool Broken => Body.Broke; public float Age; public Body Body; public Sense Sense; public string Word; public float Heat, /* seconds it burns on */ Burn, Shocks, Eaten; public float Told = -99; internal float chewed; internal int cut, calls; internal int gave; public Scene_ Act; public float ActFor; internal float ActLong; internal Mood On; public Monster OnWhom => On?.Hunter.M; public bool Waits; internal bool Seen_; public float Close; internal float Torn, shook = -9, bites, warm, jolt = -9, slid = -9, glued, sated, told = -99; /* a machine that has had water in it */ public bool Dead, Over; /* seconds since a person threw it */ public float Thrown; }
     /// <summary>What goes on in one of them.</summary>
-    public sealed class Mood { public Survival.Hunter Hunter; public float Nerve = 1, Stuck, Slid, Barred, Bash, Struck, Gaze; public bool Off, Trapped; public float Leaves; internal readonly float[] knows = new float[16]; internal readonly Dictionary<string, float> words = new(StringComparer.Ordinal); internal Made at, show, cage, about; internal float blind, flee; internal V from; internal float sat, shock, burnt, tripped; }
+    public sealed class Mood { public Survival.Hunter Hunter; public float Nerve = 1, Stuck, Slid, Barred, Bash, Struck, Gaze; public bool Off, Trapped; public float Leaves; internal readonly float[] knows = new float[16]; internal readonly Dictionary<string, float> words = new(StringComparer.Ordinal); internal Made at, show, cage, about; internal float blind, flee, /* in a cage: since its last blow against the bars, and to which side */ rattle, side = 1; internal V from; internal float sat, shock, burnt, tripped; }
     public readonly List<Mood> Moods = new(); readonly ICover cover; readonly List<(string Word, float At)> last = new(); readonly Combat.Brawl fight;
 
     public Maker(World w, Setup s)
@@ -53,7 +53,15 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
             var b = set[i] = Things.Put(s.Thing, new V(sx, up + 0.02f, sz), yaw + s.Turn); if (s.Place >= 0) Doings.Board(b, set[s.In], s.Place); else if (s.In >= 0) Seat(b, set[s.In], s.At, s.Turn); if (s.Behind >= 0) Doings.Of(b).Behind = set[s.Behind]; var m = Take(b, s.Said.Recipe); m.Age = s.Said.Age; m.By = by.No; m.Text = text; m.Nth = i; m.Beast = beast; m.Planned = true; m.Seed = plan.Seed; if (small < 0.97f) { b.Grow(small); if (i == 0) Tells($"Only charge for a small {m.Word}"); } if (i == 0) { made = m; m.Over = plan.Over; }
         }
         if (set.Length == 1 && t.Weight <= Making.Nature.Hands && !made.Sense.Low && !made.Sense.Lives && !made.Sense.Flies && (Doings.Riding(by.No) is { } on0 ? !on0.Steers : dx * dx + dz * dz < 1.7f * 1.7f && !by.Air) && Doings.Holding(by.No) == null && Doings.Of(set[0]).Nature.Places.Find(static h => h.How == Grasp.Take) is { How: Grasp.Take } grip) { /* a passenger has the hands free: something light comes right into them, it would be left behind on the road */ Doings.Take(by.No, Heavy, set[0], grip); set[0].Held = true; }
-        if (plan.Rope != null && set.Length > 1) Bind(set[0], set[1], plan.Rope); Of(by).Made++; New(made); return Refused.None;
+        if (plan.Rope != null && set.Length > 1) Bind(set[0], set[1], plan.Rope); Of(by).Made++; Budget(by.No, set); New(made); return Refused.None;
+    }
+    /// <summary>What may stand here at the same time (Making.Limits): so much for each player, so much for all; when it gets too much, the thing nobody has used for longest goes. Never one that somebody rides, holds, or that is on the monster just now.</summary>
+    public readonly Making.Purse Stock = new(); readonly List<long> over = new(); float stocked;
+    bool InUse(Making.Body b) { if (b.On != null || b.Held || Doings.Aboard(b) > 0) return true; foreach (var r in Doings.Riders) if (r.On == b) return true; return false; }
+    void Stocked() { if (World.Time - stocked < 0.5f) return; stocked = World.Time; foreach (var m in All) if (!m.Body.Piece && InUse(m.Body)) Stock.Use(m.Body.Id, World.Time); }
+    void Budget(int by, Making.Body[] set)
+    {
+        foreach (var m in All) if (!m.Body.Piece && InUse(m.Body)) Stock.Use(m.Body.Id, World.Time); foreach (var b in set) { over.Clear(); Stock.Add(by, b.Id, Making.Limits.Cost(b.Thing), World.Time, over); foreach (long id in over) if (Things.Find((int)id) is { Gone: false } o && !InUse(o) && Array.IndexOf(set, o) < 0) { Tell(Met.Popped, o, null, o.Centre); o.Gone = true; } }
     }
     /// <summary>A place so far ahead that her own body does not hide: aside to the right, where the eye looks past her, or to the left if there is no room.</summary>
     public V Beside(Person by, float ux, float uz, float go) { foreach (float side in Sides) { float x = by.X + ux * go - uz * side, z = by.Z + uz * go + ux * side; if (!cover.Solid(x, by.Y + 1, z) && !cover.Blocks(by.X, by.Y + 1.4f, by.Z, x, by.Y + 1.4f, z) && World.Island.HeightAt(x, z) > 0.3f) return new(x, by.Y, z); } return new(by.X + ux * go, by.Y, by.Z + uz * go); } static readonly float[] Sides = { 2.4f, -2.4f, 1.2f };
@@ -93,7 +101,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
         if (Game.Ending != Ending.None) { Things.Step(dt); Hands(dt); return; } Refills(dt); Doings.Step(dt); Told(); Things.Step(dt); Hands(dt);
         for (int i = 0; i < Things.All.Count; i++) { var b = Things.All[i]; if (b.Piece && !b.Gone && b.Age < 0.03f && Of(b.Id) == null) Take(b, b.Thing.Name); }
         foreach (var k in Things.Knocks) if (Of(k.Id) is { } m && !m.Body.Gone && !m.Sense.Lives && k.Speed > 5 && k.Other < 0 && !(m.Sense.Hard > 0.5f && Of(m.Body).Hollow && k.Speed < 14) /* a steel cage is made to come down */) Things.Strike(m.Body, k.At, Act.Blow(m.Body.Weight, k.Speed, m.Sense.Hard));
-        for (int i = All.Count - 1; i >= 0; i--) { var m = All[i]; if (m.Body.Gone) { All.RemoveAt(i); continue; } Live(m, dt); }
+        for (int i = All.Count - 1; i >= 0; i--) { var m = All[i]; if (m.Body.Gone) { Stock.Remove(m.Body.Id); All.RemoveAt(i); continue; } Live(m, dt); } Stocked();
         Moment(dt); Acts(dt); Between(dt); for (int i = All.Count - 1; i >= 0; i--) if (All[i].Word == "rope") Knot(All[i]); foreach (var q in Moods) Caged(q, dt);
         foreach (var m in All) if (!m.Body.Piece && !m.Body.Gone && !m.Body.Held && Doings.Of(m.Body).After != null) Beast(m, dt); foreach (var q in Moods) if (q.Hunter.M.Alive && !q.Off && !q.Trapped) Meet(q, dt); if (Moods.TrueForAll(static q => q.Off || q.Trapped || !q.Hunter.M.Alive)) Game.Finish();
     }
