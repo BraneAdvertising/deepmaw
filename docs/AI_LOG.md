@@ -9821,6 +9821,7 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **Open from it, by weight:** (1) a monster inside the picture gets no sign even when a house hides it: `SignBoard.Lay` leaves out every rival whose point lies in the picture. So at 83 m there was no arrow while one stood for the other at 867 m. Older than this round, and in version 11 too. Hunted has no such signs and is not concerned. (2) The light of cover was not understood: read as a torch, or as something to avoid. The hint that names it was not on that picture. (3) Chapter 8: nothing says which power knocks FERROX down, its armour has no bar, spoken lines still lie over a body when it fills the lower half; powers stepping back reads as powers lost. (4) End page: "1,284 things eaten" above parts that add up to more (numbers of the demo page; whether a real match can show that was not looked at).
 - **Tests:** interface demo all PASS; net_pages code, duel, hunted all passed on b20bcf27; the wheel headless with made events, six ways (go, click, esc, mid, pad, padb): made 1, 1, 0, 0, 1, 0 as it should (`-- --mode=maker --wheel=go,click,esc,mid,pad,padb --playfor=60`).
 - **Not run in this round:** core, modes, story, fight, make (nothing in core/ changed by me; join9 acddb0b8 was merged). **Not verified:** a real gamepad, the wheel with friends, the plate on a real card, the wheel looked at in a match (pictures are of the demo page).
+
 ## 2026-12-26 - Effects lane, step 38 (branch h33/fx): plates of the ground stand up out of a stomp
 
 **Goal (lead):** slabs that stand up out of a stomp, one thing with the breaking ground. Merged first: join9 024e4960 (raised heaps, hollow vehicles).
@@ -9943,3 +9944,58 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 - **Tests:** interface demo all PASS with two new checks (sign for the hidden one and the order; sums). A film of Survival, 70 s, looked at in 13 pictures: both monsters had a sign in every one of them.
 - **Seen and left:** beside a car that lies behind the person in the picture there is no "Hides you", because its only place would be on the person. In two pictures a hint lies over the name of a far monster.
 - **Not verified:** the same in the Maker, on a real card, not judged again. Core, modes, story, fight, net_pages not run (nothing in core/ changed by me; join9 merged before it).
+
+## 2026-12-26 - Effects lane, step 39 (branch h33/fx): the ground sinks under a stomp, and the slow picture
+
+**Goal (lead):** ground that really sinks, up to 8 pits, no rule; and no picture above 1.5 ms at R 14 on Low.
+**Changed, only drawn:**
+- `godot/game/Fx/FxPits.cs`, `shaders/fx/pit.gdshader` (new): a bowl 0.18 R deep with a broken edge, a raised rim, shallower under the one who stands there; it fills with rubble from 17 to 25 s and is gone at 28 s. Only on level, paved, dry ground without a house; not on Low (there the picture of step 38).
+- **Not built as ordered:** the ground and road shaders have no list of pits and discard nothing. A flat box is drawn over bare road only (read from the depth picture) and follows the line of sight into the bowl. Reason: the street pays nothing while there is no pit; feet, cars and plates stay in front by themselves. The price: the feet are not lowered, and nothing in the pit throws a shadow into it of its own.
+- `FxSlabs.cs`, `FxPowers.cs`: the inner plates stand on the rim and lean in.
+- `Fx.cs`, `FxPowers.cs`: `--parts=1` prints which part of the effects took over 0.5 ms, and how much of that was compiling or clearing memory.
+**The slow picture was not the slabs.** It was .NET compiling methods when the first house falls: 2.32 of 2.43 ms. The film scene did not wait for the translation beforehand that a match does; now it does (`FxGame.cs`). Even with it 1.84 ms were left, because `Beforehand` left out lists and tables of the game's own structs. `game/Look/Beforehand.cs` (another lane's file, serves everybody) now prepares those too; the sort and the turning of a tower are played once at loading (`FxBites.cs`).
+**Longest picture of the effects, FERROX R 14 on Low:** 3.99 / 3.53 / 4.75 / 2.74 ms before; 2.80 with the translation; 2.09, 1.92 and at last 1.46 ms (one film; 0.42 ms of it still compiling). Average 0.41 ms. Others: GORMAUL R 6 0.89, DEEPMAW R 6 night 0.41, SKRITCH R 2 0.39 ms.
+**One blind reader, slabs and pit together:** GORMAUL R 6 6, SKRITCH R 2 3, DEEPMAW R 6 night 7 ("a real bowl"), FERROX R 14 on Low 2 (no pit there by order). Before: 6, 4, 5, 3. Worst: the cracks look like ink, soft and wavy; plates look laid on top. Changed after that, NOT judged again: the edge drops like a wall and is dark at its foot, depth 0.17 to 0.18 R.
+**Sheet:** `docs/art/port/fx_step39_pits.jpg`: GORMAUL R 6; DEEPMAW night (before the steeper edge); SKRITCH R 2; FERROX R 14 Low; GORMAUL at 22 s, filling, and at 29 s, gone (both before the steeper edge).
+**Checks:** build 0 errors, loose PASS, all_shaders PASS (103, odd 0). Core, fight, city NOT run: no rule touched.
+**Not verified:** a real card (what the pit costs it), how much longer the translation at loading takes now, two stomps on one spot, somebody else walking through a pit, movement by eye.
+**Open:** thin, sharp, angular cracks in place of the soft ones; it would help Low most.
+
+## 2026-12-26 - Effects lane, step 40 (branch h33/fx): eaten trees and lamp posts are seen in the hand and the mouth
+
+**Goal (lead, found by the pc lane):** the body played the meal, but trees and posts were drawn neither in hand nor mouth. Merged first: join9 0f7211e4 (only the log clashed).
+**Changed, only drawn; small changes in other lanes' files:**
+- `game/World/PlantsView.cs` (Dine): a tree in the hand or jaws, crown with stem from the break up, held by its middle, drawn with the falling trees' mesh; it loses leaves with every bite. `shaders/plants/plant.gdshader`: a held one feels no wind and does not make way for the lens (else its leaves between lens and monster vanish).
+- `game/Look/Lamps.cs` (Dine), `Look.cs`, `World/Stage.cs`: one post with its arm, light out, at most 12 at once, a mesh that is there already.
+- `game/Camera/ChaseCamera.cs`: the meal camera now also counts trees and posts, as they are drawn now.
+- Size: by the rule for cars and people (CrowdView.Held), at most 1.4 times, less if it is large for the monster.
+- `game/Fx/FxGame.cs`: `--prey=tree|lamp --thing=2.4` for the staged bite; it now waits for the translation BEFORE the scene runs (in step 39 the scene ran on while it waited, films could start too late).
+**Looked at (own eyes, no reader):** DEEPMAW R 6 and FERROX R 4 with a tree, SKRITCH R 3 with a post: plain to see. GORMAUL R 6: the tree yes, the post hardly (thin, dark, before dark fur).
+**Sheet:** `docs/art/port/fx_step40_trees_eaten.jpg`.
+**Checks:** build 0 errors, loose PASS, all_shaders PASS (104, odd 0), no shader error in the films. Core, fight, city NOT run: no rule touched.
+**Not verified:** bushes, firs and birches in the hand, trees of the far towns, night, Low, Together, a real card.
+
+## 2026-12-26 - Effects lane, step 41 (branch h33/fx): broken ground with corners instead of ink; what Beforehand costs
+
+**Goal (lead):** fewer, angular cracks that follow the slabs, edges with a light and a dark side, on Low too; measure what `Beforehand` adds to loading.
+**Changed, only drawn:**
+- `game/Fx/FxPowers.cs` (Rift): the mark of a stomp is made anew: straight cracks between plates, most of them running outwards, a hole with corners under the foot, no soot. It has bumps now, so the sun itself lights one side of every edge. The same on all levels. The glow is a mark of its own that ends after 14 s: its colour also dyed the grey edges.
+- `FxSlabs.cs`: the outer plates that stand up take the middles of the drawn ones, so the cracks run round them.
+- `Fx.cs`: marks that are used again lose the bumps.
+- `game/Look/Beforehand.cs`, `FxGame.cs`: say how many methods, how long, and what the lists took.
+**Beforehand:** 24950 methods in 2.58 and 3.29 s (two films), of them 3570 for lists and tables in 0.17 and 0.21 s: that is what step 39 added. It runs on a thread of its own; how much later a match starts by it was not measured.
+**One blind reader:** FERROX R 6 at 11 h 6, SKRITCH R 2 6.5 (3 before), FERROX R 14 on Low 2.5 (2 before). "Really broken" for the first two. Low is held down by having no pit there (by order). Other faults: the pit at R 6 is a nearly flat disc, its outline too round; plates like an even collar; lane markings hardly shift. Not judged: DEEPMAW by night, GORMAUL (own eyes: good).
+**Sheet:** `docs/art/port/fx_step41_cracks.jpg`: FERROX R 6 (twice), FERROX R 14 on Low, SKRITCH R 2, DEEPMAW night, GORMAUL.
+**Checks:** build 0 errors, loose PASS, all_shaders: see the last line. Core, fight, city NOT run: no rule touched. Longest picture of the effects 0.91 to 1.51 ms in five films (1.38 at R 14 on Low; 1.51 at R 2, once, a hair over the limit).
+**Not verified:** a real card, what the larger mark (512 instead of 256, and bumps) takes in loading and memory, stomps on grass and slopes.
+**all_shaders:** SHADERS 104 odd 0 PASS 
+
+## 2026-12-26 - Effects lane, step 42 (branch h33/fx): one pit on Low
+
+**Goal (lead):** on Low one pit, the player's newest; everything else there as it was; picture time at R 14 before and after.
+**Changed, only drawn:** `game/Fx/FxPits.cs` (Own, one on Low: a new one takes the place of the old at once, whose painted mark stays), `FxPowers.cs`, `World/Stage.cs` (says who plays). **On all levels:** up to 3 of the 8 places on the rim may now lie on a wall or a bed, else the pit of a giant never fits into a street. `FxGame.cs`: `--cost=pit` compares pictures with and without.
+**Picture time, FERROX R 14 on Low, 960x540, one film, software drawing:** 1101.8 ms with the pit, 1100.8 without (lower quarter of 48 each; medians 1131.5 and 1129.1), 0.1 %. A real card: not verified.
+**Correction to step 39:** "1.46 ms at most" does not always hold. Two films of the same scene now had one picture of 8.90 and 5.34 ms. In the second it was measured: 4.28 ms in Fx.Fall (things that break: Fall builds the mesh of the broken thing there and then), nothing of it compiling or clearing memory. Not the pit, not mended.
+**Sheet:** `docs/art/port/fx_step42_low_pit.jpg`: above before, below now.
+**Checks:** build 0 errors, loose PASS. No shader changed since all_shaders PASS (step 41). Core, fight, city NOT run: no rule touched.
+**Not verified:** pits beside walls on the higher levels, two stomps after each other on Low, a guest online (the pit follows the one the camera belongs to), no reader.

@@ -109,14 +109,27 @@ public partial class PlantsView : Node3D
     void Fall(float dt)
     {
         if (lying.Count > 0 && dt > 0) Tread(dt);
-        if (falling.Count == 0 && down[0].VisibleInstanceCount + down[1].VisibleInstanceCount + down[2].VisibleInstanceCount + down[3].VisibleInstanceCount == 0) return;
+        bool dines = false; foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++) dines |= eater.Prey(j).Kind == (byte)FoodKind.Tree;
+        if (!dines && falling.Count == 0 && down[0].VisibleInstanceCount + down[1].VisibleInstanceCount + down[2].VisibleInstanceCount + down[3].VisibleInstanceCount == 0) return;
         for (int j = falling.Count - 1; j >= 0; j--) { var a = falling[j]; bool sways = a.t < 0; a.t += dt; if (sways && a.t >= 0 || a.t > (a.stays ? 3.5f : 9)) { falling.RemoveAt(j); busy.Remove(a.i); } else falling[j] = a; }
         for (int k = 0; k < 4; k++)
         {
             int n = 0; foreach (var a in falling) { if (a.k != k) continue; float s = ScaleOf(a.i, k), h = s * tall[k], fall = FallTime(h, a.push), snap = k == 3 ? 0 : Bends * fall, q = Math.Clamp((a.t - snap) / (fall - snap), 0, 1), ang = Lay(a.i, k, a.dx, a.dz) * MathF.Pow(q, Num.Lerp(2, 1, 0.3f * MathF.Min(a.push, 3.3f))), sink = a.stays ? 0.05f : Num.Smooth(7, 9, a.t) * 0.35f * h; if (a.t < 0) { ang = 0.07f * MathF.Exp(-4 * (a.t + Sway)) * MathF.Sin(17 * (a.t + Sway)); sink = 0.05f; } if (a.t > fall) ang += 0.05f * MathF.Exp(-(a.t - fall) * 5) * MathF.Sin((a.t - fall) * 14); var b = new Basis(new Vector3(a.dz, 0, -a.dx), ang) * new Basis(Vector3.Up, w.Food.Yaw[a.i]).Scaled(Vector3.One * s); float at = a.t < snap ? 0 : Broke(a.i, k), bow = a.t < 0 || k == 3 ? 0 : a.t < snap ? MathF.Sin(0.5f * MathF.PI * a.t / snap) : MathF.Max(0, 1 - (a.t - snap) / (0.35f * fall)); int way = (int)(((MathF.Atan2(a.dz, a.dx) / MathF.Tau + 1) % 1) * 64); if (at > 0) Stump(a.i, k); Put(n++ * Stride, a.i, k, b, Hinge(a.i, k, b, at) - new Vector3(0, sink - 0.05f, 0), a.t < 0 ? 0 : bow > 0 ? -(1 + way + 0.99f * bow) : a.t < fall ? Num.Smooth(0.75f, 1, a.t / fall) : 1 + MathF.Max(Flat(a.i), 0.5f * MathF.Exp(-4 * (a.t - fall)) * MathF.Abs(MathF.Cos(8 * (a.t - fall)))), at); }
+            if (dines) n = Dine(k, n);
             Fill(down[k], n);
         }
     }
+    /// <summary>Trees in the hands and jaws (core/Body/Mover.Eat.cs), from the place where the stem broke to the top, held by the middle; drawn with the falling ones.</summary>
+    int Dine(int k, int n)
+    {
+        foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int m = 0; m < eater.Morsels; m++)
+        {
+            ref readonly var e = ref eater.Prey(m); int j; if (e.Kind != (byte)FoodKind.Tree || (j = tree.BinarySearch(e.Food)) < 0 || sort[j] != k) continue; int o = n++ * Stride; Need(n * Stride); float at = Broke(e.Food, k), s = ScaleOf(e.Food, k); CrowdView.Held(held, e, s, 0.5f * (at + tall[k]) * s);
+            Put(o, e.Food, k, Basis.Identity, Vector3.Zero, 0, at); Array.Copy(held, 0, buf, o, 12); buf[o + 15] = 2; /* held, plant.gdshader */ buf[o + 17] = MathF.Min(0.6f, 1 - e.Left); /* it loses leaves with every bite */
+        }
+        return n;
+    }
+    readonly float[] held = new float[12];
     /// <summary>hero: crowns lean out of its way. watched: middle and radius of what the camera follows, if that is somebody else (Survival). shadow: metres to which the sun's shadows are drawn.</summary>
     public void Draw(Camera3D cam, Monster hero, float dt, Vector4? watched = null, float shadow = 300)
     {
