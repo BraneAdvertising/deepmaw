@@ -102,7 +102,7 @@ public partial class SurvivalGame : Node3D
         var p = Seen;
         foreach (var (m, v) in views) { v.Visible = m.Alive; if (m.Alive) v.Draw(blend, dt); }
         if (Alone && Game.Hunters.Count > 0) { Hunterward(); }
-        made?.Draw(blend, dt); Draw(blend, dt); panel?.Draw(dt); if (shutdown && !(Maker != null && !Game.Escaped && star == null)) Last(dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); { var e = Eye.GlobalPosition; under.Light(stage.Look.SunDir, stage.Look.Day); under.Follow(e, World.Sea.Height(e.X, e.Z, World.Time), World.Island.HeightAt(e.X, e.Z), World.Sea.Gale); } stage.Draw(blend, aim, Game.Hunters[0].M, dt, new Vector4(p.X, p.Y + 1, p.Z, 0.6f));
+        long cost = System.Diagnostics.Stopwatch.GetTimestamp(); made?.Draw(blend, dt); double drawn = System.Diagnostics.Stopwatch.GetElapsedTime(cost).TotalMilliseconds; Draw(blend, dt); cost = System.Diagnostics.Stopwatch.GetTimestamp(); panel?.Draw(dt); double said = System.Diagnostics.Stopwatch.GetElapsedTime(cost).TotalMilliseconds; if (Maker != null && film != null && drawn + said > 4) GD.Print($"COST {World.Time:F1} s: things {drawn:F1} ms, line {said:F1} ms"); if (shutdown && !(Maker != null && !Game.Escaped && star == null)) Last(dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); { var e = Eye.GlobalPosition; under.Light(stage.Look.SunDir, stage.Look.Day); under.Follow(e, World.Sea.Height(e.X, e.Z, World.Time), World.Island.HeightAt(e.X, e.Z), World.Sea.Gale); } stage.Draw(blend, aim, Game.Hunters[0].M, dt, new Vector4(p.X, p.Y + 1, p.Z, 0.6f));
     }
     bool busy; async void Film()
     {
