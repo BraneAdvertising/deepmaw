@@ -60,6 +60,10 @@ kaiju_mid={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+kaiju_meal={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 kaiju_arm={
 "type": "float",
 "value": 0.0
