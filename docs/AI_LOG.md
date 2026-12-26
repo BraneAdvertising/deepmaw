@@ -8043,6 +8043,7 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **For others:** peacock has 12,056 triangles, over the 12,000 of the test (sea lane). The wings of the lion are the sea lane's too.
 - **Tests:** godot/test/make: 1 failed, the triangles of the peacock (sea lane, came with join9), all else passed; new: every line of Meanings.txt on six kinds, degrees, bones. A thing with a meaning takes 7 ms on average, 81 at most (abandoned house); adjectives up to 218 ms. The game builds. Core and modes were still running when this was written: see the next line in this file.
 
+
 ## 2026-12-25: core lane (h33/pc), proof by the play lane's films, trees and lamp posts before the lens
 **Asked by the lead:** never longer than 0.3 s behind a house, proof by the films R 4 seed 6 (from t 16.5 s) and R 1 seed 5 (from t 52 s), camtown numbers, street trees thin out whole.
 **camtown.sh** (5 seeds, R 4 / R 8, 5 minutes each): tilts 10 / 9 (79 / 100 before), fastest 46 / 46 degrees a second (235 / 250), jumps 0 / 0 (45 / 41), hidden 1.3 / 1.7 % (8.2 / 9.1), longest 0.1 s, never longer than 0.5 s. "Hidden" does not count a house whose window is more than half open, the old numbers count every house; "inside" (2499 / 2667 pictures) is normal now. Measured with the house windows, before the changes below, which touch only shaders.
@@ -8070,6 +8071,7 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Files:** core/Monster/Monster.cs (StrideLength), core/Body/Mover.cs, Style.cs, test/BodyChecks.cs, WebChecks.cs, test/same/sums.txt.
 - **Tests, before the newest h33/join9 was merged:** core 934 passed, 2 FAILED, the hatchling's step limits above, changed after it; fight all passed; city all good; same: three sums changed as expected (the clock of the steps is a rule). **After the merge:** web, body, foot, join, Swallow passed, sums stored anew. In the merge two .uid files were in conflict, theirs taken.
 - **Not verified:** net_test, a real card, the sound of the quicker steps.
+
 - Core on the entry above: 929 passed, 0 failed (begun before the last changes to faces). Modes: still running, see below.
 
 ## 2026-12-25 (23:05 UTC) Port, story lane: what was weak on the last sheet, and the limits of the workshop
@@ -8111,3 +8113,31 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Studio script** imports changed pictures first (tools/make/workshop.sh pictures <folder>); one trial after the merge had run without textures, no judged picture did.
 - **Cost:** 4 judges in pairs of two, about 492,000 tokens; the word to use two in all came when all four had started.
 - **Tests:** test/make: FAIL  from the word to what is seen from close by under 50 ms (the best of its runs)  4.4 ms on average over all runs, slowest thing 52.0 (pumpkin);1 FAILED; The game builds. **Not run:** core, city, modes, net after this merge.
+
+- Modes on d188d0e1: passed, 0 failed (h33/join9 had mended the run that was too slow).
+
+## 2026-12-25 (23:20 UTC) Port, story lane: four degrees of danger, an animal's own face, no missiles
+- **Asked (lead, after typing phrases):** (1) the rockets looked like missiles: now two exhaust pipes with fire. (2) An animal's own eyes open wider, with lids, brows, its own smile and cheeks; no second pair. (3) Fangs are set at the lip of the head part, spines only on the trunk. (4) On flat things (pizza, rug) the face lies on top and looks at whoever stands before it. (5) slightly, plain, super: a lion gets red eyes and brows; then spines, claws, fangs; then a high crest and long claws. A taxi: stripes; spikes and pipes; long spikes and high flames. Food: greenish; green with fumes and a face; bright green.
+- h33/join9 098283f3 merged. **Picture:** docs/art/port/make7_degrees.jpg, seen by me only. Weak: the slightly dangerous pizza only looks badly baked; the mouth on the pizza is ragged.
+- **Tests:** godot/test/make all passed (slowest thing 41.4 ms, meanings 5 on average, 44 at most); the game builds. Core and modes not run on this state.
+
+## 2026-12-25 (23:19 UTC) Port, story lane: 56 things as cards, without a line of code each
+- **Asked (lead):** cards, not functions. New: `godot/core/Make/Cards/things.txt` (56 cards: swing, slide, bunk bed, aquarium, drum kit, popcorn, pretzel, taco, fountain, gate, wheelchair, typewriter, garden gnome, ferris wheel, carousel, tree house ...; the grammar stands at its head) and one builder for them, "assembled" (`Wide/Assembled.cs`): nine shapes, mirror, ring, row, colours by chance, start from another recipe.
+- **Who holds what** nobody writes down: a part hangs on the nearest one above it in the card; `on` names another. The workshop's tool found some 20 parts in the air this way (wheels, cabins, a net); mended. Bars lie along their own axis now; before, a slanted bar had a box and a joint many times too big.
+- A slip in a card (unknown shape, word or holder) is a fault of the test "cards read without a fault"; before, the part was left out silently.
+- **Count:** 429 recipes: 105 are cards (56 these, 49 the animals of the sea lane), 324 are code. No old recipe was brought over yet.
+- Also: `Fields.Number` takes an empty field as not given (Cards.cs, sea lane's file); `Wish.Shade` above 1 goes towards white (it ran over and made popcorn green).
+- **Picture:** docs/art/port/make8_cards.jpg, seen by me only.
+- **Tests:** godot/test/make all passed; the game builds. Workshop's tool on the 56 (3 seeds, before the last change to the carousel): no fault but the tree house, whose tree takes 121 ms for three meshes (budget 50; the plain tree has the same) and whose leaves it calls turned inward; hints remain. Carousel 56 ms, then made lighter: no fault. **Not verified:** core and modes on this state, sizes against real ones (no lines in tools/make/sizes.tsv yet), adjectives on the new cards by eye.
+
+## 2026-12-25 (23:50 UTC) Port, story lane: a hundred cards more, families as makers, who holds what is found by itself
+- **Families:** `start: seat | wide 0.43 ...` on a card begins with a whole seat, table, cupboard, bed, bottle or car by its measures; further lines are put to it. 18 recipes went from code to cards that way: 17 came out the same to the last point (compared by sums over 5 seeds), the rocking chair differs in what holds its rockers. After that chairs (cross rail lower) and cars (mirrors on an arm, wider sills) were changed on purpose: the workshop found these parts in the air.
+- **39 rough animals** in Beasts.cs, Birds.cs and Odds.cs that the sea lane's cards had replaced already are gone (no word reached them).
+- **New words, 17 more in things.txt, 65 in household.txt and places.txt:** high chair, bean bag, pool table, crib, ketchup, limousine, toolbox, gumball machine, spaghetti, microscope, jukebox, cash register, jack in the box, music box, cuckoo clock, toilet, shower, colander, gingerbread house, sandcastle, forklift, pagoda, factory, greenhouse, mosque, stadium, roller coaster, weather vane ... All were "I do not know" or a wrong thing before (a towel was a tower, a tennis racket a rocket).
+- **Who holds whom** (`Wide.Bear`): found when all parts are there, by the true gap between their boxes, whatever the order of the lines; "on" is needed on about 20 of some 2,000 parts. Water, loose things and wheels hold only what nothing else can.
+- **Faults of the test now:** unknown shape, stuff, word, holder or maker on a card (an unknown stuff had become wood without a word). A turn can be `hollow`, and `open` below.
+- **Count:** 510: assembled 155, code 306, four-legged 30, bird 8, many legs 2, sprawling 2, two-legged 2, fish-shaped 4, snake 1.
+- **Picture:** docs/art/port/make9_cards.jpg, seen by me only. Weak: the bean bag looks like a gourd; hatchback, station wagon and SUV differ little; the glider is a thin line from afar.
+- **Tests:** core on 098283f3+cards (the push before this one): 936 passed, 0 failed. On this state godot/test/make all passed, the game builds. Workshop's tool on the 141 cards, 3 seeds: one fault left (a pane of the factory "9 cm in the air"; by the picture it sits in its saw roof, so I take it for a false alarm, not proven); hints remain. **Not verified:** core and modes on this state, sizes against real ones (no lines in sizes.tsv), adjectives and faces on the new cards, a blind judge.
+- **Correction to the entry above:** "on" stands on 14 lines, the 156 cards have 2,743 parts together. Not every one of the new words was unknown before: some (loveseat, limousine, station wagon, cot) were shown as a like thing in another size.
+- **Resting from here, asked by the lead.** Core and modes were begun on 9812b3d7 and stopped by me unfinished; the lead runs them after the join. **What remains:** 306 recipes still in code (they work, nothing presses); low marks open: scissors, tablespoon, desk chair, sports car, sun, box; bean bag and the three like cars; real sizes for the new things in tools/make/sizes.tsv; adjectives over 50 ms; blind judging of make8 and make9.

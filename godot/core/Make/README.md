@@ -82,3 +82,5 @@ Beast.Bend(mesh, bind, mover.Now, points, normals);    // or the same two-bone s
 var o = new Order(() => Recipes.Make("kiosk", 7), 0.2f);          // when the word is known
 if (o.Poll(now)) medley.Put(0, o.Goods, a, 1, true, o.Since(now)); // every picture, between Begin and End
 ```
+
+**Things as cards** (`Cards/things.txt`, builder `Wide/Assembled.cs`): a new thing of plain shapes needs no code. Write a card (the grammar is at the head of the file), build, run `MakeTest each "<name>"` and `MakeTest workshop "<name>" 3`, look at it on the sheet.

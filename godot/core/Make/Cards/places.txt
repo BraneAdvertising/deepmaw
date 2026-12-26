@@ -1,0 +1,287 @@
+# Things that stand outside: buildings, the park, the street, the farm; built by "assembled": the grammar stands at the head of things.txt. Sizes from memory.
+
+sandcastle
+  is a: toy
+  words: sand castle, castle of sand
+  built by: assembled
+  colour: dcb878
+  heap: turn | of soil | profile 0.65 0 0.6 0.05 0.5 0.09 0 0.1 | soft 2 | colour main
+  wall: box | of soil | size 0.6 0.2 0.6 | at 0 0.08 0 | bevel 0.02 | colour main
+  tooth: box | of soil | size 0.06 0.05 0.05 | at -0.2 0.28 0.27 | row 5 0.1 0 0 | mirror z | colour main
+  tower: turn | of soil | profile 0.12 0 0.1 0.32 0.115 0.34 0.115 0.38 0 0.38 | at 0.3 0.05 0.3 | mirror xz | colour main
+  roof: turn | of soil | profile 0.09 0 0 0.16 | at 0.3 0.43 0.3 | mirror xz | colour main*0.92
+  keep: turn | of soil | profile 0.17 0 0.15 0.35 0.17 0.38 0.17 0.42 0 0.42 | at 0 0.25 0 | colour main
+  door: slab | of soil | line -0.06 0 0.06 0 0.06 0.08 0 0.14 -0.06 0.08 | soft 2 | thick 0.01 | at 0 0.09 0.301 | colour 7a5a30
+  shell: ball | of china | r 0.04 | high 0.5 | at 0.15 0.19 0.29 | mirror x | colour f4b8a8
+  pole: bar | of wood | from 0 0.45 0 | to 0 0.95 0 | r 0.014 | colour 8a623c
+  flag: slab | of paper | line 0 0 0.14 0.05 0 0.1 | thick 0.004 | at 0 0.84 0 | colour d02820
+  bucket: turn | of plastic | profile 0.06 0 0.085 0.15 | at 0.52 0.04 0.42 | hollow 0.005 | colour 2f7ad0 | loose
+
+birdhouse
+  is a: house
+  words: bird house, nesting box, nest box
+  built by: assembled
+  colour: c8402a/3f8a9a/e0a428
+  pole: bar | of wood | from 0 0 0 | to 0 0.8 0 | r 0.03 | colour 8a623c
+  floor: box | of plank | size 0.3 0.025 0.3 | at 0 0.8 0 | colour 8a623c
+  house: slab | of plank | line -0.1 0 0.1 0 0.1 0.16 0 0.26 -0.1 0.16 | thick 0.2 | at 0 0.825 0 | colour main
+  roof: box | of plank | size 0.2 0.018 0.27 | at 0.063 1.02 0 | roll -45 | mirror x | colour 5a3a22
+  hole: turn | of paint | profile 0.032 0 0.032 0.004 0 0.004 | at 0 0.96 0.1 | tip 90 | colour 1a120c
+  perch: bar | of wood | from 0 0.9 0.09 | to 0 0.9 0.16 | r 0.007
+  bird: ball | of feather | r 0.03 | squash 1.3 | at 0 0.935 0.14 | colour 3a8ad0
+  head: ball | of feather | r 0.02 | at 0 0.97 0.165 | colour 3a8ad0
+  beak: turn | of horn | profile 0.006 0 0 0.016 | at 0 0.97 0.182 | tip 90 | sides 10 | colour f0a020
+  eye: ball | of eye | r 0.004 | sides 8 | at 0.012 0.976 0.18 | mirror x
+
+forklift
+  is a: vehicle
+  words: fork lift, forklift truck, fork-lift
+  built by: assembled
+  use: ride, rolls
+  colour: f0a818/d8501c
+  body: box | of paint | size 1.05 0.5 1.5 | at 0 0.28 -0.2 | bevel 0.06 | colour main
+  weight: box | of iron | size 1.05 0.5 0.45 | at 0 0.6 -0.85 | bevel 0.12 | colour 2a2c30
+  seat: box | of leather | size 0.45 0.1 0.45 | at 0 0.78 -0.35 | bevel 0.03 | colour 1c1c20
+  back: box | of leather | size 0.45 0.45 0.1 | at 0 0.85 -0.58 | bevel 0.03 | colour 1c1c20
+  post: bar | of steel | from 0.45 0.75 0.4 | to 0.42 2.05 0.15 | r 0.03 | mirror x | colour 2a2c30
+  post 2: bar | of steel | from 0.45 0.9 -0.8 | to 0.42 2.05 -0.65 | r 0.03 | mirror x | colour 2a2c30
+  roof: box | of steel | size 0.95 0.05 0.95 | at 0 2.05 -0.25 | colour 2a2c30
+  stem: bar | of steel | from 0 0.75 0.4 | to 0 1.05 0.18 | r 0.025
+  wheel: turn | of plastic | profile 0.13 0 0.15 0 0.15 0.03 0.13 0.03 0.13 0 | on spoke | at 0 1.05 0.18 | tip -50 | colour 1c1c20
+  spoke: bar | of steel | from -0.14 1.06 0.17 | to 0.14 1.06 0.17 | r 0.01
+  mount: box | of steel | size 0.8 0.3 0.14 | at 0 0.35 0.56 | colour 2a2c30
+  mast: box | of steel | size 0.1 2.1 0.1 | at 0.32 0.12 0.62 | mirror x | colour 3a3f44
+  cross: box | of steel | size 0.65 0.1 0.06 | at 0 0.35 0.68 | row 3 0 0.75 0 | colour 3a3f44
+  fork: box | of steel | size 0.11 0.04 1.05 | at 0.24 0.3 1.2 | mirror x | on back rest
+  back rest: box | of steel | size 0.11 0.5 0.05 | at 0.24 0.3 0.7 | mirror x | on cross
+  tyre: wheel | of rubber | r 0.3 | wide 0.22 | at 0.5 0.3 0.35 | mirror x | wheel | colour 1a1a1c
+  tyre 2: wheel | of rubber | r 0.24 | wide 0.18 | at 0.48 0.24 -0.7 | mirror x | wheel | colour 1a1a1c
+  lamp: ball | of light | r 0.06 | at 0 2.13 -0.25 | glow 0.8 | colour ff8a20
+  crate: box | of plank | size 0.8 0.55 0.75 | at 0 0.34 1.2 | colour b8864c | loose
+
+arch
+  is a: building
+  words: archway, stone arch, triumphal arch
+  built by: assembled
+  colour: c8bda4
+  foot: box | of stone | size 1.3 0.4 1.5 | at 2 0 0 | mirror x | colour main
+  pillar: box | of stone | size 1.1 3 1.3 | at 2 0.4 0 | mirror x | colour main
+  ledge: box | of stone | size 1.3 0.2 1.5 | at 2 3.4 0 | mirror x | colour main
+  bow: slab | of stone | line -2.55 0 -1.45 0 -1.35 0.5 -1 1 -0.5 1.33 0 1.45 0.5 1.33 1 1 1.35 0.5 1.45 0 2.55 0 2.55 2.3 -2.55 2.3 | thick 1.3 | at 0 3.6 0 | bevel 0.03 | colour main
+  key: slab | of stone | line -0.2 0 0.2 0 0.3 0.8 -0.3 0.8 | thick 1.45 | at 0 5 0 | colour main*0.9
+  top: box | of stone | size 5.5 0.25 1.7 | at 0 5.9 0 | colour main
+  crown: box | of stone | size 4.6 0.7 1.3 | at 0 6.15 0 | colour main
+
+plough
+  is a: tool
+  words: plow
+  built by: assembled
+  beam: pipe | of wood | line 0 0.42 1.1 0 0.55 0.5 0 0.42 -0.1 0 0.3 -0.35 | r 0.045 | soft 4 | colour 7a4f2e
+  share: slab | of steel | line 0 0 0.4 0.05 0.12 0.32 -0.05 0.34 -0.12 0.12 | soft 2 | thick 0.03 | side | at 0.05 0 0.05 | yaw 24
+  sole: box | of iron | size 0.06 0.08 0.7 | at 0 0 -0.12
+  stem: box | of iron | size 0.05 0.44 0.08 | at 0 0.05 -0.08
+  handle: pipe | of wood | line 0.02 0.3 -0.2 0.16 0.5 -0.6 0.26 0.85 -1.05 0.28 0.88 -1.25 | r 0.024 | soft 3 | mirror x | colour 7a4f2e
+  bar: bar | of wood | from -0.17 0.52 -0.62 | to 0.17 0.52 -0.62 | r 0.018 | colour 7a4f2e
+  wheel: turn | of iron | profile 0.2 -0.015 0.22 -0.015 0.22 0.015 0.2 0.015 0.2 -0.015 | at 0 0.22 0.9 | roll 90 | sides 30
+  spoke: bar | of iron | from 0 0.02 0.9 | to 0 0.44 0.9 | r 0.01
+  spoke 2: bar | of iron | from 0 0.22 0.69 | to 0 0.22 1.11 | r 0.01
+  hook: pipe | of iron | line 0 0.42 1.08 0 0.4 1.18 0 0.34 1.18 0 0.33 1.12 | r 0.012 | soft 3
+
+glider
+  is a: aircraft
+  words: sailplane, hang glider, paper plane
+  built by: assembled
+  use: ride
+  colour: f4f2ea
+  body: turn | of plastic | profile 0 0 0.16 0.25 0.32 1 0.28 1.9 0.1 3.5 0.06 6.2 0 6.4 | soft 3 | at 0 0.75 3 | tip -90 | colour main
+  glass: ball | of glass | r 0.27 | high 0.85 | squash 2.3 | at 0 0.9 1.9 | colour 2a4a5a
+  wing: slab | of plastic | line 0 -0.4 7.5 -0.15 7.5 0.12 3 0.42 0 0.45 | thick 0.09 | lies | at 0 0.95 1.05 | mirror x | bevel 0.03 | colour main
+  tip: slab | of paint | line 7 -0.17 7.52 -0.155 7.52 0.125 7 0.16 | thick 0.1 | lies | at 0 0.945 1.05 | mirror x | colour c8281c
+  fin: slab | of plastic | line -0.35 0 0.35 0 0.3 1.2 -0.05 1.2 | thick 0.07 | side | at 0 0.75 -3.05 | yaw 180 | colour main
+  tail: slab | of plastic | line 0 -0.25 1.2 -0.15 1.2 0.1 0 0.25 | thick 0.05 | lies | at 0 1.9 -3.1 | mirror x | colour main
+  wheel: wheel | of rubber | r 0.18 | wide 0.1 | at 0 0.35 1.3 | wheel | colour 1a1a1c
+  fork: bar | of steel | from 0 0.35 1.3 | to 0 0.6 1.3 | r 0.05
+  skid: wheel | of rubber | r 0.09 | wide 0.06 | at 0 0.6 -3.2 | wheel | colour 1a1a1c
+
+pagoda
+  is a: building
+  words: japanese temple, chinese temple, chinese tower
+  built by: assembled
+  colour: b8301c
+  foot: box | of stone | size 7 0.6 7 | at 0 0 0
+  room: box | of plank | size 4.6 2.2 4.6 | at 0 0.6 0 | colour main
+  roof: turn | of tile | profile 4.6 0 4.4 0.05 2.6 0.8 2 1.35 0 1.35 | sides 4 | yaw 45 | at 0 2.75 0 | colour 2a4a4a
+  room 2: box | of plank | size 3.6 1.8 3.6 | at 0 3.7 0 | colour main
+  roof 2: turn | of tile | profile 3.8 0 3.6 0.05 2.1 0.7 1.6 1.2 0 1.2 | sides 4 | yaw 45 | at 0 5.4 0 | colour 2a4a4a
+  room 3: box | of plank | size 2.8 1.6 2.8 | at 0 6.2 0 | colour main
+  roof 3: turn | of tile | profile 3.1 0 2.9 0.05 1.5 0.7 0.3 1.6 0 1.6 | sides 4 | yaw 45 | at 0 7.7 0 | colour 2a4a4a
+  spire: turn | of gold | profile 0.25 0 0.1 0.3 0.25 0.5 0.08 0.7 0.18 0.9 0 1.9 | at 0 9.2 0
+  corner: pipe | of gold | line 2.95 2.85 2.95 3.25 2.95 3.25 3.4 3.3 3.4 | r 0.07 | mirror xz
+  corner 2: pipe | of gold | line 2.4 5.5 2.4 2.7 5.6 2.7 2.8 5.9 2.8 | r 0.06 | mirror xz
+  corner 3: pipe | of gold | line 1.95 7.8 1.95 2.2 7.9 2.2 2.3 8.2 2.3 | r 0.05 | mirror xz
+  door: box | of plank | size 1.2 1.7 0.1 | at 0 0.6 2.3 | colour 3a2418
+  window: box | of light | size 0.7 0.7 0.06 | at 1.5 1.3 2.3 | mirror xz | glow 0.4 | colour ffd890
+  window 2: box | of light | size 0.6 0.7 0.06 | at 0.8 4.2 1.8 | mirror xz | glow 0.4 | colour ffd890
+  step: box | of stone | size 1.8 0.3 0.7 | at 0 0 3.8
+
+factory
+  is a: building
+  words: works, plant, power plant, mill
+  built by: assembled
+  colour: a85a40
+  hall: box | of brick | size 12 5 8 | at 0 0 0 | colour main
+  saw: slab | of zinc | line -1.5 0 1.5 0 1.5 1.8 | thick 7.9 | at -4.5 5 0 | row 4 3 0 0 | colour 5a6a74
+  glass: box | of glass | size 0.1 1.5 7.4 | at -2.97 5.15 0 | row 4 3 0 0 | colour 9ac8d8
+  window: box | of glass | size 1.5 1.6 0.08 | at -4.4 2.4 4 | row 4 2.2 0 0 | colour 2a3a44
+  gate: box | of steel | size 2.2 3 0.1 | at 4.6 0 4 | colour 4a5a64
+  chimney: turn | of brick | profile 0.9 0 0.6 11 0.7 11.1 0.7 11.6 0.5 11.6 | sides 24 | at 7.2 0 -1.5 | colour main
+  chimney 2: turn | of brick | profile 0.8 0 0.52 8.6 0.62 8.7 0.62 9.2 0.44 9.2 | sides 24 | at 7.2 0 1.6 | colour main
+  band: turn | of paint | profile 0.7 9 0.72 9.05 0.69 9.9 0.65 9.95 | sides 24 | at 7.2 0 -1.5 | colour f0ece0
+  smoke: soft | of wool | bones 7.2 11.9 -1.5 7.6 12.6 -1.5 0.6 0.8 7.6 12.6 -1.5 8.8 13.6 -1.5 0.8 1.1 | fine 26 | colour c8c8cc
+  link: box | of brick | size 1.4 1.6 4.4 | at 6.5 0 0 | colour main
+
+chimney
+  is a: building
+  words: smokestack, smoke stack, chimney stack
+  built by: assembled
+  colour: a85a40
+  stack: box | of brick | size 0.9 1.9 0.6 | at 0 0 0 | colour main
+  ledge: box | of brick | size 1.04 0.14 0.74 | at 0 1.75 0 | colour main*0.85
+  pot: turn | of clay | profile 0.14 0 0.11 0.3 0.14 0.34 0.14 0.4 0.1 0.4 | at 0.22 1.9 0 | mirror x | colour c87040
+  smoke: soft | of wool | bones 0.22 2.35 0 0.28 2.6 0 0.12 0.18 0.28 2.6 0 0.5 2.95 0 0.18 0.26 | fine 24 | colour d4d4d8
+
+greenhouse
+  is a: building
+  words: green house, glasshouse, hothouse, conservatory
+  built by: assembled
+  use: holds, opens
+  colour: f0ede4
+  foot: box | of brick | size 3 0.35 4 | at 0 0 0 | wall 0.12 | colour a85a40
+  soil: box | of soil | size 0.9 0.42 3.6 | at 0.95 0 0 | mirror x
+  glass: slab | of glass | line -1.45 0 1.45 0 1.45 1.6 0 2.5 -1.45 1.6 | thick 3.9 | at 0 0.35 0 | wall 0.01 | clear | colour d8eef0
+  rib: pipe | of paint | line 1.47 0.35 -1.95 1.47 1.95 -1.95 0 2.87 -1.95 -1.47 1.95 -1.95 -1.47 0.35 -1.95 | r 0.035 | sides 6 | row 5 0 0 0.975 | colour main
+  beam: bar | of paint | from 1.47 1.95 -1.95 | to 1.47 1.95 1.95 | r 0.03 | mirror x | sides 6 | colour main
+  ridge: bar | of paint | from 0 2.87 -1.95 | to 0 2.87 1.95 | r 0.035 | sides 6 | colour main
+  door: pipe | of paint | line -0.4 0.35 1.97 -0.4 2.05 1.97 0.4 2.05 1.97 0.4 0.35 1.97 | r 0.03 | sides 6 | colour main
+  plant: ball | of leaf | sides 12 | r 0.24 | high 1.2 | at 0.95 0.65 -1.4 | row 5 0 0 0.7 | mirror x | colour 3f8a3a
+  tomato: ball | of fruit | sides 10 | r 0.06 | at 0.75 0.78 -1.3 | row 5 0 0 0.7 | mirror x | colour d8281c
+
+mosque
+  is a: building
+  words: minaret
+  built by: assembled
+  colour: f0e8d4
+  hall: box | of stone | size 8 4 8 | at 0 0 0 | colour main
+  ledge: box | of stone | size 8.3 0.25 8.3 | at 0 4 0 | colour main
+  drum: turn | of stone | profile 2.8 0 2.8 1 | sides 32 | at 0 4.2 0 | colour main
+  dome: turn | of paint | profile 2.85 0 3.05 0.8 2.6 2.1 1.4 3.1 0.3 3.6 0 3.9 | soft 4 | sides 36 | at 0 5.2 0 | colour 2f8a8a
+  spike: turn | of gold | profile 0.12 0 0.22 0.25 0.05 0.5 0.12 0.7 0 1.3 | at 0 9 0
+  tower: turn | of stone | profile 0.75 0 0.6 8 0.95 8.3 0.95 8.6 0.5 8.6 0.5 10 0.7 10.1 0 10.1 | sides 20 | at 4.6 0 4.6 | mirror x | colour main
+  cap: turn | of paint | profile 0.6 0 0.65 0.3 0.4 1 0 1.8 | soft 3 | at 4.6 10.05 4.6 | mirror x | colour 2f8a8a
+  spike 2: turn | of gold | profile 0.06 0 0.1 0.12 0 0.7 | at 4.6 11.75 4.6 | mirror x
+  gate: slab | of paint | line -1.1 0 1.1 0 1.1 1.8 0.7 2.5 0 3 -0.7 2.5 -1.1 1.8 | soft 2 | thick 0.2 | at 0 0 4 | colour 2f8a8a
+  door: slab | of wood | line -0.75 0 0.75 0 0.75 1.6 0.45 2.1 0 2.45 -0.45 2.1 -0.75 1.6 | soft 2 | thick 0.1 | at 0 0 4.1 | colour 5a3a22
+  window: slab | of glass | line -0.35 0 0.35 0 0.35 0.9 0 1.5 -0.35 0.9 | soft 2 | thick 0.1 | at 2.5 1.4 4 | mirror xz | colour 2a4a5a
+
+stadium
+  is a: building
+  words: arena, football stadium, sports ground
+  built by: assembled
+  colour: d8d4c8/c8bca8
+  ring: turn | of concrete | profile 30 0 40 0 42 12 40 12 30 3 30 0 | sides 40 | squash 1.35 | colour main
+  seat: turn | of paint | profile 31 3.7 39 11.2 39 11.6 31 4.1 31 3.7 | sides 40 | squash 1.35 | colour 2f6fc0
+  aisle: box | of concrete | size 1 0.5 11.2 | at 0 3.6 41.5 | tip -36 | mirror z | colour e8e4d8
+  field: turn | of wool | profile 30 0 30 0.3 0 0.3 | sides 40 | squash 1.35 | colour 3f9a3a
+  line: box | of paint | size 40 0.05 0.5 | at 0 0.3 0 | bevel 0 | colour ffffff
+  line 2: box | of paint | size 0.5 0.05 56 | at 20 0.3 0 | mirror x | bevel 0 | colour ffffff
+  line 3: box | of paint | size 40 0.05 0.5 | at 0 0.3 28 | mirror z | bevel 0 | colour ffffff
+  circle: turn | of paint | profile 5.6 0.3 6 0.3 6 0.36 5.6 0.36 5.6 0.3 | sides 32 | colour ffffff
+  goal: pipe | of paint | line -3 0.3 28 -3 3 28 3 3 28 3 0.3 28 | r 0.2 | sides 6 | mirror z | colour ffffff
+  mast: bar | of steel | from 30 0 42 | to 30 24 42 | r 0.6 | mirror xz | sides 8
+  foot: box | of concrete | size 8 3 8 | at 28 0 39 | mirror xz | colour main
+  lamp: box | of light | size 7 4 0.8 | at 30 23 41.5 | yaw 35 | mirror xz | glow 0.9 | colour fff8e0
+
+roller coaster
+  is a: machine
+  words: rollercoaster, coaster
+  built by: assembled
+  use: ride
+  colour: c8281c/2f6fc0
+  rail: pipe | of steel | line -9 1 3 -7 1 3 -4 6.5 3 -2 7.5 3 0 5 3 2 1.2 3 4 1.8 3 6 4.5 3 8 5 2 9 4.5 0 8 4 -2 5 2.6 -3 0 3.2 -3 -5 2 -3 -8 1.2 -2 -10 1 0 -10 1 2 -9 1 3 | r 0.09 | soft 4 | sides 7 | colour main
+  rail 2: pipe | of steel | line -9 1 2.2 -7 1 2.2 -4 6.5 2.2 -2 7.5 2.2 0 5 2.2 2 1.2 2.2 4 1.8 2.2 6 4.5 2.2 7.5 5 1.5 8.2 4.5 0 7.4 4 -1.3 5 2.6 -2.2 0 3.2 -2.2 -5 2 -2.2 -7.5 1.2 -1.4 -9.2 1 0 -9.4 1 1.4 -9 1 2.2 | r 0.09 | soft 4 | sides 7 | colour main
+  foot: box | of concrete | size 21 0.25 8.4 | at -0.5 0 0
+  post: bar | of steel | from -4 0 3.4 | to -4 6.5 2.6 | r 0.12 | colour f0ece0
+  post 2: bar | of steel | from -2 0 3.4 | to -2 7.5 2.6 | r 0.12 | colour f0ece0
+  post 3: bar | of steel | from 0 0 3.4 | to 0 5 2.6 | r 0.12 | colour f0ece0
+  post 4: bar | of steel | from 6 0 3.4 | to 6 4.5 2.6 | r 0.12 | colour f0ece0
+  post 5: bar | of steel | from 8.6 0 0 | to 8.6 4.5 0 | r 0.12 | colour f0ece0
+  post 6: bar | of steel | from 5 0 -3.2 | to 5 2.6 -2.6 | r 0.12 | colour f0ece0
+  post 7: bar | of steel | from 0 0 -3.2 | to 0 3.2 -2.6 | r 0.12 | colour f0ece0
+  post 8: bar | of steel | from -5 0 -3.2 | to -5 2 -2.6 | r 0.12 | colour f0ece0
+  post 9: bar | of steel | from -9.6 0 0 | to -9.6 1 0 | r 0.12 | colour f0ece0
+  tie: bar | of steel | from -4 6.5 2.2 | to -4 6.5 3 | r 0.07 | sides 6
+  tie 2: bar | of steel | from -2 7.5 2.2 | to -2 7.5 3 | r 0.07 | sides 6
+  tie 3: bar | of steel | from 0 5 2.2 | to 0 5 3 | r 0.07 | sides 6
+  tie 4: bar | of steel | from 6 4.5 2.2 | to 6 4.5 3 | r 0.07 | sides 6
+  tie 5: bar | of steel | from 8.2 4.5 0 | to 9 4.5 0 | r 0.07 | sides 6
+  tie 6: bar | of steel | from 5 2.6 -3 | to 5 2.6 -2.2 | r 0.07 | sides 6
+  tie 7: bar | of steel | from 0 3.2 -3 | to 0 3.2 -2.2 | r 0.07 | sides 6
+  tie 8: bar | of steel | from -5 2 -3 | to -5 2 -2.2 | r 0.07 | sides 6
+  tie 9: bar | of steel | from -10 1 0 | to -9.2 1 0 | r 0.07 | sides 6
+  car: box | of paint | size 1.5 0.7 1 | at 0 5.05 2.6 | roll -52 | bevel 0.15 | colour f0b820
+  car 2: box | of paint | size 1.5 0.7 1 | at 0.98 3 2.6 | roll -62 | bevel 0.15 | colour f0b820
+  head: ball | of clay | sides 12 | r 0.25 | at 0.35 5.75 2.6 | colour f0c0a0 | on car
+  head 2: ball | of clay | sides 12 | r 0.25 | at 1.35 3.6 2.6 | colour f0c0a0 | on car 2
+
+sundial
+  is a: clock
+  words: sun dial
+  built by: assembled
+  foot: turn | of stone | profile 0.25 0 0.25 0.08 0.12 0.16 0.1 0.7 0.16 0.82 | soft 2
+  plate: turn | of brass | profile 0.27 0.82 0.28 0.84 0.27 0.86 0 0.86 | sides 36 | colour c09a48
+  mark: box | of paint | size 0.012 0.004 0.05 | at 0 0.859 0.22 | ring 12 | colour 2a2418 | bevel 0
+  hand: slab | of brass | line 0 0 0.24 0 0 0.19 | thick 0.012 | side | at 0 0.858 0.12 | colour 8a6a2a
+
+weather vane
+  is a: sign
+  words: weathervane, weathercock, wind vane
+  built by: assembled
+  foot: box | of stone | size 0.3 0.08 0.3 | at 0 0 0
+  pole: bar | of iron | from 0 0.05 0 | to 0 1.15 0 | r 0.014
+  ball: ball | of gold | r 0.045 | at 0 0.85 0
+  cross: bar | of iron | from -0.25 0.6 0 | to 0.25 0.6 0 | r 0.009
+  cross 2: bar | of iron | from 0 0.6 -0.25 | to 0 0.6 0.25 | r 0.009
+  end: ball | of gold | sides 12 | r 0.022 | at 0.25 0.6 0 | ring 4
+  arrow: bar | of iron | from -0.35 1 0 | to 0.35 1 0 | r 0.01
+  tip: slab | of gold | line 0 -0.06 0.12 0 0 0.06 | thick 0.012 | at 0.33 1 0
+  feather: slab | of gold | line -0.1 -0.06 0.03 0 -0.1 0.06 -0.06 0 | thick 0.012 | at -0.33 1 0
+  cock: slab | of iron | line -0.03 0 0.03 0 0.05 0.06 0.13 0.12 0.15 0.22 0.2 0.24 0.16 0.28 0.15 0.33 0.1 0.31 0.08 0.24 0.02 0.17 -0.06 0.18 -0.12 0.32 -0.2 0.33 -0.22 0.24 -0.16 0.1 | thick 0.02 | at 0 1.13 0 | colour c8402a
+
+bird bath
+  is a: bowl
+  words: birdbath
+  built by: assembled
+  use: holds
+  foot: turn | of stone | profile 0.22 0 0.22 0.06 0.09 0.14 0.07 0.45 0.12 0.62 | soft 3
+  bowl: turn | of stone | profile 0.1 0.6 0.32 0.68 0.38 0.77 0.35 0.77 0.28 0.71 0 0.68 | soft 2 | sides 36
+  water: turn | of water | profile 0.27 0.71 0.33 0.75 0 0.75 | sides 32 | colour 7ac4e0
+  bird: ball | of feather | r 0.045 | squash 1.4 | at 0.35 0.808 0 | colour 3a8ad0
+  head: ball | of feather | r 0.03 | at 0.35 0.885 0.04 | colour 3a8ad0
+  beak: turn | of horn | profile 0.008 0 0 0.024 | at 0.35 0.885 0.067 | tip 90 | sides 10 | colour f0a020
+  eye: ball | of eye | r 0.006 | sides 8 | at 0.364 0.893 0.063
+  tail: box | of feather | size 0.03 0.008 0.07 | at 0.35 0.84 -0.085 | tip 15 | colour 2a6ab0
+
+diving board
+  is a: toy
+  words: springboard, spring board, diving tower
+  built by: assembled
+  use: climb
+  foot: box | of concrete | size 1.2 0.15 2 | at 0 0 -1
+  post: bar | of steel | from 0.4 0.1 -1.7 | to 0.4 1.1 -1.7 | r 0.04 | mirror x
+  post 2: bar | of steel | from 0.4 0.1 -0.5 | to 0.4 1.1 -0.5 | r 0.04 | mirror x
+  cross: bar | of steel | from -0.42 1.1 -0.5 | to 0.42 1.1 -0.5 | r 0.04
+  cross 2: bar | of steel | from -0.42 1.1 -1.7 | to 0.42 1.1 -1.7 | r 0.04
+  board: box | of plastic | size 0.55 0.06 4.2 | at 0 1.13 0.2 | colour 4ab0d8 | springs 0.8
+  rail: pipe | of steel | line 0.4 1.1 -1.7 0.4 1.95 -1.75 0.4 1.95 -0.6 0.4 1.1 -0.5 | r 0.025 | soft 2 | mirror x
+  step: box | of steel | size 0.7 0.04 0.14 | at 0 0.35 -1.95 | row 3 0 0.28 0.05
+  ladder: bar | of steel | from 0.36 0.1 -2 | to 0.36 1.15 -1.8 | r 0.03 | mirror x

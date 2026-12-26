@@ -131,15 +131,17 @@ public sealed class Bench
 
     /// <summary>What follows is held by this part.</summary>
     public Bench On(Part p) { on = Thing.Parts.IndexOf(p); return this; }
+    /// <summary>Joins a part to the one that is its Parent.</summary>
+    internal void Hang(Part p, Hold hold, float joint = 0)
+    {
+        var q = Thing.Parts[p.Parent]; V o = p.Pose.Place(p.Middle), own = q.Pose.Own(o), near = new(Math.Clamp(own.X, q.Middle.X - q.Half.X, q.Middle.X + q.Half.X), Math.Clamp(own.Y, q.Middle.Y - q.Half.Y, q.Middle.Y + q.Half.Y), Math.Clamp(own.Z, q.Middle.Z - q.Half.Z, q.Middle.Z + q.Half.Z)); V at = q.Pose.Place(near);
+        float a = p.Half.X, b = p.Half.Y, c = p.Half.Z, least = MathF.Min(a, MathF.Min(b, c)), mid = MathF.Max(MathF.Min(a, b), MathF.Min(MathF.Max(a, b), c)), area = joint > 0 ? joint : MathF.Max(0.5f, 4e4f * least * mid * 0.15f); float strength = area * MathF.Min(p.Stuff.Strong, q.Stuff.Strong) * (1 - 0.6f * Age) * (hold == Hold.Loose ? 0 : 1); p.Joint = hold is Hold.Hinge or Hold.Slide ? p.Joint with { Strength = strength } : new(hold, at, p.Pose.Up, 0, 0, strength);
+    }
     /// <summary>Any shape. joint: the area that holds it, in square centimetres (0: as large as fits its size).</summary>
     public Part Put(string name, string stuff, Shape shape, Pose pose, uint? colour = null, Hold hold = Hold.Fast, float joint = 0, int mark = 0)
     {
         var s = Stuffs.Of(stuff); if (s.Strong <= 0) hold = Hold.Loose; if (shape.Wall == 0 && s.Sheet > 0) shape.Wall = s.Sheet; var (half, middle) = shape.Bounds; uint tint = Worn(colour ?? s.Colour, s); var p = new Part { Name = name, Stuff = s, Shape = shape, Pose = pose, Colour = tint, Mark = mark, Parent = Thing.Parts.Count == 0 ? -1 : on, Half = half, Middle = middle };
-        if (p.Parent >= 0)
-        {
-            var q = Thing.Parts[p.Parent]; V o = pose.Place(middle), own = q.Pose.Own(o), near = new(Math.Clamp(own.X, q.Middle.X - q.Half.X, q.Middle.X + q.Half.X), Math.Clamp(own.Y, q.Middle.Y - q.Half.Y, q.Middle.Y + q.Half.Y), Math.Clamp(own.Z, q.Middle.Z - q.Half.Z, q.Middle.Z + q.Half.Z)); V at = q.Pose.Place(near);
-            float a = half.X, b = half.Y, c = half.Z, least = MathF.Min(a, MathF.Min(b, c)), mid = MathF.Max(MathF.Min(a, b), MathF.Min(MathF.Max(a, b), c)), area = joint > 0 ? joint : MathF.Max(0.5f, 4e4f * least * mid * 0.15f); p.Joint = new(hold, at, pose.Up, 0, 0, area * MathF.Min(s.Strong, q.Stuff.Strong) * (1 - 0.6f * Age) * (hold == Hold.Loose ? 0 : 1));
-        }
+        if (p.Parent >= 0) Hang(p, hold, joint);
         p.Detail = half.Length < 0.09f; Thing.Parts.Add(p); if (Thing.Parts.Count == 1) on = 0; return p;
     }
     public Part Box(string name, string stuff, V size, V at, float bevel = 0.008f, uint? colour = null, float turn = 0, float tip = 0, float roll = 0, int mark = 0, float wall = 0, float taper = 0) => Put(name, stuff, new Box(size, bevel, taper, taper) { Wall = wall }, Pose.To(at, turn, tip, roll), colour, mark: mark);
@@ -174,5 +176,7 @@ public static class Recipes
     public static void Add(string name, Action<Bench> recipe) => all[name] = recipe;
     public static bool Knows(string name) => all.ContainsKey(name);
     public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f, Wish wish = null) { var t = Bare(name, seed, age, style, wish); if (wish != null && t.Alive == null) t.Settle = true; /* asked for by a word: it stands on the ground */ t.Finish(); return t; }
+    /// <summary>The parts of another recipe, on this bench.</summary>
+    internal static void Into(string name, Bench b) => all[name](b);
     internal static Thing Bare(string name, uint seed, float age, float style, Wish wish = null) { var b = new Bench(name, seed, age, style) { Wish = wish }; all[name](b); if (wish?.Stuff == null) b.Thing.Filling = Fillings.Of(name); wish?.Grant(b); if (wish != null) b.Thing.Alive?.Stretch((wish.Stretch ?? new V(1, 1, 1)) * wish.Size); return b.Thing; }
 }
