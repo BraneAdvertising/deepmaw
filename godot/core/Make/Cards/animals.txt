@@ -2,6 +2,8 @@
 # How to write one like another: like, tall (height of the back over the forelegs) or scale, then trunk.long, trunk.deep, trunk.wide, neck.long, neck.thick, neck.tilt (degrees, down), head.big, head.snout, head.tilt,
 # head.wide, legs.long, legs.thick, foot.big, tail.tilt, wing.long, wing.wide, tail.long, tail.thick, ear.long, ear.thick ...; 1 is as drawn. "tail/colour: 111111" changes one field of a line that was handed down. "mane: none" takes it away.
 # size: height and weight of grown ones from and to, and their own pace in metres a second, for the checks. Where no source is named the numbers are own knowledge, not looked up.
+# skin: one lays a closed skin over all pieces of the main stuff (Life/Pelt.cs), with muscles, lids and toes by rule (Life/Anatomy.cs). Dials, 1 is usual, 0 is none: muscle, ribs, brow, cheek, toes (how many), claw, chin; muzzle and snout (pads, furrow and mouth, needs a part named nose), nostril (for a snout without one), pale and mask (colours of the muzzle, of a bare face), fine (how much finer the net is on the face).
+# Fins, wings, ears, feathers and whatever is of another stuff keep their own shapes. A body that is one smooth spindle (penguin, whale) is better without it.
 
 horse
   is a: hoofed animal
