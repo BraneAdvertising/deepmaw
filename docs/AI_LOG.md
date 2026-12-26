@@ -8478,3 +8478,8 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - **Not verified:** nothing heard by an ear; whether the synthetic voices are pleasant; deeds that wait for something (nobody calls Performs for them yet).
 - **Open:** Deed should carry its word (the story lane has it on its branch): until then "moos", "claps", "creaks" only call.
 - **Afterwards:** the two time limits of test/make fail in e67c4d37 without this work as well (drinking fountain 166.6 ms, fawn 124.1).
+
+## 2026-12-26 (03:19 UTC) Port, sound lane (branch h33/audio): a wolf without a second name; donkey, zebra, camel
+- **Wolf:** the two recordings that also named a university (MSU Acoustic Atlas) are out of tools/snd_src, the pack, the licence files and the credits. Instead one howl from Denali, "Credit / Author: NPS", from the sound gallery whose page says that its files are in the public domain. So nothing has to be marked as not cleared. They remain in the history of git (e4e4bbcf to 5e136c93).
+- **Built from relatives (lead's order):** donkey (horse, high and low by turns, 0.56 to 0.95 speed), zebra (four short barks from the horse, 0.84), camel and dromedary (cow, 0.70 falling to 0.56). 36 of 49 animals have a voice. Elephant, gorilla, peacock and the others stay silent.
+- **Measured:** four metres away -20.6 to -23.4 LUFS for these four; whole sample sound_39 peak -7.5 dBFS. **Tests:** test/sound 21 PASS; core: see below. **Not verified:** by ear, above all whether the donkey passes for one.

@@ -343,12 +343,13 @@ Two of 39 do not follow the size: middle-sized breaking glass lay higher than sm
 
 ### Animals made from words
 
-Pack `calls`, `Calls` in Stuffed.cs: 31 families, 69 calls. 32 of the 49 animals on the cards have a voice. It calls when it is made and every 11 to 29 s; larger than in nature it calls deeper. Only what is made of flesh: a golden lion is silent.
+Pack `calls`, `Calls` in Stuffed.cs: 34 families. 36 of the 49 animals on the cards have a voice. It calls when it is made and every 11 to 29 s; larger than in nature it calls deeper. Only what is made of flesh: a golden lion is silent.
 
 - From the CC0 clips of FSD50K: horse, cow, pig, sheep, goat, dog, cat, lion, monkey, mouse, duck, goose, swan, hen, rooster, raven, pigeon, parrot, owl, frog, dinosaur.
 - From the National Park Service and NOAA, public domain by the word of their own pages: wolf, bear, deer, fawn, fox, crocodile, eagle, gull, whale, dolphin.
 - Relatives that share a voice: tiger and leopard the lion's, polar bear the grizzly's, boar the pig's, unicorn and pegasus the horse's, crocodile an alligator's, deer and fawn an elk's and its calf's. The monkey is a troop of howler monkeys, the dinosaur a growl through a paper tube.
-- **Silent, no fitting free recording found:** elephant, penguin, donkey, zebra, camel, dromedary, panda, peacock, chimpanzee, gorilla, snake. **Hardly ever heard in nature:** giraffe, rabbit, shark, octopus, crab, spider.
+- Built from relatives, lower and slower: donkey and zebra from the horse, camel and dromedary from the cow. Nobody has heard whether they pass.
+- **Silent, no fitting free recording found:** elephant, penguin, panda, peacock, chimpanzee, gorilla, snake. **Hardly ever heard in nature:** giraffe, rabbit, shark, octopus, crab, spider.
 - Refused by their own descriptions: wolf howls and monkeys made by people, an owl that says "it's just me", a wooden frog, a hawk cut from somebody else's clip, a "rhinoceros" that is a French horn. The bear roar in store is a human growl and is not used for the bear. Wikimedia Commons was not used: it answered 429, and its robots.txt closes the search to programs.
 
 ### Sounds of deeds
