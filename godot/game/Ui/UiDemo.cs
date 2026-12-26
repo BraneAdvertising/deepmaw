@@ -153,7 +153,7 @@ public partial class UiDemo : Node
 
     // ------------------------------------------------------------------ pictures
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
-    async Task Shot(string n) { if (arg.TryGetValue("only", out var o) && Array.IndexOf(o.Split(','), n) < 0) return; await Frames(3); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var im = GetViewport().GetTexture().GetImage(); im.SavePng($"{arg["shots"]}/{n}.png"); GD.Print("shot ", n, " ", im.GetSize()); }
+    async Task Shot(string n) { if (arg.TryGetValue("only", out var o) && Array.IndexOf(o.Split(','), n) < 0) return; await ToSignal(GetTree().CreateTimer(0.6), SceneTreeTimer.SignalName.Timeout); /* the page has come in */ await Frames(3); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var im = GetViewport().GetTexture().GetImage(); im.SavePng($"{arg["shots"]}/{n}.png"); GD.Print("shot ", n, " ", im.GetSize()); }
     async Task Shots()
     {
         try
