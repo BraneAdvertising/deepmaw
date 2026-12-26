@@ -5,7 +5,7 @@ using Godot;
 
 namespace Deepmaw;
 
-/// <summary>Footprints on the beaches, one draw call. The next wash that runs over one takes it away; above the wash the wind does, in two minutes.</summary>
+/// <summary>Footprints on the beaches and in snow, one draw call. The next wash that runs over one takes it away; above the wash the wind does, in two minutes.</summary>
 public partial class PrintsView : Node3D
 {
     const int Most = 180; readonly World w; MultiMeshInstance3D node; readonly float[] data = new float[Most * 16], left = new float[Most], fade = new float[Most]; readonly Vector3[] at = new Vector3[Most]; int next, warm; bool dirty;
@@ -22,9 +22,9 @@ public partial class PrintsView : Node3D
     {
         foreach (var e in events)
         {
-            if (e.Kind != EventKind.Step || e.Actor < 0 || e.Actor >= w.Monsters.Count) continue; var m = w.Monsters[e.Actor]; float off = Off(e.X, e.Z), y = w.Island.HeightAt(e.X, e.Z); if (off is > 1.5f or < -30 || y < -0.12f || MathF.Abs(m.Y - y) > 0.4f * m.R + 0.3f) continue;
+            if (e.Kind != EventKind.Step || e.Actor < 0 || e.Actor >= w.Monsters.Count) continue; var m = w.Monsters[e.Actor]; float off = Off(e.X, e.Z), y = w.Island.HeightAt(e.X, e.Z); bool snow = off < -3 && Skyfall.At(w.Setup.Weather, w.Setup.Seed, w.Time).White > 0.25f; if (off > 1.5f || off < -30 && !snow || y < -0.12f || MathF.Abs(m.Y - y) > 0.4f * m.R + 0.3f) continue;
             int i = next; next = (next + 1) % Most; float s = 0.42f * m.R, q = MathF.Max(0.3f, s); var up = new Vector3(w.Island.HeightAt(e.X - q, e.Z) - w.Island.HeightAt(e.X + q, e.Z), 2 * q, w.Island.HeightAt(e.X, e.Z - q) - w.Island.HeightAt(e.X, e.Z + q)).Normalized(); var ahead = new Vector3(MathF.Sin(m.Yaw), 0, MathF.Cos(m.Yaw)); ahead = (ahead - up * ahead.Dot(up)).Normalized(); var side = up.Cross(ahead); at[i] = new Vector3(e.X, y, e.Z); var o = at[i] + up * (0.012f + 0.03f * s);
-            int k = i * 16; data[k] = side.X * s; data[k + 1] = up.X; data[k + 2] = ahead.X * s; data[k + 3] = o.X; data[k + 4] = side.Y * s; data[k + 5] = up.Y; data[k + 6] = ahead.Y * s; data[k + 7] = o.Y; data[k + 8] = side.Z * s; data[k + 9] = up.Z; data[k + 10] = ahead.Z * s; data[k + 11] = o.Z; data[k + 12] = 1; data[k + 13] = i * 0.618f % 1; data[k + 14] = 1 - Num.Smooth(0.15f, 0.7f, y); left[i] = 120; fade[i] = 0; dirty = true;
+            int k = i * 16; data[k] = side.X * s; data[k + 1] = up.X; data[k + 2] = ahead.X * s; data[k + 3] = o.X; data[k + 4] = side.Y * s; data[k + 5] = up.Y; data[k + 6] = ahead.Y * s; data[k + 7] = o.Y; data[k + 8] = side.Z * s; data[k + 9] = up.Z; data[k + 10] = ahead.Z * s; data[k + 11] = o.Z; data[k + 12] = 1; data[k + 13] = i * 0.618f % 1; data[k + 14] = snow ? 2 + (w.Town != null && w.Town.At(Town.ColAt(e.X), Town.RowAt(e.Z)) == 0 && w.Town.Paved(e.X, e.Z) /* a carriageway */ ? 0.46f : 1) : 1 - Num.Smooth(0.15f, 0.7f, y); left[i] = 120; fade[i] = 0; dirty = true;
         }
     }
     public void Follow(float dt)
