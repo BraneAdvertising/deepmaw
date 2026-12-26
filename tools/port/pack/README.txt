@@ -31,7 +31,7 @@ FRIEND    any mixture. One of you opens the match, the others join. It costs
           nothing and needs no account.
 
           Who opens it:
-          1. Title page: Together. Choose your monster, type your name.
+          1. Title page: Together. Type your name.
           2. HOST A MATCH, choose Duel, Free Play, Survival ..., then
              OPEN THE MATCH.
           3. Windows asks once whether DEEPMAW may use the network: tick BOTH
@@ -41,29 +41,34 @@ FRIEND    any mixture. One of you opens the match, the others join. It costs
              and network protection, Allow an app through firewall, DEEPMAW:
              tick both.)
           4. Friend in the same house: nothing more to do.
-             Friend somewhere else: press "Invite over the internet". The game
-             asks your router to let your friend in. Press "Copy" beside the
-             code of eight letters and send it to your friend.
+             Friend somewhere else: press "Invite over the internet" FIRST. The
+             game asks your router to let your friend in and shows a new code.
+             THEN press "Copy" and send it. (A code copied before that works
+             in your house only.)
           5. When your friend is in the list: Start. You can change to
              another mode later without anybody leaving.
 
           Who joins:
           Title page: Together. In the same house the match stands in the
           list: click it. Otherwise type the code you were sent under "Code or
-          address", Join. Then press "I am ready".
+          address", Join. You are ready at once: your friend starts. "Change"
+          beside your name picks another monster. A match that has begun
+          already: wait there, you come in with the next one.
 
-          HUNTED: Survival, choose Hunted. One of you is the monster, the
-          others hide among the people of the town. No map shows the monster:
+          HUNTED: Survival, then "Who is the monster": One of us. The others
+          hide among the people of the town. After each round it is the next
+          one's turn. No map shows the monster:
           listen, and feel the ground.
 
           TALKING: Settings, Voice: switch the microphone on, then hold V to
           talk. It is off until you do, and nothing is recorded. Enter writes
-          a message (in the Maker: Y). Use headphones, or friends hear
-          themselves.
+          a message (in the Maker and before a match: Y). Use headphones,
+          or friends hear themselves.
 
           It does not work?
-          "Your router said no": switch on UPnP in the settings of your
-          router, or let your friend open the match instead.
+          "No router answers" or "Your router said no": switch on UPnP in the
+          settings of your router, or let your friend open the match instead.
+          ("Why?" on the screen tells more.)
           "Your internet provider shares one address between homes": nobody
           can get in to you. Let your friend open the match instead.
           Neither of you can open one: install Tailscale (free for private
