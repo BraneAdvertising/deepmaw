@@ -8365,3 +8365,35 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - **Fight, "company":** the rule is right and so is the limit of 42 %; the CHECK was wrong. 60 matches give 38 %, 40 give 37 %; with 14 matches it swung between 38 and 52. Now 40 matches, limit as it was, the name says what it asks.
 - **Ambush in Free Play:** the check passes. 0.03 is the leaps out of an ambush a match (two in 60); ambushes laid are 0.23 a match. The limit only asks for more than none, so it guards nothing; the rule makes them rare in the city game. Not changed: a decision about how the game should feel.
 - **Tests:** fight 102 passed, 1 FAILED: "neither side has an advantage", 55 % (duels; not looked into, the fight lane's; I changed nothing there today). things 6, same 24, modes without the pace part (state before the last merge) no failure. NOT run: story, core, scale, city, net_test, make, the long set.
+
+
+## 2026-12-26 (02:00 UTC) Port, story lane: what people expect, words of control and doing, parts by name
+- **Goal (lead):** things made by name do what the words let one expect (docs/USES.md). h33/join9 up to 363f1696 merged (core/Things/Nature.cs).
+- **The list:** docs/expect/round1.tsv: 200 phrases by one blind agent, answers by a second (what it does alone, what I do first, what happens then). Not to be changed. round1_sorted.tsv: my sorting, one code a column; round1.md: counts and what follows. Two agents of one kind are no players.
+- **Words of control** (Wide/Conduct.txt, Conduct.cs): tame, trained, my, remote-controlled, self-driving, runaway, wild, haunted ...; clauses behind the thing ("that does what i say", "i can ride", "with a mind of its own", "with nobody at the wheel", "under my command"). They set Thing.Rein and Does; "not tame" is wild.
+- **Words of doing:** flying, floating, rolling, walking, swimming, bouncing, spinning, dancing, singing, talking, exploding (a fuse and streamers; Thing.Bursts), shy, hungry, sleepy. Thing.Acts says what one hears. Lines with @ are about things: planes and helicopters fly and wait for a pilot, an umbrella glides, robot, bull and the animals without a skeleton look about.
+- **Parts by name** (Wide/Gear.cs): saddle, seat, reins, harness, leash, steering wheel, handle, switch, propeller, balloons, sail, rope, rope ladder, door, engine, rocket engines, headlights, flag, basket, bell, sunglasses, remote control; riders ("with a captain on top"), "pulled by two hens"; several in one phrase, with colour, number and size. A car with wings waits for its driver, a ladder with wings does not.
+- **In the lead's Nature.cs, two words:** Glide and Blow no longer make a thing act by itself.
+- **Not built by anybody yet:** what Bursts and Acts do in play; a leash or a rope that holds; reins on the walk of an animal by its skeleton.
+- **Picture:** docs/art/port/make10_gear.jpg, seen by me only.
+- **Tests:** godot/test/make all passed (new: ExpectChecks.cs), the game builds. Of the 200 phrases 158 are understood and left alone as expected; the words were written with this list in sight, so a new list must say how good it is.
+- **After it: 24 things the list asked for** (Cards/wishes.txt: swimming pool, bunker, island, jetpack, volcano, flashlight, mouse trap, elevator, time machine, swarm of bees, skeleton, tunnel, fireworks, rubber duck ...); invisible is glass, said so. 198 of the 200 phrases are understood now, 183 left alone as expected. Picture docs/art/port/make11_wishes.jpg, seen by me only. godot/test/make all passed (one check now allows a flat thing with a tall palm on it), the game builds. Wheels under a tall thin thing (crutch) had thrown an exception: mended.
+
+## 2026-12-26 (02:20 UTC) Port, story lane: a second blind list, and sentences that become deeds
+- **Round 2** (docs/expect/round2.tsv, 120 fresh phrases with one letter each for what it does alone, stored before anything was changed for them): **84 of 120 understood, 71 (59 %) understood and left alone as expected.** That is the honest number for the state f5946ebb; round 1 (183 of 200) had been in sight while the words were written.
+- **Grammar** (core/Make/Wide/Told.cs, docs/VERBS.md of the lead, h33/join9 aad83dfb merged): "that does Y", "Y-ing X", "X Y-ing Z", "trained to Y", "and", when (touched, near, told, night, wet, now and then ...), how (slowly, wildly, badly ...), about whom (me, monsters, people, the nearest of a kind). All end in Thing.Deeds. "A dog that breakdances slowly when i come near and sings badly" is two deeds.
+- **Verbs nobody wrote down:** Wide/VerbKin.txt, 1535 verbs drawn from WordNet 3.1 by tools/make/verbkin.py (same package and licence as Kin.txt); jitterbug is danced, sauntering is walking. Verbs.txt has 14 everyday lines more.
+- **Other ways of saying it** (Behind.Turned): carried by, hitched to, chained to, leaning on, X steering Y, X in a bowl, herd of, wheel of, tank of; adjectives with a slip in them.
+- Ten things more in Cards/wishes.txt: tornado, hole, wasp nest, zeppelin, big button, slime, mountain, beanstalk, bean, remote control. Picture docs/art/port/make12_grammar.jpg, seen by me only.
+- After these changes round 2 stands at 118 understood, 108 as expected, but now it is known too. A third list must measure the grammar.
+- **Not there yet:** nothing in the world reads Deeds; "until" is dropped; "does not" shows nothing; a "saw" the verb and a "saw" the tool are not told apart.
+- **Tests:** godot/test/make all passed, the game builds. Core and modes not run on this state.
+
+## 2026-12-26 (02:12 UTC) Port, story lane: a third blind list, with verbs
+- **Round 3** (docs/expect/round3.tsv, 120 fresh phrases, 100 with a verb): on 775c5c16 **58 understood, the right thing 98 times, a deed found in 56 of 100.** docs/expect/README.md keeps the first numbers of all lists.
+- **What it showed:** one unknown verb let the whole sentence leak into the search for the thing ("a boat which sinks and comes back up" was a box). Now a sentence behind a thing never swallows the thing; what is not read is said: "I do not know how to ...".
+- **Verbs.txt:** some 45 lines more, by class (voices, noises, what comes out, along the ground, done to somebody). VerbKin.txt 3,709 verbs. Whens: any "when i ..." is touched or told, sunset, midnight, "when the sun comes out"; hows before the verb ("slowly spinning").
+- **Parts:** antlers, moustache, oars, roller skates; upside-down; hairy; feather and staircase. Picture docs/art/port/make13_fitted.jpg, seen by me only.
+- After it 114 / 120 / 96 on the same list, which is known now.
+- **Not good yet:** many verbs share one deed (insult, whisper and count are all "talk"); "steal" is a pull, "dig" breaks the ground, "sink" dives; a clause may read as the wrong sense without anybody noticing, no judge has looked at that. Nothing in the world reads Deeds yet.
+- **Tests:** godot/test/make all passed, the game builds.

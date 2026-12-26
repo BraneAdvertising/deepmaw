@@ -83,3 +83,59 @@ explode, burst, pop: Burst Once
 fall apart, crumble, collapse: Break
 transform, turn into, morph: Become
 sleep, snore, nap: Sleep
+# ---- everyday ones that the round 2 list and the dictionary left open (story lane)
+run, gallop, sprint, race, jog, trot, rush: Go go=1.6 beat=2.6 step=0.5
+sneak, tiptoe, creep, crawl, shuffle: Go go=0.25 step=0.15
+fly, float, hover, soar, flutter: Go Sky go=0.5
+roll, tumble: Go tip=1 go=0.8
+drive: Go go=1.5
+laugh, giggle, chuckle, cackle: Sound of=laugh bob=0.05 beat=4
+cry, weep, sob: Sound of=cry nod=0.1 beat=1.2
+talk, speak, chat, chatter, gossip, complain, argue, tell stories, tell jokes: Sound of=talk nod=0.08 beat=1.5
+ring, tick, chime, beep, honk, hoot: Sound of=bell
+fart: Blow Now_and_then of=air
+leak, drip, drool: Pour of=water
+melt: Shrink
+cook, bake, make food, make pizza, serve food: Drop Now_and_then of=food
+play: beat=1.8 hop=0.2 go=0.6
+stand still, stay, wait: beat=0.3 bob=0.01
+# voices and noises of all sorts
+purr, meow, quack, bleat, neigh, croak, moo, oink, chirp, tweet, buzz, hiss, growl, squeak, cluck, crow, snort, grunt, moan, groan, bray, squeal, caw, gobble, whinny, snarl, click, creak, clank: Sound of=call nod=0.12 beat=1
+whisper, mumble, mutter, beg, insult, swear, curse, recite, preach, count, answer, greet, warn, say, ask, explain, read, brag, flirt, apologize, translate: Sound of=talk nod=0.08 beat=1.5
+clap, applaud, cheer: Sound of=call reach=0.6 beat=3 off=0
+toll, clang, jingle, rattle, drum: Sound of=bell sway=0.1 beat=2
+# comes out of it
+puff, fume: Give of=smoke
+gush, spout, spill, overflow, sweat, slobber: Pour of=water
+pour: Pour Other of=water
+drop, shed, give, serve, hand out, dispense, sell, produce, spit out, pop out, deliver, make, bake bread, share, offer: Drop Now_and_then
+sparkle, flash, glitter, blink, beam: Shine
+put out, extinguish: Pour Kind of=water
+# along the ground, the air, the water
+slither, slide, glide, skate, ski, surf: Go go=1.2 sway=0.15
+zigzag, stagger, stumble, limp: Go go=0.7 sway=0.35
+overtake, outrun, speed, zoom, dash, hurry, charge, travel, commute, patrol, stroll, wander off, hike: Go go=1.5
+sink, submerge, breach: Dive Water
+curl up, crouch, duck, squat, cower, kneel: beat=0.3 squash=0.6
+wallow, roll around, roll over: tip=0.6 sway=0.4 beat=0.8
+unfold, inflate, bloom, multiply in size, unroll: Grow
+deflate, dissolve, evaporate, rot, wilt: Shrink
+nibble, munch, chew, gnaw, bite into, lick, taste, drink, gulp, slurp: Eat Kind nod=0.25 beat=2.5
+balance, pose, meditate, sunbathe, relax, rest, wait for, dream, think: beat=0.3 bob=0.02
+flap, clap wings, wag, waggle, wiggle its tail: beat=3 reach=0.6 sway=0.08
+exercise, do push ups, do yoga, work out, box alone, practise, stretch out: beat=1 bob=0.2 nod=0.2
+# done to somebody or something
+fetch, bring, collect, gather, deliver to, lift, hoist, transport: Carry Maker
+steal, rob, snatch, grab: Pull Other
+trap, catch, capture, imprison, lasso, wrap, tie up, squeeze: Hold Foe
+trip, topple, tackle, knock over, bump, nudge: Push Foe
+headbutt, ram, pinch, bite, sting, nip, peck, scratch, slap, whack, smack, poke, prick, stab, crush, squash, trample, flatten: Hit Foe nod=0.5 beat=1.5
+launch, catapult, shoot, kick away, spit at: Throw Foe
+rescue, save, shelter, watch over, look after, babysit: Guard Maker
+entertain, amuse, annoy, bother, tease, confuse, bore, impress, trick, fool, prank: Lure Foe
+tidy, vacuum, polish, iron, scrub, dust, mow: Clean Ground
+dig, burrow, plough, plow, bury, tunnel, plant, water plants: Break Ground nod=0.35 beat=1.5
+knit, sew, weave, write, scribble, sketch, type, carve, sculpt, decorate, print, photograph: Paint Other reach=0.3 beat=3
+teach, help, assist, support, massage, kiss, cuddle, stroke, pet: Heal Maker
+change colour, change color, turn blue, turn red, turn invisible, blush: Become
+copy, imitate, mimic: Copy
