@@ -45,6 +45,7 @@ if (mode == "keys") { string e = Space.Keys(out string t); Console.WriteLine($"{
 if (mode == "space") { var o = new string[n]; Parallel.For(0, n, i => o[i] = Space.Run((uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f)); Console.WriteLine(Space.Census(1) + "\n" + string.Join("\n", o)); return 0; }
 if (mode == "maker") { MakerTable.Table(args.Length > 1 ? int.Parse(args[1]) : 24, args.Length > 2 ? float.Parse(args[2]) : 0.6f, args.Contains("words") || args.Length > 3, args.Length > 3 && args[3] != "words" ? args[3] : null); return 0; }
 if (mode == "night") { MakerTable.Trace(uint.Parse(args[1]), Enum.Parse<Way>(args[2]), 0.6f, args.Length > 3 ? args[3] : null); return 0; }
+if (mode == "hands") { int wrong = 0; HandChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "things") { int wrong = 0; ThingChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "pacecheck") { int wrong = 0; Pace.Checks((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "signs") { Pace.Signs(true); return 0; }

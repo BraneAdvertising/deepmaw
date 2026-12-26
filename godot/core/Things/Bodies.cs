@@ -19,7 +19,7 @@ public sealed class Body
     /// <summary>The centre of its weight, how it is turned about that (only the axes count), and how it moves: metres and radians a second.</summary>
     public V At, Speed, Spin; public Pose Turn = Pose.Origin; /* one step before, for the picture */ public V Was; public Pose WasTurn = Pose.Origin;
     /// <summary>A box round it: half its size, and its middle seen from the centre of weight.</summary>
-    public V Half, Middle; public bool Rests, Gone, Piece, /* gone because it came apart */ Broke; public float Still, Age, Whole = 1; internal float broke, up; internal bool wheels;
+    public V Half, Middle; /* in somebody's hands: whoever holds it moves it, and it meets nothing */ public bool Held; public bool Rests, Gone, Piece, /* gone because it came apart */ Broke; public float Still, Age, Whole = 1; internal float broke, up; internal bool wheels;
     /// <summary>How little it holds on to the ground: 1 as things do, 0 like ice.</summary>
     public float Grip = 1;
     public float Reach { get; internal set; }
@@ -77,7 +77,7 @@ public sealed class Bodies
         Knocks.Clear(); for (int i = All.Count - 1; i >= 0; i--) if (All[i].Gone) All.RemoveAt(i);
         foreach (var b in All)
         {
-            b.Was = b.At; b.WasTurn = b.Turn; b.Age += dt; b.broke -= dt; if (b.Rests) continue; b.Speed += new V(0, -Gravity * dt, 0); float top = MathF.Max(8, 0.45f * b.Half.Length / dt); if (b.Speed.Length > top) b.Speed *= top / b.Speed.Length; if (b.Spin.Length > 9) b.Spin *= 9 / b.Spin.Length;
+            b.Was = b.At; b.WasTurn = b.Turn; b.Age += dt; b.broke -= dt; if (b.Rests || b.Held) continue; b.Speed += new V(0, -Gravity * dt, 0); float top = MathF.Max(8, 0.45f * b.Half.Length / dt); if (b.Speed.Length > top) b.Speed *= top / b.Speed.Length; if (b.Spin.Length > 9) b.Spin *= 9 / b.Spin.Length;
             b.At += b.Speed * dt; b.Turn = Spun(b.Turn, b.Spin * dt); V c = b.Centre; float x = c.X, z = c.Z, r = MathF.Min(b.Half.X, b.Half.Z); ground.Walls(ref x, ref z, r, b.Foot + 0.15f, b.Top); float px = x - c.X, pz = z - c.Z, d = MathF.Sqrt(px * px + pz * pz);
             if (d > 1e-5f) { px /= d; pz /= d; b.At += new V(px * d, 0, pz * d); float v = b.Speed.X * px + b.Speed.Z * pz; if (v < 0) { if (v < -2) Knocks.Add(new(b.Id, -1, c - new V(px * r, 0, pz * r), -v)); b.Speed -= new V(px * 1.25f * v, 0, pz * 1.25f * v); } }
         }
@@ -85,7 +85,7 @@ public sealed class Bodies
         for (int k = 0; k < Rounds; k++) for (int i = 0; i < meets.Count; i++) { var m = meets[i]; Solve(ref m, k == 0, k >= Rounds - 3, dt); meets[i] = m; }   /* the last rounds go from the ground up and nobody gives way downwards: a pile does not sag */
         foreach (var b in All)
         {
-            if (b.Rests) continue; b.Spin *= 1 - 0.6f * dt; b.up += dt; float lull = MathF.Min(0.6f, 0.2f + 0.06f * b.up); /* thin pieces on each other tremble; after some seconds that counts as lying */ bool quiet = b.Speed.Length < lull && b.Spin.Length < 1.5f * lull; b.Still = quiet ? b.Still + dt : 0; if (b.Still > 0.4f) { b.Rests = true; b.Speed = b.Spin = V.Zero; }
+            if (b.Rests || b.Held) continue; b.Spin *= 1 - 0.6f * dt; b.up += dt; float lull = MathF.Min(0.6f, 0.2f + 0.06f * b.up); /* thin pieces on each other tremble; after some seconds that counts as lying */ bool quiet = b.Speed.Length < lull && b.Spin.Length < 1.5f * lull; b.Still = quiet ? b.Still + dt : 0; if (b.Still > 0.4f) { b.Rests = true; b.Speed = b.Spin = V.Zero; }
         }
     }
     static Pose Spun(Pose p, V w)
@@ -96,11 +96,11 @@ public sealed class Bodies
     {
         meets.Clear(); for (int i = 0; i < All.Count; i++)
         {
-            var a = All[i]; if (!a.Rests)
+            var a = All[i]; if (a.Held) continue; if (!a.Rests)
             {
                 V lean = Lean(a); for (int k = 0; k < 8; k++) { V p = Corner(a, k); float f = ground.Floor(p.X, p.Y, p.Z); if (p.Y < f + Slop) Add(a, null, p, lean, MathF.Min(0.5f, f - p.Y)); }
             }
-            for (int j = i + 1; j < All.Count; j++) { var b = All[j]; if (a.Rests && b.Rests) continue; V d = b.Centre - a.Centre; float r = a.Reach + b.Reach; if (d.X * d.X + d.Y * d.Y + d.Z * d.Z < r * r) Pair(a, b, d); }
+            for (int j = i + 1; j < All.Count; j++) { var b = All[j]; if (a.Rests && b.Rests || b.Held) continue; V d = b.Centre - a.Centre; float r = a.Reach + b.Reach; if (d.X * d.X + d.Y * d.Y + d.Z * d.Z < r * r) Pair(a, b, d); }
         }
     }
     static V Corner(Body a, int k) => a.At + a.Turn.Way(a.Middle + new V((k & 1) != 0 ? a.Half.X : -a.Half.X, (k & 2) != 0 ? a.Half.Y : -a.Half.Y, (k & 4) != 0 ? a.Half.Z : -a.Half.Z));
