@@ -8290,3 +8290,11 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - **On 2fd5fdbd** the long tests gave fight 103, modes 86, net 782, scale 27, perf 18 passed; story 78 passed, 1 FAILED: in chapter 7 the line "Ambushes landed..." was not spoken although six ambushes were made; the chapter was won. Cause not found, left for the new story.
 - **Contrary to the speed lane's wish** 84b8e782 (texts of the display), 91870502 (head lamps) and 771151f0 (boats) have been in join9 since 4b3c4cfb or before. Display and boats' neighbours look right in the pictures taken since; popping of boats and the lamps of cars at night were not checked.
 - **Tasks given:** build: destruction at R 4 to 20; anim: the run of the small ones; ui: a calmer screen, the end of a duel in the water.
+
+## 2026-12-26, port, play lane (branch h33/play), part 13: the areas not judged yet, on h33/join9 3d63c50a
+
+**Goal (lead):** marks for newcomer, menus, trees, stability, sound, speed; camera and destruction again at R 4 and 8; the whole round in one command with one sheet. **Result:** docs/POLISH.md, newest section on top.
+**Files:** docs/POLISH.md; docs/art/port/round (strips of town4, town8, first, menus, trees now of this state); tools/port/round.sh, round.py, round.txt: `bash tools/port/round.sh OUT` builds, films, measures and ends with OUT/round.jpg, one sheet.
+**Tests:** build 0 errors. godot/test/sound: the lines read all PASS. godot/test/perf: 17 PASS, 1 FAIL (free R 0.4, longest step 12.1 ms, asked 12). programs.sh free R 1.1, 200 s: RESULT PASS, 0 of 583 pictures waited. match.sh free:0.4 free:8 duel:5: numbers in POLISH.md. camtown.sh: 10 of 10 exit 0. Quitting, 20 short matches each: 0 crashes on e817ff4e, 0 on 8fd26e74. levels.sh: silent start at R 40 and 300 in 3 of 3 recordings each.
+**Trap:** programs.sh died with "Illegal instruction" until MESA_SHADER_CACHE_DIR pointed to a folder of this processor: the stored machine code came from another one.
+**Not verified:** round.sh from start to end in one go (its parts ran one by one); the mend for quitting; the cause of the silent start. **Commits:** 96222248 and the one with this entry.
