@@ -114,3 +114,11 @@ roaring, thundering, thunderous, booming: noise 1, danger 0.4, strength 0.4
 screaming, howling, shrieking: noise 0.9, mood -0.5
 musical, singing, melodic: noise 0.6, mood 0.6
 quiet, silent, hushed: noise -0.8
+# from the phrases of docs/expect
+luxury, luxurious, posh, fancy, deluxe: shine 0.8
+cheap, flimsy, shoddy, crappy: strength -0.6, shine -0.2
+ghost, ghostly, phantom: magic 0.6, mood -0.3, danger 0.2
+circus: shine 0.4, mood 0.4
+monster, monstrous: size 0.35, strength 0.6, danger 0.15
+curious, nosy, playful: mood 0.4, courage 0.3
+hot, boiling, scorching: magic 0, danger 0.12

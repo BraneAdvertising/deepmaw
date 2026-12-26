@@ -2,7 +2,7 @@
 
 toolbox
   is a: container
-  words: tool box, tool chest
+  words: tool box, tool chest, tools, box of tools
   built by: assembled
   use: opens, holds
   colour: c8281c/1f5a9c

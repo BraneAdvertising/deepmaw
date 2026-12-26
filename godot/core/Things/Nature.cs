@@ -30,7 +30,7 @@ public sealed class Nature
 
     public static Nature Of(Thing t)
     {
-        var n = new Nature { Mood = t.Mood, Rein = t.Rein, Can = t.Does }; var kind = Wish.KindOf(t); bool lives = t.Alive != null; if (kind == Kind.Vehicle) n.Can |= (t.Use & Use.Rolls) != 0 || t.Parts.Exists(static p => p.Joint.Kind == Making.Hold.Wheel) ? Can.Roll : t.Floats ? Can.Swim : Can.None;
+        const Can held = Can.Glide | Can.Blow; /* for whoever has it in the hand: nothing it does by itself */ var n = new Nature { Mood = t.Mood, Rein = t.Rein, Can = t.Does }; var kind = Wish.KindOf(t); bool lives = t.Alive != null; if (kind == Kind.Vehicle) n.Can |= (t.Use & Use.Rolls) != 0 || t.Parts.Exists(static p => p.Joint.Kind == Making.Hold.Wheel) ? Can.Roll : t.Floats ? Can.Swim : Can.None;
         float span = 0, air = 0, disc = 0; foreach (var p in t.Parts) if ((p.Jobs & Job.Flies) != 0)
         {
             V c = p.Pose.Place(p.Middle); float x = MathF.Abs(p.Pose.Right.X) * p.Half.X + MathF.Abs(p.Pose.Up.X) * p.Half.Y + MathF.Abs(p.Pose.Ahead.X) * p.Half.Z; if (p.Name.Contains("wing")) { span = MathF.Max(span, MathF.Abs(c.X) + x); n.Flaps |= t.Flies; } else if (p.Name.Contains("rotor") || p.Name.Contains("propeller")) disc = MathF.Max(disc, 2 * p.Half.Length);
@@ -40,7 +40,7 @@ public sealed class Nature
         if (lives) { n.Can |= t.Alive.Way == Life.Way.Swim ? Can.Swim : t.Alive.Way == Life.Way.Fly ? Can.Fly | Can.Walk : Can.Walk; n.Pace = Life.Gait.Hurry(t.Alive) * (1 + 0.6f * t.Speed); if (t.Alive.Way == Life.Way.Fly) n.Lift = MathF.Max(n.Lift, 1.6f * t.Weight); } else n.Pace = (n.Can & Can.Roll) != 0 ? Math.Clamp(5 + 1.6f * MathF.Pow(t.Weight, 0.25f), 6, 16) * (1 + 0.5f * t.Speed) : (1.6f + MathF.Sqrt(t.Size.Length)) * (1 + 0.5f * t.Speed);
         /* the words come first, then what it is */
         bool wild = (n.Rein & Rein.Wild) != 0, given = !wild && (n.Rein & (Rein.Steer | Rein.Tame | Rein.Leash | Rein.Switch)) != 0; bool will = lives || wild || t.Mood is not (null or "" or "sleeping" or "sleepy"); if (will && !lives && (n.Can & (Can.Fly | Can.Roll | Can.Walk)) == 0) n.Can |= Can.Hop;   // a toaster with a temper has no feet
-        n.Manner = t.Mood is "sleeping" or "sleepy" ? Manner.Lies : will && !((n.Rein & Rein.Steer) != 0 && !wild) ? Manner.Wills : given ? Manner.Waits : kind == Kind.Vehicle && !t.Flies && t.Does == Can.None ? Manner.Waits : (n.Can & (Can.Fly | Can.Hop | Can.Spin)) != 0 || t.Does != Can.None ? Manner.Does : Manner.Lies;
+        n.Manner = t.Mood is "sleeping" or "sleepy" ? Manner.Lies : will && !((n.Rein & Rein.Steer) != 0 && !wild) ? Manner.Wills : given ? Manner.Waits : kind == Kind.Vehicle && !t.Flies && (t.Does & ~held) == Can.None ? Manner.Waits : (n.Can & (Can.Fly | Can.Hop | Can.Spin)) != 0 || (t.Does & ~held) != Can.None ? Manner.Does : Manner.Lies;
         n.Places(t); return n;
     }
 
