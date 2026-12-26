@@ -343,17 +343,18 @@ Two of 39 do not follow the size: middle-sized breaking glass lay higher than sm
 
 ### Animals made from words
 
-Pack `calls`, `Calls` in Stuffed.cs: 31 families, 69 calls. 32 of the 49 animals on the cards have a voice. It calls when it is made and every 11 to 29 s; larger than in nature it calls deeper. Only what is made of flesh: a golden lion is silent.
+Pack `calls`, `Calls` in Stuffed.cs: 34 families. 36 of the 49 animals on the cards have a voice. It calls when it is made and every 11 to 29 s; larger than in nature it calls deeper. Only what is made of flesh: a golden lion is silent.
 
 - From the CC0 clips of FSD50K: horse, cow, pig, sheep, goat, dog, cat, lion, monkey, mouse, duck, goose, swan, hen, rooster, raven, pigeon, parrot, owl, frog, dinosaur.
 - From the National Park Service and NOAA, public domain by the word of their own pages: wolf, bear, deer, fawn, fox, crocodile, eagle, gull, whale, dolphin.
 - Relatives that share a voice: tiger and leopard the lion's, polar bear the grizzly's, boar the pig's, unicorn and pegasus the horse's, crocodile an alligator's, deer and fawn an elk's and its calf's. The monkey is a troop of howler monkeys, the dinosaur a growl through a paper tube.
-- **Silent, no fitting free recording found:** elephant, penguin, donkey, zebra, camel, dromedary, panda, peacock, chimpanzee, gorilla, snake. **Hardly ever heard in nature:** giraffe, rabbit, shark, octopus, crab, spider.
+- Built from relatives, lower and slower: donkey and zebra from the horse, camel and dromedary from the cow. Nobody has heard whether they pass.
+- **Silent, no fitting free recording found:** elephant, penguin, panda, peacock, chimpanzee, gorilla, snake. **Hardly ever heard in nature:** giraffe, rabbit, shark, octopus, crab, spider.
 - Refused by their own descriptions: wolf howls and monkeys made by people, an owl that says "it's just me", a wooden frog, a hawk cut from somebody else's clip, a "rhinoceros" that is a French horn. The bear roar in store is a human growl and is not used for the bear. Wikimedia Commons was not used: it answered 429, and its robots.txt closes the search to programs.
 
 ### Sounds of deeds
 
-"A singing chair", "a snoring cat", "a dog that waltzes" (docs/VERBS.md). `core/Sound/Rhythm.cs` strings some thirty single sounds together (pack `deeds`, `deeds.py`: one sung note, one ha, one syllable, one tick; voices are synthesis, nobody spoke them). No recording belongs to a word. All 683 words of Verbs.txt were run on a chair and a dog: every one that makes a sound is heard within ten seconds.
+"A singing chair", "a snoring cat", "a dog that waltzes" (docs/VERBS.md). `core/Sound/Rhythm.cs` strings some thirty single sounds together (pack `deeds`, `deeds.py`: one sung note, one ha, one syllable, one tick; voices are synthesis, nobody spoke them). No recording belongs to a word. All 785 words of Verbs.txt were run on a chair and a dog: every one that makes a sound is heard within ten seconds.
 
 | Deed | What is heard | From the thing |
 |---|---|---|
@@ -364,11 +365,11 @@ Pack `calls`, `Calls` in Stuffed.cs: 31 families, 69 calls. 32 of the 49 animals
 | ring, tick, honk | bell; half a swing of a pendulum half as long as the clock; horn | size |
 | sleep, or made asleep | snore in, blow out | size |
 | fly, flap | wings, 0.6 to 14 beats a second; only what has wings | size |
-| steps | a light knock of what its foot is made of, on Beat | stuff, size, Beat, Step |
-| dance | a quiet drum of its own at Beat (halved above 3.1), waltz in three, 9 to 20 LU under a voice | Beat, Turn, Go |
+| steps | a light knock of what its foot is made of, one on each beat of the body | stuff, size, Beat, Step |
+| dance | a quiet drum on the beats of the body, by the score the dancer reads (Moves.Phrase): silent while it holds still, strong after that and where a leap lands; every second beat above 3.1 a second; waltz in three | Beat and score, step, hop |
 | eat, clean, build | chewing, brushing, hammering | size, stuff |
 
-For whoever moves things: `sound.Performs(key, no, thing, deed, place, dt, word, name)` in every picture in which it does it. `Behaves(key, thing, place, dt, age, name)` does it for all deeds that go on always; Survival's maker mode and the word room use that, so a deed that waits (when I come near, at night, when touched) is silent there until the modes lane calls Performs. `word` is needed for "moo", "clap", "creak": Deed does not carry it yet, so those only call.
+For whoever moves things: `sound.Performs(key, no, thing, deed, place, dt, word, name)` in every picture in which it does it. `Behaves(key, thing, place, dt, age, name)` does it for all deeds that go on always; Survival's maker mode and the word room use that, so a deed that waits (when I come near, at night, when touched) is silent there until the modes lane calls Performs. The word comes from Deed.Word, so a chair that moos has the voice of a cow.
 Listen: `--scene=stuff --deeds [--say="a singing whale|..."]`, sample `sound_41_deeds.ogg`.
 
 ### Off the Earth

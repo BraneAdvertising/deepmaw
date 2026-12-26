@@ -23,10 +23,10 @@ public sealed class Rhythm
     static readonly Dictionary<string, string> speaks = new(StringComparer.Ordinal) { ["moo"] = "cow", ["bark"] = "dog", ["meow"] = "cat", ["quack"] = "duck", ["bleat"] = "goat", ["neigh"] = "horse", ["whinny"] = "horse", ["oink"] = "pig", ["snort"] = "pig", ["grunt"] = "pig", ["croak"] = "frog", ["hoot"] = "owl", ["cluck"] = "hen", ["crow"] = "rooster", ["caw"] = "raven", ["squeak"] = "mouse", ["howl"] = "wolf", ["roar"] = "lion", ["growl"] = "bear", ["coo"] = "pigeon" };
     static readonly int[] major = { 0, 2, 4, 7, 9, 12, 14, 16 };
 
-    readonly Way way; readonly string voice; readonly float natural, metres, slow, beat, low; readonly Stuff main, foot, rings; readonly bool dances, three; readonly int feet; readonly float lift, flaps, gap; uint dice; float t, next, step, wing, bar; int at, line; readonly int[] tune = new int[8];
+    readonly Way way; readonly string voice; readonly float natural, metres, slow, low; readonly Moves row; readonly Score score; readonly Stuff main, foot, rings; readonly bool dances, three; readonly int feet; readonly float flaps, gap; uint dice; float t, next, step, wing, played, body, pace; bool still, leaps; int at; readonly int[] tune = new int[8];
     /// <summary>Is there anything to hear at all?</summary>
     public bool Heard => way != Way.None || dances || feet > 0 || flaps > 0;
-    public bool Dances => dances; /* beats a second of its little drum; three: a waltz */ public float Beat => beat; public bool Three => three;
+    public bool Dances => dances; /* a waltz */ public bool Three => three; /* what the body does just now, by its score */ public Moves Now { get; private set; }
 
     /// <summary>word: the one of Verbs.txt it came from, if it is known; name: what the thing is, for the voice of an animal.</summary>
     public Rhythm(Thing thing, Deed deed, uint seed = 1, string word = null, string name = null)
@@ -40,8 +40,8 @@ public sealed class Rhythm
         }
         else if (deed.Verb == Verb.Sleep) way = Way.Snore; else if (deed.Verb == Verb.Eat) way = Way.Chew; else if (deed.Verb == Verb.Clean) way = Way.Brush; else if (deed.Verb == Verb.Build) way = Way.Knock;
         if (own is { } o) (voice, natural) = o; for (int i = 0; i < tune.Length; i++) tune[i] = i is 0 or 7 ? major[(int)(Next() * 2) * 3] : major[(int)(Next() * 6)];
-        if (deed.Verb == Verb.Move && m.Beat is >= 0.7f and < 6.5f && m.Off > 0 && m.Reach > 0 && (m.Bob >= 0.02f || m.Turn > 0 || m.Sway >= 0.25f)) { dances = true; beat = m.Beat; while (beat > 3.1f) beat *= 0.5f; three = m.Turn > 0.2f && m.Turn < 0.5f && m.Go > 0 && m.Snap == 0; }
-        if (m.Step > 0.1f && (deed.Verb == Verb.Move || deed.Verb == Verb.Go)) { feet = 2; lift = MathF.Min(1, m.Step); step = m.Beat * (deed.Verb == Verb.Go ? 1 / slow : 1); }
+        row = Now = m; if (deed.Verb == Verb.Move) { score = m.Phrase > 0 && m.Phrase < Verbs.Scores.Count ? Verbs.Scores[m.Phrase] : null; dances = score != null || m.Beat is >= 0.7f and < 6.5f && m.Off > 0 && m.Reach > 0 && (MathF.Abs(m.Bob) >= 0.02f || m.Turn > 0 || MathF.Abs(m.Sway) >= 0.25f); three = score != null && MathF.Abs(score.Length - 3) < 0.01f; }
+        bool walks = MathF.Abs(m.Step) > 0.1f; if (score != null) foreach (var (_, v) in score.Parts) walks |= MathF.Abs(v[6]) > 0.1f; if (walks && deed.Verb is Verb.Move or Verb.Go) { feet = deed.Verb == Verb.Go ? 2 : 1; step = m.Beat / slow; }
         if (winged && (deed.Verb == Verb.Go && deed.About == About.Sky || deed.Verb == Verb.Move && m.Reach > 0.5f && !dances)) flaps = Math.Clamp(3.4f * MathF.Pow(metres, -0.75f), 0.6f, 14);
         gap = m.Beat > 0 && deed.Verb == Verb.Sound ? m.Beat : 0; next = 0.15f + 0.3f * Next();
     }
@@ -52,14 +52,28 @@ public sealed class Rhythm
     public void Step(float dt, List<Note> to)
     {
         t += dt; int most = 6; if (way != Way.None) while (t >= next && most-- > 0) Say(to);
-        if (dances)
-        {
-            bar += dt * beat * 2; for (int k = 0; bar >= 1 && k < 4; k++) { bar -= 1; int per = three ? 6 : 8, i = line++ % per; if (three) { if (i == 0) to.Add(new("deed.kick", 1, -37)); else if (i is 2 or 4) to.Add(new("deed.hat", 0.9f, -46)); } else { if (i is 0 or 4) to.Add(new("deed.kick", 1, -37)); if (i is 2 or 6) to.Add(new("deed.rim", 1, -44)); if (i % 2 == 1) to.Add(new("deed.hat", 1.1f, -48)); } }
-        }
-        if (feet > 0 && foot != null) { wing1 += dt * step * feet; if (wing1 >= 1) { wing1 -= MathF.Floor(wing1); to.Add(new(null, 0.94f + 0.12f * Next(), -34 + 6 * lift, foot, 0.22f * metres)); } }
+        if (feet == 1 || dances) Body(dt, to); if (feet == 2 && foot != null) { stride += dt * step * feet; if (stride >= 1) { stride -= MathF.Floor(stride); Foot(to, row.Step); } }
         if (flaps > 0) { wing += dt * flaps; if (wing >= 1) { wing -= MathF.Floor(wing); to.Add(new("deed.flap", 0.8f * low + 0.1f * Next(), flaps > 8 ? -42 : -35)); } }
     }
-    float wing1;
+    float stride; int count;
+    void Foot(List<Note> to, float high) => to.Add(new(null, 0.94f + 0.12f * Next(), -34 + 6 * MathF.Min(1, MathF.Abs(high)), foot, 0.22f * metres));
+    /// <summary>The clock of the body (Making.Life.Dancer): its place in the score, and beats that go over into a new pace within a quarter of a second. Each beat is a step; the drum marks what the body does, is silent while it holds still, and leaps with it.</summary>
+    void Body(float dt, List<Note> to)
+    {
+        var m = score == null ? row : score.At(row, played); played += row.Beat * dt; if (played >= 4096) played -= 4096; Now = m; if (pace <= 0) pace = m.Beat; if (m.Beat > 0) pace += (m.Beat - pace) * MathF.Min(1, 4 * dt); float was = body; body += pace * dt;
+        if (m.Beat < 0.1f) { still = true; leaps = false; if (body >= 4096) body -= 4096; return; }
+        float f = was - MathF.Floor(was), g = body - MathF.Floor(body); bool beat = MathF.Floor(body) > MathF.Floor(was); int every = pace > 6.2f ? 4 : pace > 3.1f ? 2 : 1;
+        if (dances && m.Hop > 0.1f && f < 0.34f && g >= 0.34f && !beat) { leaps = true; to.Add(new("deed.rim", 0.8f, -39)); }   /* it leaves the ground (Dancer: a third of the beat it crouches) */
+        if (dances && !beat && every == 1 && pace < 2.2f && !three && f < 0.5f && g >= 0.5f && m.Hop <= 0.1f) to.Add(new("deed.hat", 1.1f, -48));
+        if (beat)
+        {
+            count++; if (MathF.Abs(m.Step) > 0.1f && foot != null) Foot(to, m.Step); if (dances && count % every == 0)
+            {
+                int i = count / every; bool strong = still || leaps; if (strong) to.Add(new("deed.kick", 0.85f, -32)); else if (three ? i % 3 == 1 : i % 2 == 1) to.Add(new("deed.kick", 1, -37)); else to.Add(new(three ? "deed.hat" : "deed.rim", 1, three ? -46 : -44)); still = leaps = false;
+            }
+        }
+        if (body >= 4096) body -= 4096;
+    }
     void Say(List<Note> to)
     {
         float r = Next(); int i = at++; switch (way)
