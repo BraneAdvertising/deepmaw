@@ -8886,3 +8886,10 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - Tests: people and street furniture the same point for point with 64 pages, 16 and one at a time; Low R 8 pictures on the card 541 > 485 MB, no errors.
 - Not verified: a real PC; the Maker drawn after this change; the ten largest sounds (the packs are 91 MB on disk in all, not looked into one by one).
 - Decision asked of the lead: merging about 20 look-alike shaders (about 0.8 GB on High and Ultra) or a default of Medium for PCs with little main memory.
+
+## 2026-12-26 (08:25 UTC) Port, speed lane: first start by memory; the late programs of chapter "deep" NOT mended
+- 7c3fd875: the first start picks at most Medium under 16 GB of main memory or 4 GB on the card (Low under 2), one line in the settings beside High and Ultra. tools/port/quality_test: QUALITY PASS. Not verified: reading the card's memory on Windows; the line on a picture.
+- The Maker drawn after e11be73c, day and night, 279 pictures each: piano, dragon and fire right, 0 errors.
+- `--lateprograms` names what comes into view for the first time and the state of the whole picture (CardBook.cs).
+- **"deep", OPEN:** 12 surface programs in one picture, 85 to 100 s after loading, in every one of 7 runs. In that picture the near rock of the reef comes into view (ReefView, the only coral that throws a shadow). RULED OUT, each by a run: waiting for the corals to be placed while loading; keeping its empty herds visible in the tour; one real grain of every coral drawn in the tour (then nothing new is named, and the 12 come all the same). Also unchanged in that picture: mirrors, haze, glow, dark corners, fog, lights with shadows. All three attempts are taken out again. Next idea: what else happens when the hero dives there (UnderWater, SeaView's bed, the level of detail or fading of something already seen).
+- Not run yet with the new check: chapters isles, world, solar, horizon; Survival.
