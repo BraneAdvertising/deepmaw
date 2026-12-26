@@ -9129,3 +9129,9 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 **Seen:** five of the six rows show the prey clearly. **SKRITCH does not:** it eats out of its paws before its breast, its own body hides them (open).
 **Not verified:** GORMAUL and FERROX with things too large to swallow after this change, a bus after it, eating while walking, the pads of two players on one screen, movement by eye, a real card. No blind judge.
 **Tests:** running when this was written; result in the next entry.
+
+## 2026-12-26 - Effects lane, step 34, tests (branch h33/fx)
+
+On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with port/next); loose PASS; core 1023 passed, 1 FAILED: a DEEPMAW of 0.8 m, prey jumps 0.75 R in one picture (limit 0.6). Cause: my flick began while the tongue still drew it in. `Mover.Eat.cs`: the flick begins when it is at the mouth, the gulp 0.04 later. After it: core 1024 passed, 0 failed (that check stands at 0.60, right at its limit); build 0 errors. Fight, city and loose NOT run again after this change, no new film of it.
+
+**Next:** the signs of a far giant for people on foot (core lane, h33/pc b1135c67: puddles, dust, leaves, cars), SKRITCH's meal in sight, slabs out of a stomp.
