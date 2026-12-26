@@ -32,9 +32,9 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 float crest(vec2 p) { float a = 1.0 - abs(noise(p + 3.7) * 2.0 - 1.0), b = 1.0 - abs(noise(p * 2.7 + 11.0) * 2.0 - 1.0); return a * a * 0.62 + b * b * 0.38; }
 /* more than 0 on land, below on the shelf; 1 is about its radius. The middle is where the rules have it */
 float shore(vec2 p, float n, float detail) {
-	float turn = n * 7.31, c = cos(turn), s = sin(turn), slim = mix(mix(0.80, 1.45, fract(n * 0.377)), 1.0, young); vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x) * vec2(1.0 / sqrt(slim), sqrt(slim)), o = vec2(fract(n * 0.713), fract(n * 0.291)) * 60.0; float d = length(q);
-	float rough = (noise(p * 1.55 + o) - 0.5) * 1.15 + (noise(p * 3.9 + o.yx) - 0.5) * 0.62 + (noise(p * 9.3 + o) - 0.5) * 0.27 + (noise(p * 22.0 + o.yx) - 0.5) * 0.13 * detail + (noise(p * 53.0 + o) - 0.5) * 0.06 * detail;
-	return 0.86 + 0.12 * young - d + rough * (1.0 - young) * smoothstep(1.34, 0.85, length(p)) - 0.5 * smoothstep(1.05, 1.34, length(p)); }
+	float turn = n * 7.31, c = cos(turn), s = sin(turn), slim = mix(mix(0.80, 1.45, fract(n * 0.377)), 1.0, young); vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x) * vec2(1.0 / sqrt(slim), sqrt(slim)), o = vec2(fract(n * 0.713), fract(n * 0.291)) * 60.0; float d = length(q), out_ = length(p); if (out_ > 1.34) return 0.36 - d;
+	float rough = (noise(p * 1.55 + o) - 0.5) * 1.15 + (noise(p * 3.9 + o.yx) - 0.5) * 0.62 + (noise(p * 9.3 + o) - 0.5) * 0.27; if (detail > 0.0) rough += ((noise(p * 22.0 + o.yx) - 0.5) * 0.13 + (noise(p * 53.0 + o) - 0.5) * 0.06) * detail;   /* never for the corners of the mesh */
+	return 0.86 + 0.12 * young - d + rough * (1.0 - young) * smoothstep(1.34, 0.85, out_) - 0.5 * smoothstep(1.05, 1.34, out_); }
 float height_of(vec2 p, float n) {
 	float s = shore(p, n, 0.0); if (s <= 0.0) return 0.35 * s; vec2 o = vec2(fract(n * 0.531), fract(n * 0.177)) * 40.0; float ridge = 1.0 - abs(noise(p * 2.6 + o) * 2.0 - 1.0), hill = noise(p * 5.2 + o.yx);
 	return smoothstep(0.0, 0.34, s) * (0.05 + 0.17 * ridge * ridge * mix(0.35, 1.3, fract(n * 0.919)) + 0.05 * hill) + 0.004; }

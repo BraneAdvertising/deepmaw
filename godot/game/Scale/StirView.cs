@@ -6,7 +6,7 @@ namespace Deepmaw;
 /// <summary>What stirs in the seas of a giant (core/Sea/Herds.cs): the herds of whales with the models of SeaCast, and the islands with a fire in them, which smoke all day and break out when a giant comes near. Only pictures; nothing here changes the rules.</summary>
 public partial class StirView : Node3D
 {
-    const int Most = 8, Burning = 6; static readonly string[] Kinds = { "sperm_whale", "humpback", "blue_whale", "orca" };
+    const int Most = 6, Burning = 4; static readonly string[] Kinds = { "sperm_whale", "humpback", "blue_whale", "orca" };
     readonly World w; readonly Herds h; Fx fx; Splashes splash;
     sealed class Body { public SeaAnimal It; public string Kind; public int Seen; } readonly Dictionary<int, Body> on = new(); readonly Dictionary<string, Stack<Body>> spare = new(); readonly List<int> gone = new(); int frame;
     readonly int[] best = new int[Most]; readonly float[] key = new float[Most]; readonly bool[] air; readonly float[] blow;
@@ -33,7 +33,7 @@ public partial class StirView : Node3D
     void Whales(Vector3 eye, Vector3 to, float hero, float dt)
     {
         int n = 0; for (int i = 0; i < h.All.Count; i++)
-        {   // the eight that look largest
+        {   // the six that look largest
             var a = h.All[i]; if (a.Size < 0.12f * hero || a.Food >= 0 && !w.Food.Alive[a.Food]) continue; float x = a.Food >= 0 ? w.Food.X[a.Food] : a.X, z = a.Food >= 0 ? w.Food.Z[a.Food] : a.Z, dx = x - eye.X, dz = z - eye.Z, d = MathF.Sqrt(dx * dx + dz * dz + eye.Y * eye.Y); if (d > 75 * a.Size + 4 * a.A || (dx * to.X - eye.Y * to.Y + dz * to.Z) < 0.35f * d - 4 * a.Size) continue;
             float q = d / a.Size; if (n == Most && q >= key[n - 1]) continue; int k = n < Most ? n++ : Most - 1; while (k > 0 && key[k - 1] > q) { key[k] = key[k - 1]; best[k] = best[k - 1]; k--; } key[k] = q; best[k] = i;
         }
@@ -62,7 +62,7 @@ public partial class StirView : Node3D
         Awake = 0; if (fx == null) return; for (int k = 0; k < n; k++)
         {
             int i = fire[k]; var f = h.Fires[i]; float hot = heat[i], s = MathF.Min(f.Size, 9000); var at = new Vector3(f.X, f.Y, f.Z); if (hot > 0.05f) Awake++;
-            if ((puff[i] -= dt) <= 0) { puff[i] = Num.Lerp(0.8f, 0.11f, hot); fx.Crater(at, s, hot); }
+            if ((puff[i] -= dt) <= 0) { puff[i] = Num.Lerp(1.0f, 0.21f, hot); fx.Crater(at, s, hot); }
             if (hot > 0.3f && near[k] < 14 && (bomb[i] -= dt) <= 0) { bomb[i] = dice.RandfRange(0.15f, 0.5f); fx.Bomb(at, s); }
         }
     }

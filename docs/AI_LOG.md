@@ -8290,3 +8290,19 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - **On 2fd5fdbd** the long tests gave fight 103, modes 86, net 782, scale 27, perf 18 passed; story 78 passed, 1 FAILED: in chapter 7 the line "Ambushes landed..." was not spoken although six ambushes were made; the chapter was won. Cause not found, left for the new story.
 - **Contrary to the speed lane's wish** 84b8e782 (texts of the display), 91870502 (head lamps) and 771151f0 (boats) have been in join9 since 4b3c4cfb or before. Display and boats' neighbours look right in the pictures taken since; popping of boats and the lamps of cars at night were not checked.
 - **Tasks given:** build: destruction at R 4 to 20; anim: the run of the small ones; ui: a calmer screen, the end of a duel in the water.
+
+## 2026-12-26 (h33/late): far sizes, R 300 to 10,000 (POLISH.md, 6 of 10)
+
+Goal from the lead: islands that read from above, and in every ten seconds something that reacts or can be eaten. Three things, on h33/join9 (3d63c50a). Sheet: `docs/art/port/far_sizes.jpg` (left before, right after).
+
+- **Coasts and relief** (`scale/isle.gdshaderinc`, `IslesView.Shape`, `sea/shore.gdshaderinc`, `SeaView.Least`): islets of the first sea get coasts and ridges of their own from R 260 on, over three seconds (before: from R 2,000). Their trees stand on the old round shape and go at that moment (before: R 700). Lands of the first two seas get ridges, woods and bare tops worked out for every point; those of the first sea also bays from an eye height of 2.4 km on. Their rough meshes are chosen later (they were hexagons). The breakers round the old round coasts go: islets from R 260, all from R 1,000.
+- **Herds of giant whales** (new `core/Sea/Herds.cs`, `game/Scale/StirView.cs`; the web has them in its seas 1 and 2, the port did not): 270 herds, 1,073 whales of size 56 to 7,654 m. Place from the clock and the monsters, like SeaLife; they flee, leap and can be eaten. Models of SeaCast, at most 6 drawn. The coach calls them "Whales".
+- **Islands with a fire** (same two files, `Fx.Crater`, `Bomb`, `Spout`): 134; they smoke, and break out when a giant comes within 11 R. Picture and sound only, no harm.
+- **Rules:** growth untouched. The whales are new food (mass factor 0.12): R 300 to 10,000 with the simple hunter takes 174 to 181 s before and after. **Sums anew:** fingerprint of the world in `test/scale` D074FAC564E3A636; `test/same/sums.txt`: things and list for a match. The three match sums there are unchanged.
+
+Tests: godot/test 947 passed, 0 failed (two new, SeaChecks); test/scale all passed (new: `-- stir`; over 6 seeds with an earlier crowd of the same size 104 of 104 slices of ten seconds had a real meal, a herd within 8 R or an outbreak; herd 91 %; before, real meals alone 91 %); test/same 0 FAIL after storing the new sums; net_test only `lands`, 11 PASS; programs.sh from R 240 to 1,063: PASS, 0 pictures waited.
+
+Cost at R 1,000, High, software card: herds and fires +8 % (four timings each, interleaved, `--calm=1` leaves them out: 1,541 against 1,662 ms). The new ground shading is not in that number: one unpaired run of the old state gave 1,706 ms, the new one 1,899 ms before the smoke was halved. Timings here scatter by 15 %, so **"at most 10 %" is likely but not proven**. Triangles about the same at all four sizes.
+
+Not verified: frame time on a real card; Low, Medium, Ultra; the sound of leaps and outbreaks by ear; the change of shape at R 260 in motion; two real computers; programs above R 1,063; a real match with rivals (`match`) with the whales in it.
+Open: at R 10,000 the still picture has hardly changed (it had its coasts already), herds and fires are there only in motion or in other directions; smoke far off can seem to float above its island; the rules' ground of an islet is still the smooth dome; whales now and then cross an islet (0.3 % of the time, measured with 190 herds).
