@@ -6,6 +6,8 @@ namespace Deepmaw.Core.Combat;
 public enum Attack : byte { None, Chomp, Quick, Blow, Throw,
     /* a smaller one in its jaws, to be swallowed when Hold is over; always in Phase.Hold, the prey has Holder */ Seize }
 public enum Phase : byte { Reach, Hold, Recoil }
+/// <summary>What a rival announces: something, a leap, its ray.</summary>
+public enum Coming : byte { Some, Leap, Ray }
 /// <summary>With what somebody was hurt, for the tables.</summary>
 public enum Move : byte { Bite, Quick, Blow, Throw, Ward, Clash, Ram, Sweep, Ray, Stomp, Blast }
 
@@ -22,7 +24,7 @@ public sealed class Fighter
     /// <summary>Feet planted, arms up: it takes about half of what it sees coming.</summary>
     public bool Braced;
     /// <summary>0..1: a rival announces its big attack (it stands and shows it before it comes); for the pose.</summary>
-    public float Warns;
+    public float Warns; /* and which one, so that the body and the sign can tell them apart (Openings.cs, Beats) */ public Coming Coming;
     /// <summary>Seconds it stands open after a miss or a bite into a guard; seconds of fury after getting up (Openings.cs). Counter: the attack under way is an answer into an opening. String: how many blows of a player's string so far.</summary>
     public float Bare, Fury; /* the bite under way is the heavy one a guard does not hold (Openings.cs) */ public bool Fierce; internal bool closed; internal bool Counter; public int String;
     /// <summary>The last hard hit, for the picture: how many so far, where it struck, how hard (1 = a full bite), and the way it pushed. Not for rays, which burn all the time.</summary>
@@ -42,7 +44,7 @@ public sealed class Fighter
     /// <summary>In the air for a stomp; seconds into the charge of the Atomic Breath (-1: none).</summary>
     public bool Stomping; public float Charge = -1; public float Heat = 1, HeatLock, RayTime, AimYaw, AimPitch, RayRest; public Beam Beam;
     /// <summary>0: no sweep; otherwise how far the tail has gone round (0..1 over wind-up, turn and follow-through), and the seconds of the three.</summary>
-    public float SweepT = -1, SweepWind, SweepTurn, SweepEnd; internal int sweepHit; public bool SweepLeft;
+    public float SweepT = -1, SweepWind, SweepTurn, SweepEnd; internal int sweepHit, met = -1; public bool SweepLeft;
 
     // the shoving match
     public int Lock = -1; public float LockT, LockEnd, LockPush; internal float fed;

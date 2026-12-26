@@ -16,6 +16,8 @@ if (mode == "duels") { Duels.Print(num > 0 ? num : 48, args.Length > 2 ? Enum.Pa
 if (mode == "duelfit") { Duels.Fit(num > 0 ? num : 40); return 0; }
 if (mode == "character") { Character.Print(); return 0; }
 if (mode == "ray") { RayChecks.Run(Check); return bad; }
+if (mode == "beats") { Beats.Print(); Beats.Run(Check); return bad; }
+if (mode == "still") { Still.Print(); return 0; }
 if (mode == "feel") { Feel.Print(); return 0; }
 if (mode == "third") { foreach (int from in new[] { 0, 1000 }) { var r = Crowd.Free(40, 500, Level.Normal, from); Console.WriteLine($"rivals fight each other {r.Rivals / r.Opened:P1}"); } return 0; }
 if (mode == "company") { Crowd.Run(Check); return bad; }
@@ -62,6 +64,7 @@ if (mode == "watch") { Duel((uint)Math.Max(1, num), Species.Deepmaw, Species.Gor
 RayChecks.Run(Check);
 // ---- the sweep
 { var (w, g) = Arena(8, Species.Deepmaw, Species.Gormaul, -1.8f); g[0].M.In.Sweep = true; float t = 0; while (g[1].Health == 1 && t < 5) { Run(w, 1); t += World.Dt; } float behind = t; var (w2, g2) = Arena(8, Species.Deepmaw, Species.Gormaul, 1.8f); g2[0].M.In.Sweep = true; t = 0; while (g2[1].Health == 1 && t < 5) { Run(w2, 1); t += World.Dt; } var (w3, g3) = Arena(8, Species.Deepmaw, Species.Gormaul, 4); g3[0].M.In.Sweep = true; Run(w3, 240); Check("the tail strikes where and when it passes", behind + 0.3f < t && t < 2.5f && g3[1].Health == 1, $"behind it after {behind:F2} s, in front after {t:F2} s, far away never"); }
+Beats.Run(Check);
 { var (w, g) = Arena(8, Species.Gormaul, Species.Deepmaw, 2.5f); g[0].M.Powers.SetLevel(Power.Stomp, 1); g[0].M.In.Stomp = true; float up = 0; for (int i = 0; i < 200; i++) { Run(w, 1); up = MathF.Max(up, g[0].M.Y - g[1].M.Y); } float near = 1 - g[1].Health; var (w2, g2) = Arena(8, Species.Gormaul, Species.Deepmaw, 2.5f); g2[0].M.Powers.SetLevel(Power.Stomp, 1); g2[0].M.In.Stomp = true; for (int i = 0; i < 200; i++) { if (!g2[1].M.Air && g2[0].M.Air && g2[0].M.Vy < -5) g2[1].M.In.Jump = true; Run(w2, 1); g2[1].M.In.Jump = false; } Check("a stomp shakes who stands near, not who jumps in time", up > 6 && near > 0.08f && g2[1].Health == 1, $"{up / 8:F1} R up, health gone {near:F2}, jumping {1 - g2[1].Health:F2}"); }
 { (float, float, bool) Fire(bool disturb) { var (w, g) = Arena(30, Species.Deepmaw, Species.Gormaul, 4); g[0].M.Powers.SetLevel(Power.Atomic, 1); g[0].M.In.Atomic = true; float t = 0; bool gone = false; while (t < 8) { Run(w, 1); t += World.Dt; g[0].M.In.AimPitch = -0.1f; if (disturb && t > 1 && t < 1.02f) { Put(g[1].M, 0, 1.45f * 30, MathF.PI); g[1].M.In.Bite = true; } foreach (var e in w.Events) { if (e.Kind == EventKind.Blast) return (t, g[1].Health, false); gone |= e.Kind == EventKind.Fizzle; } w.Events.Clear(); if (gone) break; } return (t, g[1].Health, gone); } var (t1, h1, x1) = Fire(false); var (t2, _, x2) = Fire(true); Check("the Atomic Breath: a long charge, one stroke, and a bite breaks it", !x1 && t1 is > 2 and < 6 && h1 is > 0.2f and < 0.5f && x2, $"after {t1:F1} s, health left {h1:F2}; bitten: {(x2 ? "broken off after " + t2.ToString("F1") + " s" : "fired anyway")}"); }
 // ---- knock-down

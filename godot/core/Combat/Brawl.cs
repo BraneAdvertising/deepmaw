@@ -147,7 +147,7 @@ public sealed partial class Brawl : IBrawl
         if (blow) { a.Wind = MathF.Max((m.Species == Species.Skritch ? 0.24f + 0.07f * Num.Smooth(8, 2, m.R) : 0.24f) * k, a.Computer ? (a.Skill.Wit < 0.5f ? 1 : 0.6f) * a.Skill.Wind * (0.95f + 2.1f * b) + ForEyes(a, v) : 0) /* a rival shows this one too */; a.Contact = a.Wind + 0.13f * k; a.Hold = 0.07f * k; a.Recoil = (m.Species == Species.Skritch ? 0.26f + 0.19f * Num.Smooth(8, 2, m.R) /* a small one put its arm down in a jerk */ : 0.26f) * k; }
         else
         {
-            a.Wind = quick ? 0 : Num.Lerp(0.08f, 0.6f, b); a.Contact = a.Wind + Math.Clamp(far / (m.R * (9 - 5.5f * b)), 0.09f, 0.44f); a.Hold = quick ? 0.2f + 0.2f * b : Num.Lerp(0.4f, 2.3f, MathF.Pow(b, 1.25f)); a.Recoil = Num.Lerp(0.24f, 0.95f, b) * (quick ? 0.6f : 1);
+            a.Wind = quick ? 0 : Num.Lerp(0.08f, 0.6f, b); a.Contact = a.Wind + Math.Clamp(far / (m.R * (9 - 5.5f * b)), 0.09f, 0.44f); a.Hold = quick ? 0.2f + 0.2f * b : Num.Lerp(0.4f, 2.3f, MathF.Pow(b, 1.25f)) * Briskly(a, v, m.R); a.Recoil = Num.Lerp(0.24f, 0.95f, b) * (quick ? 0.6f : 1);
             if (a.Attack == Attack.Throw) a.Hold *= 1.3f; if (m.Species == Species.Skritch && !quick) a.Hold *= Num.Lerp(1, SkritchHold, Num.Smooth(2, 8, m.R)) /* a small one bites as fast as its neck can already */; float show = (a.Computer ? a.Skill.Wind : PlayerWind) * (0.95f + 2.1f * b) + ForEyes(a, v); if (!quick && a.Wind < show) { a.Contact += show - a.Wind; a.Wind = show; } a.closed = false; a.Fierce = a.Attack == Attack.Chomp && Gathers(a, v); if (a.Fierce) { a.Contact += FierceMore * show; a.Wind += FierceMore * show; }   // a rival shows its bite long enough for a person to step out of it
         }
     }
@@ -182,7 +182,7 @@ public sealed partial class Brawl : IBrawl
             {
                 how = Move.Ward; Hurt(a, v, WardShare / Brace, 0, 2.2f, dx / d, dz / d); a.Torn = true; Back(a); a.Recoil *= WardOpen; Opens(a, a.Recoil); { float k = 2.5f * m.R / Growth.Inertia(m.R); m.KnockX -= dx / d * k; m.KnockZ -= dz / d * k; } w.Emit(EventKind.Clash, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id); return;
             }
-            v.Holder = m.Id; v.Pulls = 0; v.PullsNeeded = (5 + 2.5f * MathF.Max(0, m.R / v.M.R - 1)) * (1.2f - 0.2f * v.Health) * a.Parts.Grip; v.FreeAt = v.Computer && w.Rng.Chance(0.02f + 0.16f * MathF.Max(0, v.Skill.Dodge - 0.25f)) ? a.Hold * w.Rng.Range(0.35f, 0.65f) : -1; if (v.Beam.Lit) { v.HeatLock = MathF.Max(v.HeatLock, 0.7f); }
+            v.Holder = m.Id; v.Pulls = 0; v.PullsNeeded = Briskly(a, v, m.R) * (5 + 2.5f * MathF.Max(0, m.R / v.M.R - 1)) * (1.2f - 0.2f * v.Health) * a.Parts.Grip; v.FreeAt = v.Computer && w.Rng.Chance(0.02f + 0.16f * MathF.Max(0, v.Skill.Dodge - 0.25f)) ? a.Hold * w.Rng.Range(0.35f, 0.65f) : -1; if (v.Beam.Lit) { v.HeatLock = MathF.Max(v.HeatLock, 0.7f); }
             if (a.Computer != v.Computer && a.Attack == Attack.Chomp && v.Down <= 0 && v.Health > 0.15f) { bool c = a.Counter; a.Counter = false; how = Move.Bite; Hurt(a, v, Closing * (a.Fierce ? FierceShare : 1), 0, 0, 0, 0); a.Counter = c; a.closed = true; } /* and the bar answers in the same moment: a fifth of the bite now, the rest with the piece */
             Felt(a, v, 0.045f, dx / d, dz / d); /* the jaws close: that is a hit one feels. Before, the first jolt came with the piece torn out, up to a second and a half later */ if (v.Attack != Attack.None && v.Phase == Phase.Reach) End(v); return;
         }
@@ -300,7 +300,7 @@ public sealed partial class Brawl : IBrawl
     void Clash(Fighter a, Fighter v)
     {
         var m = a.M; var o = v.M; float dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; End(a); End(v); how = Move.Clash; Hurt(a, v, ClashShare, 0, 0, 0, 0); Hurt(v, a, ClashShare, 0, 0, 0, 0); w.Emit(EventKind.Clash, 0.5f * (m.X + o.X), m.ChestY, 0.5f * (m.Z + o.Z), MathF.Max(m.R, o.R), m.Id, o.Id);
-        if (a.Down > 0 || v.Down > 0 || m.R > 1.7f * o.R || o.R > 1.7f * m.R) return; a.Lock = o.Id; v.Lock = m.Id; a.LockT = v.LockT = 0; a.LockEnd = v.LockEnd = (1.1f + 1.1f * Big(MathF.Max(m.R, o.R))) * w.Rng.Range(0.85f, 1.2f); a.LockPush = v.LockPush = 0; a.Pulls = v.Pulls = 0; a.FreeAt = v.FreeAt = w.Rng.Range(-0.25f, 0.25f); /* for both: Shove reads that of the first in the list, whoever began; before, a clash begun by the second was decided by an old clock */
+        if (a.Down > 0 || v.Down > 0 || m.R > 1.7f * o.R || o.R > 1.7f * m.R) return; a.Lock = o.Id; v.Lock = m.Id; a.LockT = v.LockT = 0; a.LockEnd = v.LockEnd = Briskly(a, v, MathF.Max(m.R, o.R)) * (1.1f + 1.1f * Big(MathF.Max(m.R, o.R))) * w.Rng.Range(0.85f, 1.2f); a.LockPush = v.LockPush = 0; a.Pulls = v.Pulls = 0; a.FreeAt = v.FreeAt = w.Rng.Range(-0.25f, 0.25f); /* for both: Shove reads that of the first in the list, whoever began; before, a clash begun by the second was decided by an old clock */
     }
     /// <summary>The heavier one walks the other back; whoever pushes harder (taps) can turn it round.</summary>
     void Shove(Fighter a, Fighter b, float dt)
@@ -319,7 +319,7 @@ public sealed partial class Brawl : IBrawl
     void StartSweep(Fighter a)
     {
         if (!CanSweep(a)) return; float r = a.M.R, t = Math.Clamp(0.62f * MathF.Pow(MathF.Max(1, r) / 4, 0.42f) * (a.M.Species == Species.Gormaul ? 1.05f : a.M.Species == Species.Skritch ? 0.88f : 1), 0.42f, 2.2f);
-        a.SweepT = 0; a.SweepWind = 0.6f * t; a.SweepTurn = t; a.SweepEnd = 0.8f * t; a.sweepHit = 0; a.SweepLeft = w.Rng.Chance(0.5f); a.M.Powers.Use(Power.Sweep); w.Emit(EventKind.Sweep, a.M.X, a.M.Y, a.M.Z, r, a.M.Id);
+        a.SweepT = 0; a.SweepWind = 0.6f * t; a.SweepTurn = t; a.SweepEnd = 0.8f * t; a.sweepHit = 0; a.met = -1; a.SweepLeft = w.Rng.Chance(0.5f); a.M.Powers.Use(Power.Sweep); w.Emit(EventKind.Sweep, a.M.X, a.M.Y, a.M.Z, r, a.M.Id);
     }
     /// <summary>The tail starts behind the body and goes once round; whoever it passes is struck at that moment, once.</summary>
     void Sweep(Fighter a, float dt)
@@ -331,9 +331,19 @@ public sealed partial class Brawl : IBrawl
         {
             var v = f[i]; if (v == null || v == a || !v.M.Alive || Mates(a, v) || (a.sweepHit & 1 << i) != 0) continue; v.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > SweepReach(m, v.M) || MathF.Abs(v.M.Y - m.Y) > 1.6f * m.R) continue;
             float at = Num.AngDiff(m.Yaw + MathF.PI, MathF.Atan2(dx, dz)) * (a.SweepLeft ? 1 : -1); at = (at + Num.Tau) % Num.Tau; if (gone < at) continue; a.sweepHit |= 1 << i;
-            float share = (SweepDamage + SweepPerLevel * a.SweepLevel) * a.Might * (v.Braced ? Brace : 1); if (v.Safe > 0) continue; Hits[m.Id & 63]++; if (v.Holder == m.Id) End(a); a.Counter = Answers(a, v);
-            how = Move.Sweep; Damage(a, v, share * MathF.Min(m.Mass, v.M.Mass * CapMass), v.Braced ? 0 : 0.4f, SweepPush, dx / d, dz / d); a.Counter = false; w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id);
+            if (v.Safe > 0) continue; if (v.Holder == m.Id) End(a); Lash(a, v, dx / d, dz / d);
         }
+    }
+    /// <summary>It leaps at one that swings: it runs up against the body, staggers, and the tail is still to come. The hit is the tail's, in the moment one sees it.</summary>
+    void Stalls(Fighter a, Fighter v, float dx, float dz)
+    {
+        float left = v.SweepWind + v.SweepTurn - v.SweepT; a.DashT = 0; a.M.KnockX = -0.6f * dx * a.M.R; a.M.KnockZ = -0.6f * dz * a.M.R; a.StunFree = 0; a.Stun = MathF.Max(a.Stun, left); a.Bare = MathF.Max(a.Bare, left); v.met = a.M.Id; if (a.Attack != Attack.None) End(a); Felt(v, a, 0.03f, -dx, -dz);
+    }
+    /// <summary>The tail (or the fists) meets a body; one that comes leaping runs right into it.</summary>
+    void Lash(Fighter a, Fighter v, float dx, float dz)
+    {
+        var m = a.M; float share = (SweepDamage + SweepPerLevel * a.SweepLevel) * a.Might * (v.Braced ? Brace : 1); if (v.DashT > 0 && Beats(a, v)) { Lays(v); v.DashT = 0; v.M.KnockX = v.M.KnockZ = 0; a.met = v.M.Id; } if (a.met == v.M.Id) share *= LashShare; a.met = -1; Hits[m.Id & 63]++; a.Counter = Answers(a, v);
+        how = Move.Sweep; Damage(a, v, share * MathF.Min(m.Mass, v.M.Mass * CapMass), v.Braced ? 0 : 0.4f, SweepPush, dx, dz); a.Counter = false; w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id);
     }
 
     // ---------------------------------------------------------------- the dash
@@ -349,6 +359,7 @@ public sealed partial class Brawl : IBrawl
         for (int i = 0; i < n; i++)
         {
             var v = f[i]; if (v == null || v == a || !v.M.Alive || v.Safe > 0 || Mates(a, v)) continue; v.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > 0.72f * (m.R + v.M.R) || (dx * m.KnockX + dz * m.KnockZ) / (d * kl) < 0.6f) continue;
+            if (Beats(a, v)) { if (Meets(v) && (v.sweepHit & 1 << (m.Id & 31)) == 0) { Stalls(a, v, dx / d, dz / d); return; } if (Fires(v)) Lays(v); }
             a.DashT = 0; m.KnockX *= 0.2f; m.KnockZ *= 0.2f; Hits[m.Id & 63]++; a.Counter = Answers(a, v); bool breaks = v.Braced && m.R > 0.6f * v.M.R; if (breaks) { v.Braced = false; v.StunFree = 0; v.M.In.Guard = false; } how = Move.Ram; Hurt(a, v, RamShare, breaks ? RamDaze : 0.35f, RamPush, dx / d, dz / d); w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id); return;
         }
     }
@@ -400,6 +411,7 @@ public sealed partial class Brawl : IBrawl
         float dx = s * cp, dz = c * cp, full = RayLength(m.R, level), len = full * RayAim.Far; float open = Clear(b.X, b.Y, b.Z, dx, dy, dz, len); b.Wall = open < len; len = open; float land = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); if (land < len) { len = land; b.Wall = false; } Fighter v = null;
         for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive && !Mates(a, o)) { float t = MathF.Min(Meet(ref b, dx, dy, dz, o.M, 0), Meet(ref b, dx, dy, dz, o.M, o.M.Behind)); if (t < len) { len = t; v = o; b.Wall = false; } }
         b.Length = len; b.ToX = b.X + dx * len; b.ToY = b.Y + dy * len; b.ToZ = b.Z + dz * len; if (v == null) return; b.Hit = v.M.Id; if (!Open || v.Safe > 0) return; v.Scorched = 0.25f;
+        if (v.SweepT >= 0 && v.SweepT < v.SweepWind + v.SweepTurn && Beats(a, v)) { Lays(v); v.SweepT = -1; how = Move.Blast; a.Counter = Answers(a, v); Hurt(a, v, BurnShare, CounterDaze, 2, dx, dz); a.Counter = false; if (v.Down > 0) return; }
         how = Move.Ray; Damage(a, v, RayDamage[level - 1] * RayPvp * MathF.Min(m.Mass, v.M.Mass * CapMass) * a.Might * (v.Braced && MathF.Cos(Num.AngDiff(v.M.Yaw, MathF.Atan2(-dx, -dz))) > 0.3f ? RayGuard : v.Braced ? Brace : 1) * RayFade(len / full) * RayNear(a, len * cp / Reach(m.R, v.M.R)) * dt, 0, 0.9f * dt, dx, dz);
         if (len < full && v.Down <= 0 && v.Parts.Burn(PartAt(v.M, b.ToX, b.ToY, b.ToZ), RayBurnLimb * (0.75f + 0.25f * level) * MathF.Min(2, m.R / v.M.R) * dt)) w.Emit(EventKind.Tear, b.ToX, b.ToY, b.ToZ, v.M.R, v.M.Id, m.Id);
     }
