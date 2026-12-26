@@ -8728,3 +8728,4 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **Tests, this state:** same 24, net_houses 64, net_giants 84, city 50, core 977, scale 28, perf 18 passed; Breaking at most 0.053 ms a step; modes 85 passed, 1 FAILED: "on the meadow this test player wins most Normal duels" 57 / 52 / 31 %; see the next line. net_houses failed once beside other tests (behind the picture in 2.4 %, limit 2) and passed alone.
 - **Open:** at R 4 the rubble is a flat carpet, a higher heap is wanted; at R 20 some torn houses stand as roofless boxes; at R 60 hardly a tower is seen to fall; neighbours keep no lasting damage (cracks, lost windows).
 - **Not tested:** real card, High, Low, night, snow; programs.sh; the last change of the sliver rule was not filmed.
+- Added to part 48: the failing duel check fails on join9 86fd1320 without this work too, with the same numbers (57 / 52 / 31 %).
