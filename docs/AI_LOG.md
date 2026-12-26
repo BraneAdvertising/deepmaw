@@ -9002,3 +9002,12 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Guests and far steps:** read only (h33/online, WorldSim.Show and PORT_ONLINE.md): places of all bodies go to every PC and the guest makes the steps itself, so they should be heard; not run.
 - **Tests:** test/sound 32 PASS; core not run again since 1014 passed.
 - **Not verified:** a whole round of Hunted: the calls sound.Hunted / Hunts are not on h33/online yet (73c91598); by ear.
+
+## 2026-12-26 Port, sound lane (branch h33/audio): a whole round of Hunted by the rulers
+- **How:** h33/online e5690942 and h33/audio merged in a throwaway copy (not pushed), three programs, one the monster by turn; there only, its test pilot was made to seek people, stay 9 s and go off for 14 s, never bite, and each program printed tension, heat and layers twice a second.
+- **Found and mended here:** (1) the hunter begins at R 1.2, just at the bound from which my law on foot counted a monster; now from R 0.8. (2) What the monster smashed near by still heated the score, 0.65 for one who was not seen: a hint of distance. Mood.Cold: while hunted by a player nothing heats it.
+- **After that, one round:** people seen for 24 and 21 half seconds, strings five times each; not seen and calm for 102 and 145 half seconds, down to 30 m, no strings, no heart, heat 0 all the time (in the round before, silent at 8 m as well). No errors. The guests heard the monster's steps from where it began, 200 m and more away, by the log.
+- **Worth knowing:** one's own running (-29 to -33 LUFS) covers far steps of a small hunter (-54 in the middle over the round): one has to stand still to hear it.
+- **Tests:** test/sound: see the commit; core not run again since 1014 passed.
+- **Not verified:** by ear; with people; five stings in ninety seconds may be too many.
+- **Sample:** docs/art/port/sound_48_hunted_real_round.ogg, a guest in that round, 62 s.

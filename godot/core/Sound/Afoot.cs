@@ -7,7 +7,7 @@ namespace Deepmaw.Core.Sound;
 public static class Afoot
 {
     /// <summary>Below this size it is an animal among others.</summary>
-    public const float From = 1.2f;
+    public const float From = 0.8f;
     /// <summary>0..1 of what it is beside the foot. It carries further the larger it is: a step of R 2 is lost some 200 m away, one of R 14 beyond 1 km.</summary>
     public static float Gain(float r, float metres) { float d = MathF.Max(0, metres) / (13 * MathF.Pow(MathF.Max(0.1f, r) / 6, 0.85f)); return MathF.Pow(1 + d * d, -0.4f) * (1 - Num.Smooth(110, 170, d)); }
     /// <summary>Hz: walls and air take the top. By the way alone, the same for every size.</summary>
