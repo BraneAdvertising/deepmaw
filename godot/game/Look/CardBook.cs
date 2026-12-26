@@ -19,10 +19,15 @@ public partial class CardBook : Node
     /* --lateprograms: in any mode, a LATE line for every picture that waited for a program after the loading was over, and their sum when --playfor ends or every 10 s */
     long[] had; int waited; double told; static readonly string[] kinds = { "canvas", "mesh", "surface", "draw" };
     static long[] Programs() => new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw }.Select(i => (long)RenderingServer.GetRenderingInfo(i)).ToArray();
+    /* what is to be seen for the first time in this picture: it is what the program was built for, or beside it */
+    readonly HashSet<string> met = new(); readonly List<string> fresh = new(); List<string> last = new();
+    static string Drawn(GeometryInstance3D g) { var l = new List<string>(); void Mat(Material m) { for (; m != null; m = m.NextPass) l.Add(m is ShaderMaterial { Shader: { } h } ? h.ResourcePath.Length > 0 ? h.ResourcePath["res://".Length..] : "made shader" : m.GetType().Name); } Mesh s = g is MeshInstance3D q ? q.Mesh : g is MultiMeshInstance3D p ? p.Multimesh?.Mesh : null; if (s == null) return null; int n = s.GetSurfaceCount(); if (g.MaterialOverride != null) Mat(g.MaterialOverride); else for (int i = 0; i < n; i++) Mat((g as MeshInstance3D)?.GetSurfaceOverrideMaterial(i) ?? s.SurfaceGetMaterial(i)); Mat(g.MaterialOverlay); return $"{string.Join("+", l.Distinct())} format {(n > 0 && s is ArrayMesh a ? ((long)a.SurfaceGetFormat(0)).ToString("x") : s.GetType().Name)} shadow {g.CastShadow}{(g is MultiMeshInstance3D ? " many" : "")}"; }
+    void Seen(Node n) { if (n is Node3D { Visible: false }) return; if (n is GeometryInstance3D g && Drawn(g) is { } what && met.Add(what)) fresh.Add($"{n.GetParent()?.Name}/{n.Name}: {what}"); foreach (var c in n.GetChildren()) Seen(c); }
     void Late(double t)
     {
+        fresh.Clear(); Seen(GetTree().Root);
         var now = Programs(); if (Readying.Share < 1) { had = null; return; } if (had == null) { had = now; GD.Print($"LATE counting begins at {t:F0} s: {string.Join(" ", kinds.Zip(now, (k, n) => $"{k} {n}"))}"); return; }
-        if (!now.SequenceEqual(had)) { waited++; GD.Print($"LATE at {t:F1} s: {string.Join(" ", kinds.Select((k, i) => (k, d: now[i] - had[i])).Where(x => x.d != 0).Select(x => $"{x.k} +{x.d}"))}"); had = now; } if (t - told > 10) { told = t; GD.Print($"LATE so far {waited} pictures at {t:F0} s"); }
+        if (!now.SequenceEqual(had)) { waited++; GD.Print($"LATE at {t:F1} s: {string.Join(" ", kinds.Select((k, i) => (k, d: now[i] - had[i])).Where(x => x.d != 0).Select(x => $"{x.k} +{x.d}"))}; new to the eye now or one picture ago: {(fresh.Count + last.Count == 0 ? "nothing" : string.Join("; ", last.Concat(fresh)))}"); had = now; } last = new(fresh); if (t - told > 10) { told = t; GD.Print($"LATE so far {waited} pictures at {t:F0} s"); }
     }
     static double Mb(double b) => b / 1048576;
     public static string Line()
