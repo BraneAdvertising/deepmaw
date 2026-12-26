@@ -161,6 +161,8 @@ public sealed partial class Furniture : ISystem
         int n = 0; for (int k = At(z0), k1 = At(z1), a = At(x0), b = At(x1); k <= k1; k++) for (int j = cell[k * Side + a], e = cell[k * Side + b + 1]; j < e; j++) { int i = inCell[j]; if (!Alive[i] && (!left || i >= Panels || Fates[i].By > 0)) continue; var q = All[i]; if (Alive[i] ? q.X >= x2 && q.X <= x3 && q.Z >= z2 && q.Z <= z3 : q.X >= x0 && q.X <= x1 && q.Z >= z0 && q.Z <= z1) { near[n++] = i; if (any) return n; } }
         return n;
     }
+    /// <summary>What stands within these bounds, by number; the next question writes over it.</summary>
+    public ReadOnlySpan<int> Within(float x0, float z0, float x1, float z1) => near.AsSpan(0, Find(x0, z0, x1, z1));
     const float Slid = 12;
     static float Size(Thing t) => t switch { Thing.Fence => 0.45f, Thing.Boards => 0.8f, Thing.Signal => 1.6f, Thing.Shelter => 1.5f, Thing.Kiosk => 1.4f, Thing.Covered => 1.3f, Thing.Bench or Thing.Table or Thing.Rack => 0.7f, Thing.Sign => 0.6f, _ => t > Thing.Covered ? Made.Bulk(t) : 0.45f };
 
