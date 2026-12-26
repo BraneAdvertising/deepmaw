@@ -93,7 +93,7 @@ public sealed class Survival : ISystem
     {
         if (!p.Down)
         {
-            if (p.Safe > 0 || p.Under > 0) return; foreach (var h in Hunters) if (h.M.Alive && h.State is not (Hunt.Chase or Hunt.Stare) && h.M.R > 1.3f * Person.BodyR && h.M.SpeedNow > 0.5f && Dist(h.M, p.X, p.Z) < 0.75f * h.M.R + 0.3f) { p.Down = true; p.Bleed = BleedTime; p.Help = 0; p.Falls++; p.DiveLeft = 0; Tell(News.Down, p.No); break; } return;
+            if (p.Safe > 0 || p.Under > 0 || Maker?.Doings.Riding(p.No) != null) return; foreach (var h in Hunters) if (h.M.Alive && h.State is not (Hunt.Chase or Hunt.Stare) && h.M.R > 1.3f * Person.BodyR && h.M.SpeedNow > 0.5f && Dist(h.M, p.X, p.Z) < 0.75f * h.M.R + 0.3f) { p.Down = true; p.Bleed = BleedTime; p.Help = 0; p.Falls++; p.DiveLeft = 0; Tell(News.Down, p.No); break; } return;
         }
         p.MoveX = p.MoveZ = 0; p.WantUse = p.WantFlare = p.WantDive = p.WantSprint = false; Person by = null; foreach (var q in People) if (q != p && q.Here && !q.Down && q.Holds && q.Under <= 0 && (q.X - p.X) * (q.X - p.X) + (q.Z - p.Z) * (q.Z - p.Z) < HelpReach * HelpReach) by = q;
         if (by != null) { p.Help += dt / HelpTime; if (p.Help >= 1) { p.Down = false; p.Help = p.Bleed = 0; p.Safe = 1.5f; by.Helped++; Tell(News.Up, p.No); } return; }   /* a friend at your side stops the clock */
@@ -130,7 +130,7 @@ public sealed class Survival : ISystem
     }
     void Throw(Person me) { if (me.Flares <= 0) return; me.Flares--; FlaresThrown++; float s = MathF.Sin(me.FlareYaw), c = MathF.Cos(me.FlareYaw), d = 6; while (d < FlareThrow && !Cover.Solid(me.X + s * d, me.Y + 1.4f + 5 * MathF.Sin(MathF.PI * d / FlareThrow), me.Z + c * d)) d += 2; FlareX = me.X + s * d; FlareZ = me.Z + c * d; FlareAt = Elapsed; Lure(FlareX, FlareZ, SeeFlare, FlareTime); }
     /// <summary>Whoever hears or sees it goes there, except one that looks at the person this moment and is nearer to them.</summary>
-    void Lure(float x, float z, float reach, float time) { foreach (var h in Hunters) { float d = Dist(h.M, x, z); if (d > reach || h.Played) continue; if (h.State == Hunt.Chase && Elapsed - h.SeenAt < 0.4f && Dist(h.M, People[h.Prey].X, People[h.Prey].Z) < 1.3f * d + 2 * h.M.R) continue; if (h.State == Hunt.Chase) Lose(h); h.State = Hunt.Lured; h.X = x; h.Z = z; h.Until = Elapsed + time + 2; Tell(News.Lured, h.M.Id); } }
+    void Lure(float x, float z, float reach, float time) { foreach (var h in Hunters) { if (h.State is Hunt.Held or Hunt.Gone) continue; /* caught or beaten (Maker): a car alarm made it hunt again */ float d = Dist(h.M, x, z); if (d > reach || h.Played) continue; if (h.State == Hunt.Chase && Elapsed - h.SeenAt < 0.4f && Dist(h.M, People[h.Prey].X, People[h.Prey].Z) < 1.3f * d + 2 * h.M.R) continue; if (h.State == Hunt.Chase) Lose(h); h.State = Hunt.Lured; h.X = x; h.Z = z; h.Until = Elapsed + time + 2; Tell(News.Lured, h.M.Id); } }
 
     // ---- the monsters
     public bool Sees(Monster m) => Sees(m, Person);
