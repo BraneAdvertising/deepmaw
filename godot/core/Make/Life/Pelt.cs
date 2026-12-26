@@ -33,7 +33,9 @@ public sealed class Pelt
     public void Paint(V a, V b, float ra, float rb, uint colour) => paint.Add((a, b, ra, rb, colour));
     /// <summary>A colour that fades out at its rim, under what is painted.</summary>
     public void Tone(V a, V b, float ra, float rb, uint colour) => tones.Add((a, b, ra, rb, colour));
-    readonly List<(V A, V B, float Ra, float Rb, uint Colour)> tones = new();
+    /// <summary>A line in the second colour of the coat, where the coat has a pattern: the marks of a tabby on brow and cheek.</summary>
+    public void Mark(V a, V b, float ra, float rb) => marks.Add((a, b, ra, rb));
+    readonly List<(V A, V B, float Ra, float Rb)> marks = new(); readonly List<(V A, V B, float Ra, float Rb, uint Colour)> tones = new();
     /// <summary>Round this place the net is so many times finer.</summary>
     public void Near(V at, float r, float fine) => near.Add((at, r, fine));
 
@@ -105,7 +107,7 @@ public sealed class Pelt
         {
             float s = lumps[tube].From + (lumps[tube].To - lumps[tube].From) * tt, along = f.Along(s), a = MathF.Atan2(tx, ty); var (one, two, mark) = c.Look(p, n, f.End0 + (f.End1 - f.End0) * along / MathF.Max(1e-6f, f.Length), along, a); m.Colour[id] = one; if (c.Pattern is not (Pattern.Plain or Pattern.Shades)) m.Print[id] = Coat.Packed(two, mark);
         }
-        else m.Colour[id] = thing.Parts[bone].Colour; foreach (var (a, b, ra, rb, colour) in tones) { float w = Math.Clamp(-Round(p, a, b, ra, rb) / (0.45f * ra), 0, 1); if (w > 0) { m.Colour[id] = Coat.Blend(m.Colour[id], colour, w); if (w > 0.5f) m.Print[id] = (-1, -1); } } foreach (var (a, b, ra, rb, colour) in paint) if (Round(p, a, b, ra, rb) < 0) { m.Colour[id] = colour; m.Print[id] = (-1, -1); } return id;
+        else m.Colour[id] = thing.Parts[bone].Colour; if (m.Print[id].U >= 0) foreach (var (a, b, ra, rb) in marks) { V ab = b - a; float t = Math.Clamp(V.Dot(p - a, ab) / MathF.Max(V.Dot(ab, ab), 1e-12f), 0, 1), r = ra + (rb - ra) * t; V v = p - a - ab * t; if (V.Dot(v, v) > 36 * r * r) continue; v -= n * (0.9f * V.Dot(v, n)); /* how deep it lies does not count */ float w = 0.5f - 0.5f * (v.Length - r) / r; if (w > m.Print[id].U) m.Print[id] = (MathF.Min(w, 1), m.Print[id].V); } foreach (var (a, b, ra, rb, colour) in tones) { float w = Math.Clamp(-Round(p, a, b, ra, rb) / (0.45f * ra), 0, 1); if (w > 0) { m.Colour[id] = Coat.Blend(m.Colour[id], colour, w); if (m.Print[id].U >= 0) m.Print[id] = (m.Print[id].U * (1 - w), m.Print[id].V); } } foreach (var (a, b, ra, rb, colour) in paint) if (Round(p, a, b, ra, rb) < 0) { m.Colour[id] = colour; if (m.Print[id].U >= 0) m.Print[id] = (0, m.Print[id].V); /* its second colour stays: between two points only the mark may change */ } return id;
     }
 
     /// <summary>A mass of locks, melted into each other where they lie close: a mane, the tail of a horse. One stiff part.</summary>
@@ -115,8 +117,24 @@ public sealed class Pelt
         /// <param name="most">triangles near, in the middle, far</param>
         public Locks(params int[] most) => this.most = most;
         public void Add(V[] line, float r0, float r1, uint tint, float melt) { own.Group(melt); Count++; for (int i = 0; i + 1 < line.Length; i++) { float a = i / (line.Length - 1f), b = (i + 1) / (line.Length - 1f), ra = r0 + (r1 - r0) * a * a, rb = r0 + (r1 - r0) * b * b; own.Capsule(line[i], line[i + 1], ra, rb, 0, tint); V e = new(ra, ra, ra); lo = V.Least(lo, V.Least(line[i], line[i + 1]) - e); hi = V.Most(hi, V.Most(line[i], line[i + 1]) + e); } half = (hi - lo) * 0.5f; middle = (hi + lo) * 0.5f; }
+        readonly List<(V[] Line, V Over, float Wide, uint Root, uint Tip)> tufts = new();
+        /// <summary>A single lock that lies on the mass: flat, broadest at a third, pointed, darker where it grows. Over: the way its broad side looks.</summary>
+        public void Tuft(V[] line, V over, float wide, uint root, uint tip) { tufts.Add((line, over, wide, root, tip)); foreach (var p in line) { lo = V.Least(lo, p - new V(wide, wide, wide)); hi = V.Most(hi, p + new V(wide, wide, wide)); } half = (hi - lo) * 0.5f; middle = (hi + lo) * 0.5f; }
+        void Lay(Mesh m, int level)
+        {
+            if (level > 1) return; int steps = level == 0 ? 5 : 3; for (int k = 0; k < tufts.Count; k += level + 1)
+            {
+                var (l, over, wide, root, tip) = tufts[k]; if (level == 1) wide *= 1.5f; V At(float t) { float s = t * (l.Length - 1); int j = Math.Min((int)s, l.Length - 2); float g = s - j; V a = l[Math.Max(0, j - 1)], b = l[j], c = l[j + 1], e = l[Math.Min(l.Length - 1, j + 2)]; return (b * 2 + (c - a) * g + (a * 2 - b * 5 + c * 4 - e) * (g * g) + (b * 3 - a - c * 3 + e) * (g * g * g)) * 0.5f; }
+                int o = m.At.Count; uint was = m.Tint; for (int i = 0; i < steps; i++)
+                {
+                    float t = i / (float)steps, w = wide * (0.55f + 1.35f * t) * MathF.Sqrt(1 - t) * (t > 0.7f ? 0.9f : 1), thick = 0.42f * w; V p = At(t), d = (At(MathF.Min(1, t + 0.05f)) - At(MathF.Max(0, t - 0.05f))).Unit, u = (over - d * V.Dot(over, d)).Unit, s = V.Cross(d, u); m.Tint = Coat.Blend(root, tip, t);
+                    m.Point(p + s * w, (s * 0.8f + u * 0.6f).Unit); m.Point(p + u * thick, u); m.Point(p - s * w, (u * 0.6f - s * 0.8f).Unit); m.Point(p - u * (0.5f * thick), -u);
+                }
+                m.Tint = tip; int end = m.Point(At(1), (over * 0.5f + (At(1) - At(0.9f)).Unit).Unit); for (int i = 0; i < steps; i++) for (int j = 0; j < 4; j++) { int a = o + i * 4 + j, b = o + i * 4 + (j + 1) % 4; if (i + 1 == steps) { m.Three(a, b, end); continue; } m.Three(a, b, b + 4); m.Three(a, b + 4, a + 4); } m.Tint = was;
+            }
+        }
         public override (V, V) Bounds => (half, middle);
-        public override void Draw(Mesh m, int level) { Mesh q; lock (own) q = made[level] ??= own.Grow(most[level]); uint was = m.Tint; int o = m.At.Count; for (int i = 0; i < q.At.Count; i++) { m.Tint = q.Colour[i]; m.Point(q.At[i], q.Normal[i]); } m.Tint = was; for (int i = 0; i < q.Index.Count; i += 3) m.Three(o + q.Index[i], o + q.Index[i + 1], o + q.Index[i + 2]); }
+        public override void Draw(Mesh m, int level) { Mesh q; lock (own) q = made[level] ??= own.Grow(most[level]); uint was = m.Tint; int o = m.At.Count; for (int i = 0; i < q.At.Count; i++) { m.Tint = q.Colour[i]; m.Point(q.At[i], q.Normal[i]); } m.Tint = was; for (int i = 0; i < q.Index.Count; i += 3) m.Three(o + q.Index[i], o + q.Index[i + 1], o + q.Index[i + 2]); Lay(m, level); }
     }
 
     // ---- for the picture

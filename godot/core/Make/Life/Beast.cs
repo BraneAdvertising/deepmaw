@@ -118,6 +118,15 @@ public sealed class Body
     /// <summary>A tapering spike or ear along a line.</summary>
     public int Spike(string name, string of, int on, V[] line, float r0, float r1, Role role, uint? colour = null, float flat = 1, V? up = null, float most = -1, int sides = 8)
     {
+        if (One && (role & Role.Hears) != 0 && line.Length >= 3)
+        {   // an ear under one skin: a soft bow through its places, round at its tip
+            const int n = 9; var q = new (V, float, float, float)[n]; for (int i = 0; i < n; i++)
+            {
+                float t = i / (n - 1f), s = t * (line.Length - 1); int j = Math.Min((int)s, line.Length - 2); float g = s - j; V a = line[Math.Max(0, j - 1)], b = line[j], c = line[j + 1], e = line[Math.Min(line.Length - 1, j + 2)]; V at = (b * 2 + (c - a) * g + (a * 2 - b * 5 + c * 4 - e) * (g * g) + (b * 3 - a - c * 3 + e) * (g * g * g)) * 0.5f;
+                float r = r0 + (r1 - r0) * t + (most < 0 ? 0 : most * 4 * t * (1 - t)), end = t < 0.6f ? 1 : MathF.Sqrt(MathF.Max(0.02f, 1 - (t - 0.6f) * (t - 0.6f) / 0.161f)); if (r1 < 0.35f * r0 && most < 0) end = MathF.Max(end, 0.6f); r *= end; q[i] = (at, r * flat, r * flat, r);
+            }
+            V w = line[^1] - line[0], o = up ?? (MathF.Abs(w.Unit.Y) > 0.8f ? V.Ahead : V.Up); return Fix(name, of, new Flesh(Tube(o, q), V.Cross(o, w).Unit, 14, 1) { Coat = colour == null ? Coat : null }.Piece(0, n - 1), on, line[0], role, colour);
+        }
         var p = new (V, float, float, float)[line.Length]; for (int i = 0; i < p.Length; i++) { float t = i / (float)(p.Length - 1), r = most < 0 ? r0 + (r1 - r0) * t : (r0 + (r1 - r0) * t) + most * 4 * t * (1 - t); p[i] = (line[i], r * flat, r * flat, r); } V d = line[^1] - line[0], u = up ?? (MathF.Abs(d.Unit.Y) > 0.8f ? V.Ahead : V.Up); return Fix(name, of, new Flesh(Tube(u, p), V.Cross(u, d).Unit, One && (role & Role.Hears) != 0 ? 16 : sides, sides < 6 ? 1 : One && (role & Role.Hears) != 0 ? 5 : 2) { Coat = colour == null ? Coat : null }.Piece(0, p.Length - 1), on, line[0], role, colour);
     }
     /// <summary>A pair of eyes in the skin of a head: s along, a round from the top.</summary>

@@ -9,8 +9,8 @@ vec3 sk_sides(vec3 n) { vec3 w = pow(abs(n), vec3(6.0)); return w / (w.x + w.y +
 vec2 sk_lie(vec3 p, int side) { return side == 0 ? vec2(p.y * 0.86 - p.z * 0.5, -p.z * 0.86 - p.y * 0.5) : side == 1 ? vec2(p.x, -p.z) : vec2(p.x, -p.y); }
 // hair: strands in tufts. height 0..1, and how light
 vec2 sk_fur(vec2 u, float f, float px) {
-	float wild = sk_noise(u * 9.0 * f) - 0.5; u.x += wild * 0.025 / f; float a = sk_noise(vec2(u.x * 420.0, u.y * 38.0) * f), b = sk_noise(vec2(u.x * 150.0, u.y * 17.0) * f + 7.0), c = sk_noise(vec2(u.x * 58.0, u.y * 24.0) * f + 3.0);
-	float sa = sk_seen(0.0024 / f, px), sb = sk_seen(0.0067 / f, px), sc = sk_seen(0.017 / f, px); return vec2(0.5 + (b - 0.5) * 0.5 * sb + (c - 0.5) * 0.7 * sc, 0.5 + (a - 0.5) * 0.75 * sa + (b - 0.5) * 0.7 * sb + (c - 0.5) * 0.3 * sc); }
+	float wild = sk_noise(u * 9.0 * f) - 0.5; u.x += wild * 0.025 / f; float a = sk_noise(vec2(u.x * 620.0, u.y * 110.0) * f), b = sk_noise(vec2(u.x * 330.0, u.y * 72.0) * f + 7.0), c = sk_noise(vec2(u.x * 150.0, u.y * 50.0) * f + 3.0);
+	float sa = sk_seen(0.0024 / f, px), sb = sk_seen(0.0030 / f, px), sc = sk_seen(0.0067 / f, px); return vec2(0.5 + (b - 0.5) * 0.5 * sb + (c - 0.5) * 0.7 * sc, 0.5 + (a - 0.5) * 0.75 * sa + (b - 0.5) * 0.7 * sb + (c - 0.5) * 0.3 * sc); }
 // rows of round tips lying over one another: feathers, scales. wide, long_ in metres. x: height, y: how light, z: number of this one
 vec3 sk_tiles(vec2 u, float wide, float long_, float px, float barbs) {
 	float best = -1.0, lit = 0.5, id = 0.5; vec2 q = vec2(u.x / wide, u.y / long_); for (int k = 1; k >= 0; k--) {   // the row in front lies on top
@@ -34,9 +34,9 @@ void sk_skin(int what, vec3 p, vec3 n, float fine, float px, float view, inout v
 		else { float q = sk_folds(u, what == 6 ? fine : fine * 2.0, px); H += w[i] * q; L += w[i] * q; } }
 	if (what == 1 || what == 6) {   // muscle and bone under the skin: long soft swellings that run with the limb, darker between them
 		float m = 0.0; for (int i = 0; i < 3; i++) if (w[i] > 0.02) { vec2 u = sk_lie(p, i); u += 0.05 / fine * vec2(sk_noise(u * 4.0 * fine), sk_noise(u * 4.0 * fine + 5.0)); m += w[i] * (0.65 * sk_noise(vec2(u.x * 9.5, u.y * 3.6) * fine + 31.0) + 0.35 * sk_noise(vec2(u.x * 21.0, u.y * 6.0) * fine + 41.0)); }
-		m = smoothstep(0.22, 0.72, m); h += 0.006 / fine * m; old = c; c *= 0.94 + 0.1 * m; }
+		m = smoothstep(0.22, 0.72, m); h += 0.0016 / fine * m; old = c; c *= 0.94 + 0.1 * m; }
 	float rim = pow(1.0 - clamp(view, 0.0, 1.0), 3.0); if (what != 7) { float grey = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(grey), c, 0.74); old = c; }   // no coat is as loud as a tin of paint
-	if (what == 1) { c *= (0.66 + 0.68 * L + 0.16 * broad) * (1.0 + 0.40 * clump); H += 1.0 * clump; c = mix(c, old * 1.25 + 0.03, 0.5 * rim); c += 0.010 * L; r = 0.92; sp = 0.3; r = 0.74 - 0.2 * L; h += 0.0024 / fine * H; } else if (what == 2) { c *= 0.50 + 0.52 * L; r = 1.0; sp = 0.1; h += 0.006 / fine * H; c = mix(c, old * 1.1, 0.3 * rim); }
+	if (what == 1) { c *= (0.66 + 0.68 * L + 0.08 * broad) * (1.0 + 0.14 * clump); H += 0.35 * clump; c = mix(c, old * 1.25 + 0.03, 0.5 * rim); c += 0.010 * L; r = 0.92; sp = 0.3; r = 0.74 - 0.2 * L; h += 0.0024 / fine * H; } else if (what == 2) { c *= 0.50 + 0.52 * L; r = 1.0; sp = 0.1; h += 0.006 / fine * H; c = mix(c, old * 1.1, 0.3 * rim); }
 	else if (what == 3 || what == 4) { c *= 0.22 + 1.05 * L + 0.14 * broad; r = what == 3 ? 0.78 : 0.55; sp = 0.35; h -= (what == 3 ? 0.0016 : 0.0008) / fine * H; } else if (what == 5) { c *= 0.35 + 0.9 * L + 0.18 * broad; r = 0.46; sp = 0.45; h -= 0.0022 / fine * H; }
 	else if (what == 6) { c *= 0.50 + 0.60 * L + 0.24 * broad; r = 0.86; sp = 0.25; h += 0.0034 / fine * H; } else { c *= 0.8 + 0.22 * L + 0.2 * broad; r = 0.38; sp = 0.5; h += 0.0008 / fine * H; }
 }
