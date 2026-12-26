@@ -122,6 +122,7 @@ public sealed class Breaking : ISystem
             strained.RemoveAt(i); var h = Houses[s.House]; if (h.Count > 0) Sue(h, s.By, true);
         }
         for (int i = Falls.Count - 1; i >= 0; i--) if (Falls[i].Tower && !Follows) Sweep(Falls[i]);
+        foreach (var f in Falls) if (!f.Only && !f.Sinks && !f.Straight && f.Lowest > 0 && (w.Tick + f.Id & 3) == 0 && f.HingeY - f.Drop > f.Ground + 3 && !Rests(f)) { f.Straight = true; f.Time = MathF.Max(f.Time, f.Hold); f.Falling = MathF.Max(f.Falling, 1); }
         for (int i = Falls.Count - 1; i >= 0; i--) if (Move(Falls[i], dt)) { var f = Falls[i]; Falls.RemoveAt(i); landing = true; Land(f); landing = false; }
     }
     /// <summary>From this size on the ground breaks round a foot that comes down. A giant's legs stand so wide apart that whole rows of houses lay unhurt between them: at R 60 it walked over eleven houses of 18 m and not a room was gone.</summary>
@@ -250,7 +251,7 @@ public sealed class Breaking : ISystem
         if (held > 0 && !f.Tower) { f.HingeX = cx; f.HingeY = cy - h.Cy * 0.5f; f.HingeZ = cz; }
         else { float far = 0; foreach (int k in group) { var (x, _, z) = h.Middle(k); far = MathF.Max(far, (x - mx) * dx + (z - mz) * dz); } f.HingeX = mx + dx * (far + h.Cx * 0.5f); f.HingeZ = mz + dz * (far + h.Cz * 0.5f); f.HingeY = h.Y0 + lo * h.Cy; }
         float T = 1.7f + 0.9f * MathF.Sqrt(f.Tall / 10); f.Accel = 3.2f / (T * T); f.Straight = held == 0 || crushed || flat; f.Turning = crushed ? 0.2f : held > 0 ? 0.05f : 0.12f; f.Lean = 0.064f; f.Hold = Math.Clamp(0.22f + 0.0016f * n, 0.24f, 0.5f);
-        if (f.Tower) { f.Straight = held == 0 && lo > 0; f.Turning = 0.06f; f.Lean = 0.11f; f.Hold = Math.Clamp(0.5f + 0.006f * f.Tall, 0.6f, 1.1f); f.Accel *= 0.85f; }   // it leans first, for up to a second
+        if (f.Tower) { f.Straight = held == 0 && lo > 0; f.Turning = 0.06f; f.Lean = 0.11f; f.Hold = f.Straight ? 0.3f : Math.Clamp(0.5f + 0.006f * f.Tall, 0.6f, 1.1f); f.Accel *= 0.85f; }   // it leans first, for up to a second
         f.FreeAngle = f.Tower ? 1.35f : Math.Clamp(0.35f + f.Tall / f.Wide * 0.9f, 0.35f, 1.3f); f.Sinks = !f.Tower && (held == 0 && !only && n >= 60 && f.Tall > 0.9f * f.Wide && h.Hash(f.Id, n, 3) < 0.6f || h.Hard && crushed && !only && (n >= SmallGroup && f.Tall < 1.4f * f.Wide /* a low house has no way to topple: its floors come down on each other */)); f.Ground = world.Island.HeightAt(mx, mz); if (f.Sinks) f.HingeY = h.Y0 + lo * h.Cy; if (only) { f.Hold = 0.02f; f.Sinks = true; f.Turning = Math.Clamp(9 / f.Tall, 0.15f, 0.9f); f.HingeY = h.Y0 + lo * h.Cy; } if (n < SmallGroup) { f.Hold = 0; f.Straight = true; f.Turning = 0.6f; }
         if (!f.Sinks && !only) f.Lumps = Lump.Of(h, f); /* what sinks into itself is one crushed heap (shaders/city/ruin.gdshader) */ Falls.Add(f);
     }
@@ -262,6 +263,12 @@ public sealed class Breaking : ISystem
     {
         if (f.Swept >= 3 || f.Angle < 0.6f + 0.3f * f.Swept) return; f.Swept++; float s = MathF.Sin(f.Angle), c = MathF.Cos(f.Angle), a = 0.55f * f.Tall, b = f.Tall, y = f.HingeY - f.Drop, r = Math.Clamp(0.35f * f.Wide, 3, 12); landing = true;
         Strike(BlowKind.Fall, f.HingeX + f.DirX * s * a, y + c * a, f.HingeZ + f.DirZ * s * a, f.HingeX + f.DirX * s * b, y + c * b, f.HingeZ + f.DirZ * s * b, r, f.By, Second(f) ? 220 : TowerTip); landing = false;
+    }
+    /// <summary>Whether anything of its house still touches a mass from below or from the side. It turned on, twenty metres up, for three seconds after the stump it had tipped off was gone: from then on it drops as it turns.</summary>
+    public bool Rests(Fall f)
+    {
+        var h = Houses[f.House]; if (h.Count == 0) return false; var c = h.Cells; int L = h.Layer, nx = h.Nx, nz = h.Nz;
+        foreach (int k in f.Rooms) { int q = k % L, x = q % nx, z = q / nx; if (k >= L && c[k - L] != 0 || x > 0 && c[k - 1] != 0 || x < nx - 1 && c[k + 1] != 0 || z > 0 && c[k - nx] != 0 || z < nz - 1 && c[k + nx] != 0) return true; } return false;
     }
     /// <summary>True when it has landed.</summary>
     static bool Move(Fall f, float dt)
