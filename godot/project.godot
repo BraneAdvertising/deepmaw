@@ -155,6 +155,10 @@ look_drops={
 "type": "sampler2D",
 "value": "res://assets/sky/drops.png"
 }
+look_open={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 look_wet={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
