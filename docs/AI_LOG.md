@@ -8990,6 +8990,16 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Open:** at R 4 the rubble is a flat carpet, a higher heap is wanted; at R 20 some torn houses stand as roofless boxes; at R 60 hardly a tower is seen to fall; neighbours keep no lasting damage (cracks, lost windows).
 - **Not tested:** real card, High, Low, night, snow; programs.sh; the last change of the sliver rule was not filmed.
 
+## 2026-12-26 07:55 UTC (h33/late): cyclones, tail in the sun, chapter 12, the dull stretch R 200 to 13,000 (first step)
+
+- **Tail beige in a low sun:** my wide shine carried too much light; now weaker (`kaiju_skin.gdshader`), sheet `tail_sun.jpg`. Filmed: DEEPMAW R 8 17:00, R 1.5 07:00, R 60 12:00, FERROX R 8 17:00.
+- **Cyclones** (web: t2_cyclone): 34, food kind 23, R 3,800 to 14,000, drift and can be swallowed (`Herds.cs`, `scale/cyclone.gdshader`, `StirView`). Islets and mountains of the first two seas nearly twice as high in the picture. Sheet `far_sizes3.jpg`.
+- **Dull stretch:** in Free Play one whole day passes with growth from R 200 to 14,000 (`DayClock.Grown`, `Main`): dusk, short night, dawn, noon, evening. Islands take the colours of their region (desert, jungle, autumn, black rock, ice in the north; `isle.gdshaderinc`). Row before/after, same script: `far_row.jpg`, upper two rows before.
+- **Chapter 12, "three planets and the Sun":** sign and test player went to the Sun as soon as it fitted, past the third planet, and the Sun ends the chapter. Now to a planet first (`Heavens.Due`). 12 of 12 seeds eat 3 or 4 and win, before 7 of 8.
+- **Own fault mended:** whales and cyclones stayed as food after the Earth was let go (their numbers lie behind those of the sky).
+- **Tests:** SeaChecks, test/scale, test/same passed after the last change; full godot/test before it 1,004 passed, 1 failed (Maker words, "pink mane", not mine). pacecheck all PASS on 3bd3b946 plus mine.
+- **Not verified:** regions other than desert in a picture; the day online (only Free Play and Feast on one PC have it); the swallowing of a cyclone in a picture; whole test/story, modes and net_test; programs.sh after the regions; cost; no blind judge.
+- **Open, from the lead's list:** a next goal in sight, cities and ice as places, R above 13,000 (points 2 to 4).
 ## 2026-12-26 (07:20 UTC) Port, nature lane (branch h33/nature): the clump that hung in the air at R 1.5
 - **Goal (lead, from the play lane's film):** a clump of the crown hangs for about 0.9 s after the trunk is bitten through.
 - **Cause:** not the bite. The tree was a standing one before the camera: the cut-out took its stem and lower crown, the rule that lets clumps go with their stem left out the topmost one (its number is 0) and looked at one point of the stem only. Now every leaf, limb and stem above a cut-away piece goes too (four points of the stem). shaders/plants/plant.gdshader.
@@ -9074,3 +9084,11 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Not verified:** by ear; Hunted in the game itself (it is on h33/online only; calls sent to that lane); a real microphone, a real line; whether a guest hears far steps; GORMAUL in a match 0.55 to 0.57 in two of three lines, under the mark of 0.6.
 - **Open:** the hook SurvivalGame.Ground.Arrived of the pc lane (rattle) is not used, my windows rattle by core/Sound/Afoot.cs at the same delay.
 - **Samples:** sound_44 (voice beside giants), 45 (six monsters), 46 (a hunt), 47 (steps far and near) in docs/art/port, 45 to 47 with .txt.
+
+## 2026-12-26 08:00 UTC (h33/late): the end without signs, Mars as a goal, the pace of a good player at R 512
+
+- **Finale in Free Play:** no bar, keys or map from 0.4 s on (`GameLink`), and the page comes 0.7 s after the end, it was 3.6 s of black (`Main.Closing`). Sheet `end_clean.jpg` (first picture: the page). About 2.7 s of black are left: 2 in the rules (`Finale.Falls` to `Over`) and these 0.7. Online and Story untouched.
+- **"Mars 33 AU":** a planet below 0.012 of the mouth is no goal any more (`Skies.Next`).
+- **Regions** seen in a picture: desert, jungle, dark rock; autumn and ice not yet.
+- **"A good player doubles in at most 1.5 times the web's time", 1.64 at R 512: not mended.** 24 seeds from R 256, skill 0.6: e43d2c60 has a middle of 22 s for R 512 to 1,024 without a rival eaten, this state 24 s (web 67). Runs are either quick or one long fight (up to 268 s, a rival near 75 to 96 %, digesting 6 to 9 %); a rival was eaten in 7 of 24 before and 11 of 24 now, which may be chance. With 12 matches the middle falls on one side or the other. Food is not short. The middle over all runs, which the check takes, was not worked out for the 24, and pacecheck was not run again on this state.
+- **Tests:** test/scale all passed, test/same 0 FAIL, Lead and Telling checks passed. Not run on this state: whole godot/test, modes, story, net_test, programs.sh.
