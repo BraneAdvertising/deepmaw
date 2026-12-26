@@ -102,7 +102,7 @@ public partial class SurvivalGame : Node3D
         var p = Seen;
         foreach (var (m, v) in views) { v.Visible = m.Alive; if (m.Alive) v.Draw(blend, dt); }
         if (Alone && Game.Hunters.Count > 0) { Hunterward(); }
-        made?.Draw(blend, dt); Draw(blend, dt); panel?.Draw(dt); if (shutdown) Last(dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); { var e = Eye.GlobalPosition; under.Light(stage.Look.SunDir, stage.Look.Day); under.Follow(e, World.Sea.Height(e.X, e.Z, World.Time), World.Island.HeightAt(e.X, e.Z), World.Sea.Gale); } stage.Draw(blend, aim, Game.Hunters[0].M, dt, new Vector4(p.X, p.Y + 1, p.Z, 0.6f));
+        long cost = System.Diagnostics.Stopwatch.GetTimestamp(); made?.Draw(blend, dt); double drawn = System.Diagnostics.Stopwatch.GetElapsedTime(cost).TotalMilliseconds; Draw(blend, dt); cost = System.Diagnostics.Stopwatch.GetTimestamp(); panel?.Draw(dt); double said = System.Diagnostics.Stopwatch.GetElapsedTime(cost).TotalMilliseconds; if (Maker != null && film != null && drawn + said > 4) GD.Print($"COST {World.Time:F1} s: things {drawn:F1} ms, line {said:F1} ms"); if (shutdown && !(Maker != null && !Game.Escaped && star == null)) Last(dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); { var e = Eye.GlobalPosition; under.Light(stage.Look.SunDir, stage.Look.Day); under.Follow(e, World.Sea.Height(e.X, e.Z, World.Time), World.Island.HeightAt(e.X, e.Z), World.Sea.Gale); } stage.Draw(blend, aim, Game.Hunters[0].M, dt, new Vector4(p.X, p.Y + 1, p.Z, 0.6f));
     }
     bool busy; async void Film()
     {
@@ -143,7 +143,7 @@ public partial class SurvivalGame : Node3D
     public bool Closing(double dt)
     {
         if (!shutdown) { shutdown = true; eye0 = Eye.Position; if (Game.Ending == Ending.Lost) for (int i = Game.Notices.Count - 1; i >= 0 && star == null; i--) if (Game.Notices[i] is { What: News.Swallowed } n) foreach (var (m, v) in views) if (m.Id == n.Who) { star = v; killer = m; v.Cried = q => sound?.Roar(q); } if (star == null && Game.Ending == Ending.Lost) return false; sound?.Closes(killer, Game.Ending != Ending.Lost, killer != null); }
-        closing += dt; if (star != null && closing - dt < 0.7 && closing >= 0.7) star.Finale(true); return closing < (star != null ? 3.6 : 4) && !(closing > 0.8 && (Hit("ui_accept") || Hit("jump")));
+        closing += dt; if (star != null && closing - dt < 0.7 && closing >= 0.7) star.Finale(true); return closing < (star != null ? 3.6 : Maker != null && !Game.Escaped ? 2.6 : 4) && !(closing > 0.8 && (Hit("ui_accept") || Hit("jump")));
     }
     float look0 = float.NaN; static readonly float[] Sides = { 0.5f, -0.5f, 0.2f, 0.85f, -0.85f, 1.25f, -1.25f, 1.7f, -1.7f };
     /// <summary>From which side nothing stands between the camera and the monster: lamp posts, traffic lights, trees, vans, houses.</summary>
@@ -192,8 +192,8 @@ public partial class SurvivalGame : Node3D
         foreach (var (g, x, z) in parked) g.Rings = alarmLeft > 0 && Dist(x, z, Game.AlarmX, Game.AlarmZ) < 0.1f && (!Ui.UiSettings.Flashing || World.Time % 0.7f < 0.35f) ? Ui.UiSettings.Flashing ? 1 : 0.5f : 0;
         if (p.Down) low = 1.1f;
         /* the camera over the right shoulder; it comes nearer when a wall is behind it */
-        float cp = MathF.Cos(aim.Pitch), sp = MathF.Sin(aim.Pitch), sn = MathF.Sin(aim.Yaw), cs = MathF.Cos(aim.Yaw); var look = at + Vector3.Up * (1.75f - low); var back = new Vector3(-sn * cp, sp, -cs * cp); var side = new Vector3(-cs, 0, sn) * 0.75f; float free = 0.6f; while (free < 3.7f && !Shut(look + (side + back * free))) free += 0.2f; free -= 0.2f; arm = free < arm ? free : Num.Damp(arm, free, 4, dt);
-        var eye = look + side * MathF.Min(1, arm / 2) + back * arm; { float up = Roofs(look, eye); over = up > over ? Num.Damp(over, up, 12, dt) : Num.Damp(over, up, 3, dt); eye.Y += over; } eye.Y = MathF.Max(eye.Y, World.Island.HeightAt(eye.X, eye.Z) + 0.25f); if (Maker != null) foreach (var h in Game.Hunters)
+        float cp = MathF.Cos(aim.Pitch), sp = MathF.Sin(aim.Pitch), sn = MathF.Sin(aim.Yaw), cs = MathF.Cos(aim.Yaw); var look = at + Vector3.Up * (1.75f - low); var back = new Vector3(-sn * cp, sp, -cs * cp); var side = new Vector3(-cs, 0, sn) * 0.75f; bool opens = Maker != null && HouseView.Yields(World); /* houses before the eye get a window: it stays where it is */ stage.Afoot = opens ? (at + Vector3.Up * 1.1f, 1) : null; float free = 0.6f; while (free < 3.7f && (opens || !Shut(look + (side + back * free)))) free += 0.2f; free -= 0.2f; arm = free < arm ? free : Num.Damp(arm, free, 4, dt);
+        var eye = look + side * MathF.Min(1, arm / 2) + back * arm; { float up = Roofs(look, eye); over = up > over ? Num.Damp(over, up, 12, dt) : Num.Damp(over, up, 3, dt); eye.Y += over; } if (Maker != null && !opens && arm < 2) eye.Y += 1.1f * (2 - arm); /* no room behind: over her head, not into her hair */ eye.Y = MathF.Max(eye.Y, World.Island.HeightAt(eye.X, eye.Z) + 0.25f); if (Maker != null) foreach (var h in Game.Hunters)
         {   /* never in a monster: the eye goes round it, towards the side it is on */
             var m = h.M; float dx = eye.X - m.X, dz = eye.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, r = 1.25f * m.R + 0.5f; if (!m.Alive || d >= r || eye.Y > m.Y + 1.2f * Growth.ModelHeight * m.R) continue; eye.X += dx / d * (r - d); eye.Z += dz / d * (r - d);
         } Eye.Position = eye;
