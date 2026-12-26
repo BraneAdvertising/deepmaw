@@ -10182,3 +10182,8 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - Joined: late d170d762 (woods along parcels, snow and dark rock, the hero stands on the fields; looked at in docs/art/port/land_mended.jpg: good), build's marks on roofs beside a fall. Build 0 errors. Sums, gate, long tests, programs NOT run yet on this state.
 - Decided, not begun: from R 1,000 a computer player needs 90 to 273 s (median 173 s) to stand on the new land and in 4 of 12 worlds does not reach it in 420 s. The sign that points the way shall point to such a land when none is in sight; the world itself stays as it is.
 - Open there: snow close by looks like crumpled foil; streaks of a cyclone at middle distance.
+
+## 2026-12-26 14:36 UTC: version 11 has passed everything; trees joined
+
+- Version 11 (67aa9a0b), rest of the tests: perf 18/0, packed self-test PASS (free, story, survival), scale alone 28/0 ("the two seas are made quickly" 186 ms alone, 468 ms while other builds ran). So: story 80, fight 105, modes 91, net_test 910, scale 28, perf 18, all 0 failed; net_pages 15 of 16, the one failure was the check's old sentence.
+- Joined: nature 1ddab362 (a tree that hides the monster makes way as a whole, three leaf tones). Sums stored, shaders checked. Gate, long tests and programs start now.
