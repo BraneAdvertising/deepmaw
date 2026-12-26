@@ -242,8 +242,9 @@ waffle iron
   built by: assembled
   use: opens, holds
   base: turn | of steel | profile 0.11 0 0.12 0.01 0.12 0.045 0.11 0.05 | at 0 0.01 0 | sides 32 | colour 2a2c30
-  waffle: turn | of cake | profile 0.1 0 0.105 0.008 0.1 0.016 0 0.016 | at 0 0.06 0 | sides 28 | colour d89a48
-  line: box | of cake | size 0.2 0.005 0.012 | at 0 0.075 -0.06 | row 4 0 0 0.04 | colour b87830
+  waffle: turn | of plastic | profile 0.1 0 0.105 0.008 0.1 0.016 0 0.016 | at 0 0.06 0 | sides 28 | colour d89a48
+  line: box | of plastic | size 0.16 0.022 0.016 | at 0 0.06 -0.054 | row 4 0 0 0.036 | colour b87830
+  hinge: box | of steel | size 0.1 0.09 0.03 | at 0 0.03 -0.12 | colour 3a3e44
   lid: turn | of steel | profile 0.12 0 0.12 0.03 0.1 0.045 0 0.05 | at 0 0.13 -0.09 | tip -52 | sides 32 | colour d0d4d8
   handle: box | of plastic | size 0.05 0.018 0.08 | at 0 0.025 0.15 | bevel 0.006 | colour 16161a
 
@@ -296,12 +297,12 @@ rainbow
   words: rainbows, a rainbow, double rainbow
   built by: assembled
   use: climb
-  red: pipe | of plastic | line -9 0 0 -8.3 4.2 0 -5.4 7.6 0 0 9 0 5.4 7.6 0 8.3 4.2 0 9 0 0 | r 0.34 | soft 8 | flat 0.6 | colour e83028
-  orange: pipe | of plastic | line -8.4 0 0 -7.75 3.9 0 -5 7.1 0 0 8.4 0 5 7.1 0 7.75 3.9 0 8.4 0 0 | r 0.34 | soft 8 | flat 0.6 | colour f08a20
-  yellow: pipe | of plastic | line -7.8 0 0 -7.2 3.6 0 -4.65 6.6 0 0 7.8 0 4.65 6.6 0 7.2 3.6 0 7.8 0 0 | r 0.34 | soft 8 | flat 0.6 | colour f4dc30
-  green: pipe | of plastic | line -7.2 0 0 -6.65 3.35 0 -4.3 6.1 0 0 7.2 0 4.3 6.1 0 6.65 3.35 0 7.2 0 0 | r 0.34 | soft 8 | flat 0.6 | colour 38b048
-  blue: pipe | of plastic | line -6.6 0 0 -6.1 3.05 0 -3.95 5.6 0 0 6.6 0 3.95 5.6 0 6.1 3.05 0 6.6 0 0 | r 0.34 | soft 8 | flat 0.6 | colour 2f70d8
-  violet: pipe | of plastic | line -6 0 0 -5.55 2.8 0 -3.6 5.1 0 0 6 0 3.6 5.1 0 5.55 2.8 0 6 0 0 | r 0.34 | soft 8 | flat 0.6 | colour 7a3ab8
+  red: pipe | of wax | line -9 0 0 -8.3 4.2 0 -5.4 7.6 0 0 9 0 5.4 7.6 0 8.3 4.2 0 9 0 0 | r 0.34 | soft 8 | flat 0.6 | colour e83028
+  orange: pipe | of wax | line -8.4 0 0 -7.75 3.9 0 -5 7.1 0 0 8.4 0 5 7.1 0 7.75 3.9 0 8.4 0 0 | r 0.34 | soft 8 | flat 0.6 | colour f08a20
+  yellow: pipe | of wax | line -7.8 0 0 -7.2 3.6 0 -4.65 6.6 0 0 7.8 0 4.65 6.6 0 7.2 3.6 0 7.8 0 0 | r 0.34 | soft 8 | flat 0.6 | colour f4dc30
+  green: pipe | of wax | line -7.2 0 0 -6.65 3.35 0 -4.3 6.1 0 0 7.2 0 4.3 6.1 0 6.65 3.35 0 7.2 0 0 | r 0.34 | soft 8 | flat 0.6 | colour 38b048
+  blue: pipe | of wax | line -6.6 0 0 -6.1 3.05 0 -3.95 5.6 0 0 6.6 0 3.95 5.6 0 6.1 3.05 0 6.6 0 0 | r 0.34 | soft 8 | flat 0.6 | colour 2f70d8
+  violet: pipe | of wax | line -6 0 0 -5.55 2.8 0 -3.6 5.1 0 0 6 0 3.6 5.1 0 5.55 2.8 0 6 0 0 | r 0.34 | soft 8 | flat 0.6 | colour 7a3ab8
 
 concrete mixer
   is a: vehicle
