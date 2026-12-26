@@ -34,17 +34,19 @@ public partial class UiRoot : CanvasLayer
     public override void _ExitTree() { Input.JoyConnectionChanged -= Joy; UiSettings.Changed -= OnChanged; GetWindow().SizeChanged -= Fit; }
     void Fit() => GetWindow().ContentScaleFactor = UiSettings.Scale(GetWindow().Size);
     void OnChanged(string what) { fps.Visible = UiSettings.ShowFps; if (what == "hud" && look != UiSettings.HudLook) MakeHud(); }
-    void MakeHud() { var old = Hud; var s = old?.S ?? new HudState(); look = UiSettings.HudLook; Hud = look == "comic" ? new HudComic() : new HudQuiet(); Hud.S = s; Hud.Name = "Hud_" + look; Hud.Visible = Playing; if (old != null) { RemoveChild(old); old.QueueFree(); } AddChild(Hud); MoveChild(Hud, 0); }
+    void MakeHud() { var old = Hud; var s = old?.S ?? new HudState(); look = UiSettings.HudLook; Hud = look == "comic" ? new HudComic() : new HudQuiet(); Hud.S = s; Hud.Calm = old?.Calm ?? new Calm(s); Hud.Name = "Hud_" + look; Hud.Visible = Playing; if (old != null) { RemoveChild(old); old.QueueFree(); } AddChild(Hud); MoveChild(Hud, 0); }
 
     public void ShowTitle() { Playing = false; Hud.Visible = false; End.Visible = false; Pause.Visible = false; Party.Visible = false; Title.Visible = true; Title.Home(); Input.MouseMode = Input.MouseModeEnum.Visible; }
-    public void ShowPlay() { Playing = true; Title.Visible = End.Visible = Pause.Visible = false; Hud.Visible = !Busy; Hud.Coach.Restart(); }
+    public void ShowPlay() { Playing = true; Title.Visible = End.Visible = Pause.Visible = false; Hud.Visible = !Busy; Hud.Coach.Restart(); Hud.Calm.Begin(Newcomer); Hud.Quiet(0); }
+    /// <summary>Nobody has finished a match or a chapter in this save.</summary>
+    static bool Newcomer { get { var p = Deepmaw.Progress.Keep.Now; foreach (var q in p.Modes.Values) if (q.Played > 0) return false; return p.Done.Count == 0; } }
     public void ShowEnd(EndResult r) { Playing = false; Hud.Visible = false; End.Show(r); Input.MouseMode = Input.MouseModeEnum.Visible; }
     public void Say(string who, string words, double secs) => Subs.Say(who, words, secs);
     public void SetPaused(bool on)
     {
         if (!Playing || Busy || on == Pause.Visible) return; GetTree().Paused = on && !Live; Pause.Visible = on; Hud.Visible = !on; Subs.Hold = on; Pause.Live = Live; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Live ? LiveLine : Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
     }
-    public override void _Process(double dt) { float k = Hud.Scale.X; Subs.K = k; Subs.Lift = -k * Mathf.Max(208, Hud.Coach.Now.Length > 0 ? 150 + Hud.Coach.Size.Y : 0); Subs.Beside = Hud.GoalsWide * k; { var r = Subs.GetRect(); Hud.Said = Subs.Visible ? new Rect2(r.Position / k, r.Size / k) : default; } Subs.Below = Hud.Visible && Hud.S.Goals.Count > 0 ? k * (176 + 40 + 24 * Hud.S.Goals.Count) : 0; if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
+    public override void _Process(double dt) { float k = Hud.Scale.X; Subs.K = k; Subs.Lift = -k * Mathf.Max(208, Hud.Coach.Now.Length > 0 && Hud.Coach.AnchorTop > 0.5f ? 150 + Hud.Coach.Size.Y : 0); Subs.Beside = Hud.GoalsWide * k; { var r = Subs.GetRect(); Hud.Said = Subs.Visible ? new Rect2(r.Position / k, r.Size / k) : default; } Subs.Below = Hud.Visible && Hud.S.Goals.Count > 0 && Hud.Calm.Shows(Calm.Part.Goals) ? k * (176 + 40 + 24 * Hud.S.Goals.Count) : 0; if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
     public override void _Input(InputEvent e) { UiSettings.Saw(e); if (Stage.Preparing && (e is InputEventKey or InputEventJoypadButton)) GetViewport().SetInputAsHandled(); /* the page stops the mouse only: Escape would let the match run behind it */ if (Visible && InputMap.HasAction("mute") && e.IsActionPressed("mute") && GetViewport().GuiGetFocusOwner() is not LineEdit) UiSettings.Mute(!UiSettings.Muted); }
     public override void _UnhandledInput(InputEvent e)
     {

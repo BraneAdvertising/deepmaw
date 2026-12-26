@@ -15,16 +15,20 @@ public static class Moved
     static readonly Dictionary<Material, Stack<ShaderMaterial>> pool = new(); static readonly Dictionary<Shader, Shader> twins = new(); static Shader clear;
     /// <summary>How the numbers of a part are kept: three rows of a matrix.</summary>
     public static void Put(Vector4[] to, int k, in Transform3D t) { to[3 * k] = new(t.Basis.Row0.X, t.Basis.Row0.Y, t.Basis.Row0.Z, t.Origin.X); to[3 * k + 1] = new(t.Basis.Row1.X, t.Basis.Row1.Y, t.Basis.Row1.Z, t.Origin.Y); to[3 * k + 2] = new(t.Basis.Row2.X, t.Basis.Row2.Y, t.Basis.Row2.Z, t.Origin.Z); }
-    /// <summary>A program whose includes are found from anywhere: the twin has no place of its own from which a way could start.</summary>
-    static string Whole(string code, string path) => System.Text.RegularExpressions.Regex.Replace(code, "#include \"(?!res://)([^\"]+)\"", m => $"#include \"{(path.GetBaseDir() + "/" + m.Groups[1].Value).SimplifyPath()}\"");
     /// <summary>The program with the line in it: before the ground is bent, or else at the end of vertex().</summary>
     public static Shader Twin(Shader s)
     {
-        if (twins.TryGetValue(s, out var t)) return t; string c = Whole(s.Code, s.ResourcePath); if (!c.Contains("void vertex()", StringComparison.Ordinal) && !c.Contains("void fragment()", StringComparison.Ordinal)) c = System.Text.RegularExpressions.Regex.Replace(c, "#include \"([^\"]+)\"", m => GD.Load<ShaderInclude>(m.Groups[1].Value) is { } inc && inc.Code.Contains("void fragment()", StringComparison.Ordinal) ? Whole(inc.Code, m.Groups[1].Value) : m.Value); /* the program itself stands in a file it only includes (make/plain) */
-        int v = c.IndexOf("void vertex()", StringComparison.Ordinal); if (v < 0) { v = c.IndexOf("void fragment()", StringComparison.Ordinal); c = c[..v] + Uniform + "void vertex() {" + Line + "}\n" + c[v..]; }
-        else { /* there may be two, one of them left out by #ifdef: each gets the line, and the numbers stand before both */ int first = c.IndexOf(';', Math.Max(0, c.IndexOf("shader_type", StringComparison.Ordinal))) + 1, modes = c.IndexOf("render_mode", StringComparison.Ordinal); if (modes >= 0) first = Math.Max(first, c.IndexOf(';', modes) + 1); while (v >= 0) { int open = c.IndexOf('{', v), end = open, deep = 0; for (; end < c.Length; end++) { if (c[end] == '{') deep++; else if (c[end] == '}' && --deep == 0) break; } int at = c.IndexOf("VERTEX = bend(", open, end - open, StringComparison.Ordinal); if (at < 0) at = end; c = c[..at] + Line + c[at..]; v = c.IndexOf("void vertex()", end + Line.Length, StringComparison.Ordinal); } c = c[..first] + Uniform + c[first..]; }
+        if (twins.TryGetValue(s, out var t)) return t; string c = Whole(s.Code, s.ResourcePath.GetBaseDir()); const string Head = "void vertex()"; bool own = c.Contains(Head);
+        /* a program that keeps its vertex() in a common file (make/all.gdshaderinc): that text is put in here */
+        for (int k = 0; k < 4 && !own; k++) { bool found = false; foreach (System.Text.RegularExpressions.Match m in Includes.Matches(c)) { string path = m.Groups[1].Value, text = ResourceLoader.Exists(path) ? GD.Load<ShaderInclude>(path)?.Code : null; if (text == null || !text.Contains(Head)) continue; c = c[..m.Index] + Uniform + Whole(text, path.GetBaseDir()) + c[(m.Index + m.Length)..]; own = found = true; break; } if (!found) break; }
+        int v = c.IndexOf(Head, StringComparison.Ordinal); if (v < 0) { v = c.IndexOf("void fragment()", StringComparison.Ordinal); if (v < 0) return twins[s] = s; c = c[..v] + Uniform + "void vertex() {" + Line + "}\n" + c[v..]; return twins[s] = new Shader { Code = c }; }
+        if (!c.Contains(Uniform)) { c = c[..v] + Uniform + c[v..]; v += Uniform.Length; }
+        while (v >= 0) { int open = c.IndexOf('{', v), end = open, deep = 0; for (; end < c.Length; end++) { if (c[end] == '{') deep++; else if (c[end] == '}' && --deep == 0) break; } int at = c.IndexOf("VERTEX = bend(", open, end - open, StringComparison.Ordinal); if (at < 0) at = end; c = c[..at] + Line + c[at..]; v = c.IndexOf(Head, end + Line.Length, StringComparison.Ordinal); }   /* with #ifdef there may be two */
         return twins[s] = new Shader { Code = c };
     }
+    static readonly System.Text.RegularExpressions.Regex Includes = new("#include \"(res://[^\"]+)\"");
+    /// <summary>With every way to another file written out in full: the twin has no place of its own from which one could start.</summary>
+    static string Whole(string code, string dir) => System.Text.RegularExpressions.Regex.Replace(code, "#include \"(?!res://)([^\"]+)\"", m => $"#include \"{(dir + "/" + m.Groups[1].Value).SimplifyPath()}\"");
     /// <summary>A twin of a surface; give it back with Return.</summary>
     public static ShaderMaterial Lend(Material m)
     {

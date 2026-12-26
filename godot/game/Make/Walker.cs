@@ -17,10 +17,11 @@ public sealed class Walker
     public readonly Mover Mover; public readonly Dancer Dancer; /// <summary>How it is to move, and a second way beside it; default: what its deeds say (Dancer.Of).</summary>
     public Moves Moves, Also; bool dances; float age, fade = 1; readonly Pose[] from; readonly Making.Thing thing; readonly MeshInstance3D node; Rid bones; readonly Pose[] last; readonly float reach; bool hung;
     Walker(MeshInstance3D node, Making.Thing t) { this.node = node; thing = t; if (t.Alive is { } b) Mover = new Mover(b); if (t.Alive is not { Wheel: > 0 }) Dancer = new Dancer(t); last = new Pose[t.Parts.Count]; from = new Pose[last.Length]; Array.Fill(last, Pose.Origin); reach = 2.5f * t.Size.Length + (t.Alive?.Span ?? 0); node.TreeExiting += End; }
-    static bool Moving(Making.Thing t) { if (t.Deeds != null) foreach (var d in t.Deeds) if (d.Verb == Verb.Move) return true; return false; }
-    public static Walker Of(MeshInstance3D node, Making.Thing t, float age = 0, bool dances = false)
+    /// <summary>It lives, or its deeds want limbs for it: then its mesh must be made with bones.</summary>
+    public static bool Wants(Making.Thing t) { if (t.Alive != null) return true; if (t.Deeds != null) foreach (var d in t.Deeds) if (d.Verb == Verb.Move) return true; return false; }
+    public static Walker Of(MeshInstance3D node, Making.Thing t, float age = 0, ArrayMesh ready = null, bool dances = false)
     {
-        if (t.Alive == null && !dances && !Moving(t)) return null; node.Mesh = MakeView.Build(MakeView.Work(t, 0, age, bones: true)); return new Walker(node, t);
+        if (!dances && !Wants(t)) return null; node.Mesh = ready ?? MakeView.Build(MakeView.Work(t, 0, age, bones: true)); return new Walker(node, t);
     }
     /// <param name="own">false: somebody else has put the node there already</param>
     public void Show(Transform3D at, float dt, bool stands = true, bool own = true, bool near = false, bool touched = false, bool hurt = false, bool night = false, bool wet = false)
