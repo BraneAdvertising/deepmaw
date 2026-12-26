@@ -30,5 +30,6 @@ public static class Keep
     /// <summary>The end of a match: what it brought, already saved. Asking twice about the same match counts it once.</summary>
     public static List<Reward> Finish(Match g) { if (last == g) return news; last = g; news = Rewards.Of(Now, g); Save(); return news; }
     public static List<Reward> Finish(Survival g) { if (last == g) return news; last = g; news = Rewards.Of(Now, g); Save(); return news; }
+    public static List<Reward> Finish(Maker g) { if (last == g) return news; last = g; news = Rewards.Of(Now, g); Save(); return news; }
     public static List<Reward> FinishChapter(string id, Life life) { var r = Rewards.Finish(Now, id, life); Save(); return r; }
 }
