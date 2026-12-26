@@ -133,7 +133,7 @@ public partial class FxGame : Node3D
     public override void _Process(double delta)
     {
         if (busy) return; if (frames++ < 3) { main._Process(1 / 60.0); return; } if (Beforehand.Start().IsAlive) return; /* as in a match: everything is translated first */ const float dt = 1 / 30f;
-        if (since < 0) { for (int i = 0; i < 40; i++) { main._Process(dt); waited += dt; if (Ready1()) { since = 0; main.Effects.Watch(); GD.Print($"READY {scene} after {waited:F1} s"); break; } } if (waited > (scene == "duel" ? 400 : 90)) { GD.Print($"ERROR {scene} did not happen in {waited:F0} s"); busy = true; QuitGuard.Now(GetTree()); } if (since < 0) return; }
+        if (since < 0) { for (int i = 0; i < 40; i++) { main._Process(dt); waited += dt; if (Ready1()) { since = 0; main.Effects.Watch(); GD.Print($"TRANSLATED {Beforehand.Methods} methods in {Beforehand.Seconds:F2} s on a thread of its own, {Beforehand.Shelved} of them for lists in {Beforehand.ShelfSeconds:F2} s"); GD.Print($"READY {scene} after {waited:F1} s"); break; } } if (waited > (scene == "duel" ? 400 : 90)) { GD.Print($"ERROR {scene} did not happen in {waited:F0} s"); busy = true; QuitGuard.Now(GetTree()); } if (since < 0) return; }
         while (since < times[taken]) { if (scene == "strip") Shoot(); main._Process(dt); since += dt; if (since > times[taken] - 6 && (scene is "town" or "tower")) { View(); main.Again(); } /* the smoke is held within its limit for the camera that looks: let that be this one */ } View(); main.Again(); busy = true; Take();
     }
     void View()

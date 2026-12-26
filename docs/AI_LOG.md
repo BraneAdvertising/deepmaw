@@ -9957,3 +9957,18 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 **Sheet:** `docs/art/port/fx_step40_trees_eaten.jpg`.
 **Checks:** build 0 errors, loose PASS, all_shaders PASS (104, odd 0), no shader error in the films. Core, fight, city NOT run: no rule touched.
 **Not verified:** bushes, firs and birches in the hand, trees of the far towns, night, Low, Together, a real card.
+
+## 2026-12-26 - Effects lane, step 41 (branch h33/fx): broken ground with corners instead of ink; what Beforehand costs
+
+**Goal (lead):** fewer, angular cracks that follow the slabs, edges with a light and a dark side, on Low too; measure what `Beforehand` adds to loading.
+**Changed, only drawn:**
+- `game/Fx/FxPowers.cs` (Rift): the mark of a stomp is made anew: straight cracks between plates, most of them running outwards, a hole with corners under the foot, no soot. It has bumps now, so the sun itself lights one side of every edge. The same on all levels. The glow is a mark of its own that ends after 14 s: its colour also dyed the grey edges.
+- `FxSlabs.cs`: the outer plates that stand up take the middles of the drawn ones, so the cracks run round them.
+- `Fx.cs`: marks that are used again lose the bumps.
+- `game/Look/Beforehand.cs`, `FxGame.cs`: say how many methods, how long, and what the lists took.
+**Beforehand:** 24950 methods in 2.58 and 3.29 s (two films), of them 3570 for lists and tables in 0.17 and 0.21 s: that is what step 39 added. It runs on a thread of its own; how much later a match starts by it was not measured.
+**One blind reader:** FERROX R 6 at 11 h 6, SKRITCH R 2 6.5 (3 before), FERROX R 14 on Low 2.5 (2 before). "Really broken" for the first two. Low is held down by having no pit there (by order). Other faults: the pit at R 6 is a nearly flat disc, its outline too round; plates like an even collar; lane markings hardly shift. Not judged: DEEPMAW by night, GORMAUL (own eyes: good).
+**Sheet:** `docs/art/port/fx_step41_cracks.jpg`: FERROX R 6 (twice), FERROX R 14 on Low, SKRITCH R 2, DEEPMAW night, GORMAUL.
+**Checks:** build 0 errors, loose PASS, all_shaders: see the last line. Core, fight, city NOT run: no rule touched. Longest picture of the effects 0.91 to 1.51 ms in five films (1.38 at R 14 on Low; 1.51 at R 2, once, a hair over the limit).
+**Not verified:** a real card, what the larger mark (512 instead of 256, and bumps) takes in loading and memory, stomps on grass and slopes.
+**all_shaders:** SHADERS 104 odd 0 PASS 
