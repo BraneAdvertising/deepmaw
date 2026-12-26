@@ -58,6 +58,9 @@ public sealed class Breaking : ISystem
     readonly List<Verdict> court = new(); readonly Stack<Verdict> idle = new();
     readonly Queue<(int House, int By)> judge = new(); readonly HashSet<int> waiting = new();
     readonly List<(int House, int By, float Time)> strained = new();
+    /// <summary>What sags in a house that has been given notice, for the eye: the middle and the lowest floor of the rooms that will go (metres from the corner of the house), how wide they reach, since when and how long.</summary>
+    public readonly record struct Sagging(float X, float Y, float Z, float Wide, float Since, float Lasts); public readonly Dictionary<int, Sagging> Sags = new();
+    void Sag(House h, List<int> weak, float lasts) { float x = 0, z = 0, y = 1e9f, r = 0; foreach (int k in weak) { var (a, b, c) = h.Middle(k); x += a; z += c; y = MathF.Min(y, b); } x /= weak.Count; z /= weak.Count; foreach (int k in weak) { var (a, _, c) = h.Middle(k); r = MathF.Max(r, (a - x) * (a - x) + (c - z) * (c - z)); } Sags[h.Id] = new(x - h.X0, y - 0.5f * h.Cy - h.Y0, z - h.Z0, MathF.Sqrt(r) + House.Room * 0.6f, world.Time, lasts); }
     /// <summary>How large the one is who did it, 1 if nobody.</summary>
     public float SizeOf(int who) => (uint)who < (uint)world.Monsters.Count ? world.Monsters[who].R : 1;
     public int StrainedCount => strained.Count; /* a house that is about to go, for the cracks and the dust that announce it */ public House Strained(int i) => Houses[strained[i].House];
@@ -189,7 +192,7 @@ public sealed class Breaking : ISystem
     {
         var h = v.House; bool changed = h.Version != v.Seen; if (Those(h, v.Loose)) Release(h, v.By, false);
         if (v.Go) { if (Those(h, v.Weak)) Release(h, v.By, v.Cut >= 0); h.Calm(); Again(h, v.By); return; }
-        if (v.Weak.Count > 0 && h.Count > 0) { bool told = false; foreach (var s in strained) told |= s.House == h.Id; if (!told) strained.Add((h.Id, v.By, h.Hard ? Statics.Buckle(v.Weak.Count) : Statics.Notice(v.Weak.Count))); }
+        if (v.Weak.Count > 0 && h.Count > 0) { bool told = false; foreach (var s in strained) told |= s.House == h.Id; if (!told) { float lasts = h.Hard ? Statics.Buckle(v.Weak.Count) : Statics.Notice(v.Weak.Count); strained.Add((h.Id, v.By, lasts)); Sag(h, v.Weak, lasts); } }
         if (changed) Again(h, v.By);
     }
     /// <summary>Those of the rooms that are still there, into the working list.</summary>
@@ -220,10 +223,10 @@ public sealed class Breaking : ISystem
         bool Holds(int j) => h.Cells[j] != 0 && mark[j] == 0;
         mx /= n; my /= n; mz /= n; var f = new Fall { Only = only, Id = only ? -1 - shoved++ : falls++, House = h.Id, By = by, Rooms = group.ToArray(), Felled = h.Hard && !only, Lowest = lo, Highest = hi, Mass = n * RoomMass, MidX = mx, MidY = my, MidZ = mz, Tall = (hi - lo + 1) * h.Cy }; f.Wide = MathF.Sqrt(n / (float)(hi - lo + 1)) * h.Cx;
         float dx = 0, dz = 0; if (held > 0) { cx /= held; cy /= held; cz /= held; dx = mx - cx; dz = mz - cz; } else if (by >= 0) { dx = mx - h.HitX; dz = mz - h.HitZ; }   // away from the last hit, not from the monster: online a guest sees the monster a little elsewhere, but strikes at the same point
-        float d = MathF.Sqrt(dx * dx + dz * dz); if (d < 0.35f && h.Hard && by >= 0) { dx = mx - h.HitX; dz = mz - h.HitZ; d = MathF.Sqrt(dx * dx + dz * dz); } if (d < 0.35f) { float a = h.Hash(f.Id, n, 7) * Num.Tau; dx = MathF.Cos(a); dz = MathF.Sin(a); d = 1; } f.DirX = dx /= d; f.DirZ = dz /= d;
+        float d = MathF.Sqrt(dx * dx + dz * dz); bool flat = held > 0 && d < 0.3f * f.Wide; /* a floor between walls comes down flat, it does not swing on a hinge */ if (d < 0.35f && h.Hard && by >= 0) { dx = mx - h.HitX; dz = mz - h.HitZ; d = MathF.Sqrt(dx * dx + dz * dz); } if (d < 0.35f) { float a = h.Hash(f.Id, n, 7) * Num.Tau; dx = MathF.Cos(a); dz = MathF.Sin(a); d = 1; } f.DirX = dx /= d; f.DirZ = dz /= d;
         if (held > 0) { f.HingeX = cx; f.HingeY = cy - h.Cy * 0.5f; f.HingeZ = cz; }
         else { float far = 0; foreach (int k in group) { var (x, _, z) = h.Middle(k); far = MathF.Max(far, (x - mx) * dx + (z - mz) * dz); } f.HingeX = mx + dx * (far + h.Cx * 0.5f); f.HingeZ = mz + dz * (far + h.Cz * 0.5f); f.HingeY = h.Y0 + lo * h.Cy; }
-        float T = 1.7f + 0.9f * MathF.Sqrt(f.Tall / 10); f.Accel = 3.2f / (T * T); f.Straight = held == 0 || crushed; f.Turning = crushed ? 0.2f : held > 0 ? 0.05f : 0.12f; f.Lean = 0.064f; f.Hold = Math.Clamp(0.22f + 0.0016f * n, 0.24f, 0.5f);
+        float T = 1.7f + 0.9f * MathF.Sqrt(f.Tall / 10); f.Accel = 3.2f / (T * T); f.Straight = held == 0 || crushed || flat; f.Turning = crushed ? 0.2f : held > 0 ? 0.05f : 0.12f; f.Lean = 0.064f; f.Hold = Math.Clamp(0.22f + 0.0016f * n, 0.24f, 0.5f);
         f.FreeAngle = Math.Clamp(0.35f + f.Tall / f.Wide * 0.9f, 0.35f, 1.3f); f.Sinks = held == 0 && !only && n >= 60 && f.Tall > 0.9f * f.Wide && h.Hash(f.Id, n, 3) < 0.6f || h.Hard && crushed && !only && (n >= SmallGroup && f.Tall < 1.4f * f.Wide /* a low house has no way to topple: its floors come down on each other */); f.Ground = world.Island.HeightAt(mx, mz); if (f.Sinks) f.HingeY = h.Y0 + lo * h.Cy; if (only) { f.Hold = 0.02f; f.Sinks = true; f.Turning = Math.Clamp(9 / f.Tall, 0.15f, 0.9f); f.HingeY = h.Y0 + lo * h.Cy; } if (n < SmallGroup) { f.Hold = 0; f.Straight = true; f.Turning = 0.6f; }
         if (!f.Sinks && !only) f.Lumps = Lump.Of(h, f); /* what sinks into itself is one crushed heap (shaders/city/ruin.gdshader) */ Falls.Add(f);
     }
