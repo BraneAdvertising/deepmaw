@@ -8,4 +8,5 @@ float sky_share(vec3 p, vec3 n) {
 	return mix(1.0, exp(-hs / 26.0 - hw / 60.0), edge * look_heights_at.w); }
 global uniform vec4 look_bounce;   // light that sunlit houses and streets send back; w: the way to the sun over the ground, radians
 /* What comes back from the houses opposite where the sky is hidden, for EMISSION: walls in the shade look at walls in the sun, so they get the most, and warm; the ground and sunlit walls less. share: sky_share of the place */
-vec3 street_light(vec3 albedo, vec3 n, float share) { float away = clamp(-dot(n.xz, vec2(cos(look_bounce.w), sin(look_bounce.w))), 0.0, 1.0); return albedo * look_bounce.rgb * (1.0 - share) * mix(0.30, 1.0, away) * (1.0 - 0.5 * max(n.y, 0.0)); }
+vec3 street_light(vec3 albedo, vec3 n, float share) { float away = clamp(-dot(n.xz, vec2(cos(look_bounce.w), sin(look_bounce.w))), 0.0, 1.0); float wall = 1.0 - abs(n.y);   /* half of what a wall sees is the ground before it, and in the shade that is all its light beside the sky */
+	return albedo * look_bounce.rgb * ((1.0 - share) * mix(0.30, 1.0, away) * (1.0 - 0.5 * max(n.y, 0.0)) + 0.85 * wall * mix(0.30, 1.0, away)); }
