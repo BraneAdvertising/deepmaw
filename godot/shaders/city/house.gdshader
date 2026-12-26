@@ -28,7 +28,7 @@ void fragment() {
 	if (kind < 0.5) {
 #include "front.gdshaderinc"
 	} else if (kind < 1.5) { vec3 uv = vec3(mp.xz / 7.0 + seed, 0.0); float rk = h1(seed * 41.0); vec3 grit = texture(ground_col, uv).rgb; grit = mix(vec3(dot(grit, vec3(0.33))), grit, 0.5); col = grit * (rk < 0.4 ? vec3(1.1) : rk < 0.7 ? vec3(2.1, 2.05, 1.95) : rk < 0.88 ? vec3(3.4) : vec3(1.5, 1.05, 0.85)); col *= 0.75 + 0.35 * h2(floor(mp.xz / vec2(3.1, 1.6)) + seed); nr = texture(ground_nrm, uv).rgb; }
-	else if (kind < 2.5) { vec3 uv = vec3((u + mp.z * step(0.4, abs(ln.y))) / 4.0, mp.y / 4.0, 2.0); col = texture(wall_col, uv).rgb * mix(vec3(0.95), tint, 0.6) * 1.15; nr = texture(wall_nrm, uv).rgb; }
+	else if (kind < 2.5) { vec3 uv = vec3((u + mp.z * step(0.4, abs(ln.y))) / 4.0, mp.y / 4.0, 2.0); col = texture(wall_col, uv).rgb; { float o_ = h1(seed * 71.0), g_ = dot(col, vec3(0.33)); col = mix(col, vec3(g_) * (o_ < 0.35 ? vec3(1.0, 0.99, 0.97) : o_ < 0.6 ? vec3(1.22, 1.2, 1.15) : o_ < 0.8 ? vec3(0.72, 0.72, 0.74) : vec3(1.0, 0.93, 0.82)), 0.8); } col *= mix(vec3(0.95), tint, 0.4) * 1.15;   /* every cornice of the town was the same sand */ nr = texture(wall_nrm, uv).rgb; }
 	else if (kind < 3.5) { col = mix(vec3(0.42, 0.43, 0.44), vec3(0.6, 0.6, 0.58), h1(seed * 9.0 + floor(mp.x))) * (0.85 + 0.15 * step(0.5, fract(mp.y * 6.0))); nr = vec3(0.5, 0.5, 0.5); metal = 0.35; }
 	else if (kind > 4.99) kit_part(int((kind - 5.0) * 32.0), mp, col, nr, metal, spec, lit);
 	else { vec3 uv = vec3(mp.z / 3.0, mp.x / 3.0, 4.0); vec3 rt = h1(seed * 19.0) < 0.5 ? vec3(1.9, 1.05, 0.8) : vec3(1.2, 1.2, 1.25); col = texture(ground_col, uv).rgb * rt; nr = texture(ground_nrm, uv).rgb; }
