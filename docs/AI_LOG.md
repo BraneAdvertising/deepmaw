@@ -8924,3 +8924,13 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - Tests: same all passed; core 977 passed; scale all passed; modes 2 FAIL, both already on 86fd1320 (Normal duels 57 / 52 / 31 %, doubling 1.66 at R 16).
 - Not verified: anything on a real card or a player's processor; the lighter sea in motion; how long collections took on a PC with another cache; the story with Breath was only started (chapter 1, no error).
 - Open: 16 late programs in chapter deep; chapters isles, world, solar, horizon; Survival.
+
+## 2026-12-26 07:10 UTC, lead: a night of joining, port/next = d38ef397
+
+- Joined since 621fd83d into h33/join9: late, anim, ui, modes, online, speed, qa, ultra, build, story, audio, fx, pc, sky, sea, city, fight, play, nature. Owner's words of the night: at most 75 % of the week's limit (I stop at 70 %; it stood at 50 % at 06:43); a limit for quantities; shared rides; typed things with friends; voice and text chat; Windows with Mac in one match in the next playable version; a mode where one player is the monster ("Hunted": glow and lock only in direct sight; the people see no dot, arrow or distance); balance is judged by the owner. No package tonight.
+- Gate on d38ef397: core 1008, city 50, sound 28, same 24, loose pass; pushed to port/next. godot/test/make: nature 32, dances 9, rest 97 PASS and 2 FAIL (open wings of the dragon; dragon without ears; city lane has both).
+- Long tests on 450d1a11 (before sky, late 2, ultra, online, sea, city): net_test 855, scale 28, perf 18 pass; story 78 and 1 FAIL (titans: a run on Hard of 1500 s), fight 103 and 1 FAIL (rivals fight each other 43 %, limit 42), modes 84 and 2 FAIL (duels Easy 57 / Normal 52 / Hard 31 %; a newcomer 1.77 times the web at R 1024). All handed to lanes. Not repeated on d38ef397.
+- Mine: who sits at the helm steers, by one rule in the engine (Doings.Helms, 0153a796); two checks took a grip in place of the helm. One value in Told.cs for a deed's object.
+- Mistakes of mine: 1c37ca26 was pushed with marks of a conflict in Herds.cs and did not build (mended a minute later, 3bd3b946); lanes were joined while a gate ran. The join script now refuses while checks run, and the script that commits refuses marks of a conflict.
+- After the gate: nature, qa, play, ui, pc, fight, speed, modes joined (d594cf96), built, NOT checked yet.
+- Not verified: any picture of the joined state seen by me; a real graphics card, microphone, ears, Mac, two real computers.
