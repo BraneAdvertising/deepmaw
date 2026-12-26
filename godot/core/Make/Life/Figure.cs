@@ -13,7 +13,7 @@ public static class Figure
     public static void Grown(Bench b, uint top, V left, V right)
     {
         var d = b.Dice; uint skin = d.Pick(0xd9a688u, 0xc08a66u, 0x8a5a40u, 0x5e3b2au), legs = d.Pick(0x2f3f58u, 0x37373bu, 0x5f523eu, 0x23262eu), shoe = d.Pick(0x2b211cu, 0x4a3324u, 0x1b1b1du), hair = d.Pick(0x1d1511u, 0x3a2618u, 0x6a4526u, 0x8f8a84u); int cut = d.Of(3); float wide = d.Range(0.94f, 1.08f);
-        var head = Head(b, skin, hair, d); Hair(b, head, hair, cut, d); Top(b, top, left, right, wide, skin); Hands(b, head, left, right, skin); Legs(b, legs, wide); Shoes(b, shoe);
+        var head = Head(b, skin, hair, d); Hair(b, head, hair, cut, d); bool shirt = b.Thing.Name == "person" && d.Chance(0.6f); /* those who are dressed as somebody bring their own buttons */ Top(b, top, left, right, wide, shirt, d); Hands(b, head, left, right, skin); Legs(b, legs, wide); Shoes(b, shoe);
     }
     /// <summary>A calm, friendly head of rounded forms: a well made figure, nobody's portrait. What must be crisp from two metres (mouth, brows, eyes) is a piece of its own and not a colour on the net.</summary>
     static Part Head(Bench b, uint skin, uint hair, Dice d)
@@ -58,21 +58,30 @@ public static class Figure
         }
         b.On(head); b.Put("hair", "hair", c.Fit(P(-9, 1.40f, -9), Far), Pose.Origin, tint);
     }
-    static void Top(Bench b, uint tint, V left, V right, float wide, uint skin)
+    static void Top(Bench b, uint tint, V left, V right, float wide, bool shirt, Dice d)
     {
         var c = new Pelt.Locks(1000, 340, 130); var p = c.Skin; var sleeves = new System.Collections.Generic.List<Pelt.Locks>(); void Bar(float y, float x, float z, float r, float k = 0.05f) { p.Group(k); p.Capsule(P(-x * wide, y, z), P(x * wide, y, z), r, r, 0); } Bar(1.350f, 0.092f, 0.000f, 0.108f); Bar(1.25f, 0.074f, 0.004f, 0.103f); Bar(1.12f, 0.056f, 0.004f, 0.100f); Bar(1.01f, 0.070f, 0.000f, 0.106f); Bar(1.405f, 0.108f, -0.014f, 0.056f, 0.06f); p.Group(0.05f); p.Capsule(P(0, 1.47f, -0.028f), P(0, 1.43f, -0.025f), 0.066f, 0.075f, 0); foreach (int k in new[] { 1, -1 }) p.Capsule(P(k * 0.030f, 1.458f, -0.026f), P(k * 0.135f * wide, 1.405f, -0.018f), 0.050f, 0.046f, 0);   /* the slope from the neck to the shoulder */
-        Below(p, 0.965f, 0.022f);   // the hem; the sleeves come after it and are not cut
+        Below(p, shirt ? 1.012f : 0.965f, shirt ? 0.010f : 0.022f);   // the hem; the sleeves come after it and are not cut
         foreach (int k in new[] { 1, -1 })
         {
             var sl = new Pelt.Locks(430, 140, 45); var a_ = sl.Skin; sleeves.Add(sl);   /* a sleeve hangs beside the body and never grows into it */
             V h = k > 0 ? left : right, s = P(k * 0.150f * wide, 1.385f, -0.012f), e = V.Mix(s, h, 0.49f) + P(k * 0.030f, 0, -0.040f), w = V.Mix(e, h, 0.93f), f = (h - e).Unit, u = (e - s).Unit; a_.Group(0.035f); a_.Capsule(s, e, 0.060f, 0.047f, 0); a_.Group(0.012f); a_.Capsule(e, w, 0.047f, 0.036f, 0); a_.Group(0.004f); a_.Capsule(w - f * 0.022f, w - f * 0.002f, 0.0375f, 0.0375f, 0);
-            a_.Cut(h - f * 0.010f, h + f * 0.10f, 0.0285f, 0.06f, 0.003f);   // the cuff is open
+            a_.Cut(h + f * 1.985f, h + f * 1.986f, 2, 2, 0.004f);   // the cuff ends flat, the hand comes out of it
             for (int i = 0; i < 4; i++) { float t = i * 0.02f - 0.024f; V q = e + (i < 2 ? u : f) * t, a = V.Cross(f, V.Right).Unit * (V.Cross(f, V.Right).Z < 0 ? -1 : 1); a_.Cut(q + a * 0.050f + P(k * 0.03f, 0.012f, 0), q + a * 0.050f - P(k * 0.034f, 0.010f, 0), 0.0045f, 0.0025f, 0.014f); }
             for (int i = 0; i < 3; i++) p.Cut(P(k * (0.128f + 0.006f * i) * wide, 1.345f - 0.030f * i, 0.082f - 0.004f * i), P(k * 0.055f * wide, 1.330f - 0.052f * i, 0.111f), 0.0045f, 0.002f, 0.016f);   // folds that run from the armpit
             for (int i = 0; i < 4; i++) p.Cut(P(k * 0.165f * wide, 1.200f - 0.045f * i, 0.030f - 0.012f * i), P(k * 0.045f * wide, 1.165f - 0.043f * i, 0.110f), 0.0055f, 0.0025f, 0.018f);
         }
         p.Cut(P(0, 1.54f, -0.028f), P(0, 1.470f, -0.004f), 0.064f, 0.056f, 0.004f); p.Group(0.004f); const int N = 12; for (int i = 0; i < N; i++) { V Ring(int j) { float a = j * MathF.Tau / N; return P(0.0625f * MathF.Sin(a), 1.476f - 0.026f * MathF.Cos(a), -0.018f + 0.063f * MathF.Cos(a)); } p.Capsule(Ring(i), Ring(i + 1), 0.0075f, 0.0075f, 0); }   // the collar
-        p.Near(P(0, 1.30f, 0.05f), 0.26f, 1.25f); b.On(b.Thing.Parts[0]); var top = b.Put("top", "cloth", c.Fit(-Far, Far), Pose.Origin, tint); foreach (var sl in sleeves) { b.On(top); b.Put("sleeve", "cloth", sl.Fit(-Far, Far), Pose.Origin, tint); }
+        p.Near(P(0, 1.30f, 0.05f), 0.26f, 1.25f); b.On(b.Thing.Parts[0]); var top = b.Put("top", "cloth", c.Fit(-Far, Far), Pose.Origin, tint); if (shirt) Shirt(b, p, top, Coat.Shade(tint, 0.88f), d); foreach (var sl in sleeves) { b.On(top); b.Put("sleeve", "cloth", sl.Fit(-Far, Far), Pose.Origin, tint); }
+    }
+    /// <summary>From the front onto what has been built.</summary>
+    static V Onto(Pelt p, float x, float y, float over = 0) { float z = 0.25f; for (int t = 0; t < 60; t++) { float o = p.Deep(P(x, y, z)); if (o < 0.0002f) break; z -= MathF.Max(0.0002f, 0.7f * o); } return P(x, y, z + over); }
+    /// <summary>What makes a shirt of it: the strip with the buttons, the two flaps of the collar, a pocket.</summary>
+    static void Shirt(Bench b, Pelt p, Part top, uint tint, Dice d)
+    {
+        b.On(top); b.Skin("placket", "cloth", 2, 9, (u, v) => Onto(p, (u - 0.5f) * 0.030f, 1.425f - 0.405f * v, 0.0035f), 0.004f, tint); uint pearl = d.Pick(0xe8e4d8u, 0x2c2a28u); for (int i = 0; i < 6; i++) b.Turn("button", "plastic", Onto(p, 0, 1.400f - 0.068f * i, 0.0045f) - V.Up * 0.0056f, Ball(0.0056f, 6), 9, pearl);
+        foreach (int k in new[] { 1, -1 }) b.Skin("collar", "cloth", 4, 4, (u, v) => { if (k < 0) u = 1 - u; V neck = V.Mix(P(k * 0.010f, 1.462f, 0.048f), P(k * 0.060f, 1.492f, -0.020f), u), edge = V.Mix(P(k * 0.036f, 1.408f, 0), P(k * 0.086f, 1.462f, 0), u); edge = Onto(p, edge.X, edge.Y, 0.005f); return V.Mix(neck, edge, v) + P(0, 0.010f * MathF.Sin(v * MathF.PI), 0.010f * MathF.Sin(v * MathF.PI)); }, 0.004f, tint);
+        if (d.Chance(0.6f)) b.Skin("pocket", "cloth", 3, 3, (u, v) => Onto(p, 0.040f + 0.062f * u, 1.325f - 0.072f * v - 0.008f * v * (1 - MathF.Abs(2 * u - 1)), 0.003f), 0.004f, tint);
     }
     static void Hands(Bench b, Part on, V left, V right, uint skin)
     {
@@ -91,7 +100,11 @@ public static class Figure
             for (int i = 0; i < 3; i++) { p.Cut(P(k * 0.165f, 0.560f - 0.034f * i, 0.040f + z), P(k * 0.055f, 0.545f - 0.030f * i, 0.082f + z), 0.0035f, 0.002f, 0.014f); p.Cut(P(k * 0.160f, 0.155f - 0.030f * i, 0.0f + z), P(k * (0.090f - 0.010f * i), 0.145f - 0.024f * i, 0.052f + z), 0.0045f, 0.002f, 0.014f); p.Cut(P(k * 0.150f, 0.540f - 0.028f * i, -0.055f + z), P(k * 0.050f, 0.530f - 0.028f * i, -0.052f + z), 0.0035f, 0.0035f, 0.014f); }
             for (int i = 0; i < 2; i++) p.Cut(P(k * 0.026f, 0.875f - 0.02f * i, 0.092f), P(k * 0.125f, 0.915f - 0.045f * i, 0.088f), 0.0035f, 0.0015f, 0.014f); p.Cut(P(k * 0.170f * wide, 0.955f, 0.028f), P(k * 0.120f * wide, 0.965f, 0.088f), 0.002f, 0.002f, 0.004f);   // creases of the groin, the pocket
         }
-        p.Cut(P(0, 0.80f, 0.10f), P(0, 0.955f, 0.106f), 0.002f, 0.002f, 0.005f); Below(p, 0.052f); b.On(b.Thing.Parts.Find(static q => q.Name == "top")); b.Put("trousers", "cloth", c.Fit(P(-9, 0.052f, -9), Far), Pose.Origin, tint);
+        p.Cut(P(0, 0.80f, 0.10f), P(0, 0.955f, 0.106f), 0.002f, 0.002f, 0.005f); Below(p, 0.052f); b.On(b.Thing.Parts.Find(static q => q.Name == "top")); var t = b.Put("trousers", "cloth", c.Fit(P(-9, 0.052f, -9), Far), Pose.Origin, tint);
+        {   // a belt with its buckle, lying on what it holds
+            const int n = 18; var l = new V[n + 1]; for (int i = 0; i <= n; i++) { float a = i * MathF.Tau / n; V w = P(MathF.Sin(a), 0, MathF.Cos(a)); float r = 0.26f; for (int q = 0; q < 60; q++) { float o = p.Deep(P(0, 0.990f, 0) + w * r); if (o < 0.0002f) break; r -= MathF.Max(0.0002f, 0.7f * o); } l[i] = P(0, 0.990f, 0) + w * (r + 0.001f); }
+            b.On(t); b.Skin("belt", "leather", n, 2, (u, v) => { int i = Math.Min(n, (int)(u * n + 0.5f)); return l[i] + P(0, 0.017f - 0.034f * v, 0); }, 0.005f, 0x2a1c14); V f = l[0]; b.Box("buckle", "brass", P(0.040f, 0.032f, 0.006f), P(0, 0.990f, f.Z + 0.004f), 0.002f);
+        }
     }
     static void Shoes(Bench b, uint tint)
     {
