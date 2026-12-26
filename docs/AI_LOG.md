@@ -9411,4 +9411,4 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Fronts:** flower boxes (9 % of the windows), coolers (7 %), a low top floor on every second house; up to 130 m.
 - **Flicker** from roof height (film of a walk, Medium, R 20, 14 pictures, fronts of 36907eae against now): points that jump there and back 4.82 % before, 4.92 % now. In the same film a bitten house keeps its front round the bite.
 - **Cost of these extras on Low,** seconds a picture, in turn: .403 .412, without .429 .457.
-- **Tests:** all_shaders.sh 101 PASS; programs.sh duel R 8, 8 s, High: PASS, 0 pictures waited. Not judged blind. Left out of the lead's list: a different ground floor (the shops are it), more balconies (geometry).
+- **Tests:** all_shaders.sh 101 PASS; programs.sh duel R 8, 8 s, High: PASS twice, 0 pictures waited. Not judged blind. Left out of the lead's list: a different ground floor (the shops are it), more balconies (geometry).
