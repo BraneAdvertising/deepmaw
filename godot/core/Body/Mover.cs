@@ -321,7 +321,7 @@ float lung = C.Machine ? 0 : (2 * inhaled - 1) * (0.6f + effort + 0.7f * still) 
         int n = Rig.Tail.Length; var P = Pose;
         if (n > 0)
         {
-            float huge = Bare || wasSweeping || Swim > 0.1f || lying > 0 || act.Tail != 0 ? 0 : Num.Smooth(5, 24, r), z = 0.56f - 0.16f * huge; /* the tail of a giant weighs as much as a street: it comes late, swings past and takes its time */ float lag = Math.Clamp(C.TailLag / soft * (1 + 0.9f * huge), 0.2f, Num.Lerp(0.85f, 1.7f, huge)), rate = 2 * z * n / lag; int steps = Math.Clamp((int)MathF.Ceiling(dt * 120 - 1e-4f), 1, 12); float h = dt / steps;
+            float huge = Bare || wasSweeping || Swim > 0.1f || lying > 0 || act.Tail != 0 ? 0 : Num.Smooth(3, 18, r), z = 0.56f - 0.16f * huge; /* the tail of a giant weighs as much as a street: it comes late, swings past and takes its time */ float lag = Math.Clamp(C.TailLag / soft * (1 + 2.6f * huge), 0.2f, Num.Lerp(0.85f, 1.7f, huge)), rate = 2 * z * n / lag; int steps = Math.Clamp((int)MathF.Ceiling(dt * 120 - 1e-4f), 1, 12); float h = dt / steps;
             if (fresh) { Array.Clear(tailY); Array.Clear(tailX); Array.Clear(tailYv); Array.Clear(tailXv); }
             for (int i = 0; i < n; i++) { float e = (i + 1f) / n; tailYv[i] += 0.75f * al * e; tailXv[i] += 0.25f * af * e + tailKick.X * huge * e; tailYv[i] += tailKick.Y * huge * e; } tailKick = default;
             for (int k = 0; k < steps; k++)
