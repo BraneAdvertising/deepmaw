@@ -1,0 +1,57 @@
+# Who is in charge, and what it does by itself. One line, words of the same meaning, then what they set (Wide/Conduct.cs, core/Things/Nature.cs).
+# tame: it means well and obeys. wild: nobody holds it. free: it goes off by itself with what it has (wheels, wings, else it hops), but is no enemy.
+# fly roll walk swim hop spin: does that by itself. soar: flies without wings. glide, blow: for whoever holds it. burst: goes off in a cloud of confetti. act X: what one hears and sees of it.
+# mood X. seat steer leash switch: as if it had the part. A line that begins with @ is about things and not about words.
+tame, tamed, domesticated, domestic, trained, obedient, well-trained, well-behaved, broken-in, disciplined, docile, peaceful, helpful: tame
+loyal, faithful, devoted, trusty, trusted, my, our, pet, friendly, guard, rescue, police, working: tame
+remote-controlled, remote-control, radio-controlled, rc, remote-operated: tame steer +remote
+self-driving, driverless, autonomous, automatic, self-propelled, unmanned, self-moving: free
+runaway, escaped, disobedient, stray, unruly, stubborn, uncontrollable, out-of-control, rebellious, loose: free
+wild, untamed, feral, savage: wild
+haunted, possessed, cursed, bewitched, demonic, evil, enraged, furious, raging, rabid, berserk, mad, bloodthirsty, murderous: wild
+living, alive, sentient, magical, enchanted: free
+flying, airborne: fly
+floating, hovering, levitating, weightless, drifting: soar
+rolling, driving: roll
+walking, running, strolling, marching, crawling, creeping, wandering, galloping: walk
+swimming, diving, surfing: swim
+bouncing, hopping, jumping, leaping, skipping: hop
+spinning, rotating, twirling, whirling, revolving, turning: spin
+dancing: spin act dancing
+singing, humming, whistling, musical, yodelling, yodeling: act singing
+talking, speaking, chatty, chattering: act talking
+laughing, giggling: act laughing
+crying, weeping, sobbing: act crying
+screaming, shouting, howling, yelling, roaring: act screaming
+exploding, explosive, bursting, popping, self-destructing: burst
+shy, timid, bashful: mood shy
+hungry, starving, ravenous, greedy: mood hungry
+sleepy, drowsy, tired, exhausted, lazy: mood sleepy
+# what stands behind the thing, turned into one word (Behind.Clauses): nothing else follows from these
+as-tame: tame
+as-wild: wild
+as-free: free
+as-seat: seat
+@crane, telescope, remote control: steer
+@big button: switch
+@umbrella, parachute, parasol, kite: glide
+@fan, hair dryer, bellows: blow
+@airliner, plane, glider, helicopter, rocket: fly steer
+@flying saucer, hot air balloon: soar
+# living things that have no skeleton yet, and figures that move: they look about like the others
+@person, robot, ghost, hippo, rhino, ostrich, mouse, squirrel, snail, turtle, hedgehog, seal, lobster, turkey: walk mood lively
+@bull: walk mood lively
+@dragon: fly walk mood angry
+@crow, parrot, pigeon, songbird, flamingo, bee, butterfly: fly walk mood lively
+@fish, goldfish, clownfish: swim mood lively
+@skeleton: walk mood lively
+@swordfish: swim mood lively
+@swarm of bees: soar mood angry
+@tornado: spin roll
+@zeppelin: soar
+@slime: hop
+@jetpack: soar steer
+@clown, chef, postman, astronaut, alien, angel, elf, santa, magician, police officer, firefighter, doctor, butler, bride, king, knight, monster, gingerbread man: walk mood lively
+@fairy, bat, drone: fly mood lively
+@mermaid: swim mood lively
+@ant, caterpillar: walk mood lively

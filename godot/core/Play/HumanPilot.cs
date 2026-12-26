@@ -18,6 +18,8 @@ public sealed class HumanPilot
     float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ, chaseFrom, chaseAt = 1e9f, quit = -1; bool wound, held, wasBare; float takes = 1e9f;
     /// <summary>Set: it follows the sign to food as well (Lead); null: it does not look at it.</summary>
     public Lead Sign;
+    /// <summary>He knows nothing: when he sees nothing to eat he goes on where he looks, into the sea as well, instead of back to the town.</summary>
+    public bool Lost;
     /// <summary>The sign has once said "Houses" to one who can bite them: from then on it goes for houses as well.</summary>
     public bool Houses { get; private set; } int house = -1; float gnaw; readonly int[] doors = new int[64], bare = { -1, -1, -1, -1, -1, -1, -1, -1 }; int bares;
     public HumanPilot(Match m, uint seed) { g = m; rnd = new Rng(seed * 57 + 11); Array.Fill(skip, -1); nextRead = rnd.Range(12, 25); }
@@ -51,7 +53,7 @@ public sealed class HumanPilot
         if (prey < 0 && (think -= dt) <= 0) { prey = Seen(w, P); think = 0.4f; tries = 0; if (prey >= 0) Now = Doing.Eat; }
         if (prey >= 0) { float d = Dist(P, F.X[prey], F.Z[prey]); Head(P, MathF.Atan2(F.X[prey] - P.X, F.Z[prey] - P.Z)); P.In.Run = d > 4 * P.R + 2; Watch(w, P, dt); return; }
         /* nothing to eat in sight: a glance to the side, then on; from the edge back towards the town */
-        if (Now != Doing.Search || (look -= dt) <= 0) { Now = Doing.Search; look = rnd.Range(1.5f, 4); turnTo = P.Yaw + rnd.Range(-1.6f, 1.6f); if (w.Island.Inland(P.X, P.Z) < 4 * P.R && P.X * P.X + P.Z * P.Z < 9 * w.Island.R0 * w.Island.R0 /* not from the coast of another island */ && !(P.R > 40 && w.Isles is { Open: true }) /* a giant goes on over the sea */) turnTo = MathF.Atan2(-P.X, -P.Z) + rnd.Range(-0.5f, 0.5f); }
+        if (Now != Doing.Search || (look -= dt) <= 0) { Now = Doing.Search; look = rnd.Range(1.5f, 4); turnTo = P.Yaw + rnd.Range(-1.6f, 1.6f); if (!Lost && w.Island.Inland(P.X, P.Z) < 4 * P.R && P.X * P.X + P.Z * P.Z < 9 * w.Island.R0 * w.Island.R0 /* not from the coast of another island */ && !(P.R > 40 && w.Isles is { Open: true }) /* a giant goes on over the sea */) turnTo = MathF.Atan2(-P.X, -P.Z) + rnd.Range(-0.5f, 0.5f); }
         Head(P, turnTo); P.In.Run = true; Watch(w, P, dt);
     }
 
@@ -89,6 +91,7 @@ public sealed class HumanPilot
         /* a claw goes up: seen after a while, or not at all */
         bool wind = g.Brawl.Winding(o.Id) && d < 1.4f * theirs; if (wind && !wound) { react = rnd.Range(0.25f, 0.5f); if (rnd.Chance(0.4f)) { react = 9; } } if (!wind && wound && react > 0) Missed++; wound = wind;
         if (wind && react > 0 && (react -= dt) <= 0) { if (rnd.Chance(0.65f)) { guard = rnd.Range(0.5f, 0.9f); Guards++; } else { answer = 0.5f; Steps++; if (rnd.Chance(0.5f)) side = -side; } }
+        /* it keeps up its guard, or keeps away, until the blow has come: half a second and back in was right into the jaws of a big one */ if (wind && guard > 0) guard = MathF.Max(guard, 0.12f); if (wind && answer > 0) answer = MathF.Max(answer, 0.12f);
         if ((guard -= dt) > 0) { P.In.Guard = true; return true; }
         if ((answer -= dt) > 0) { Head(P, at + MathF.PI - 0.9f * side); P.In.Run = P.In.Guard = true; return true; } /* as the game teaches it: guard held, a step back and aside without turning its back */
         /* the other one has struck past it or into its guard: it has learned that this is the moment, and takes it three times in five; a guard held against it is answered with a leap */

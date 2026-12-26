@@ -65,7 +65,7 @@ public partial class Main : Node3D
         Look.Edge(hero); foreach (var (_, v) in others) Look.Edge(v);
         AddChild(camera = new ChaseCamera(Player));
         camera.Yaw = ArgF("yaw", camera.Yaw); camera.Pitch = ArgF("pitch", camera.Pitch); if (Arg("yaw") != null) Player.Yaw = Player.PrevYaw = camera.Yaw;
-        AddChild(controls = new Controls(camera)); if (shot == null && Arg("nosound") == null && Arg("walkshots") == null && Arg("reel") == null) { Lap.Load("controls, camera, edges"); AddChild(sound = new Sounds.SoundView(World, Player) { Sky = stage.Look, Birds = stage.Pets, Swimmers = life }); sound.Hear(stage.Fx); Lap.Load("sound"); }
+        AddChild(controls = new Controls(camera)); if (shot == null && Arg("nosound") == null && Arg("walkshots") == null && Arg("reel") == null) { Lap.Load("controls, camera, edges"); AddChild(sound = new Sounds.SoundView(World, Player) { Sky = stage.Look, Birds = stage.Pets, Swimmers = life, Giants = isles.Stir }); sound.Hear(stage.Fx); Lap.Load("sound"); }
         var layer = new CanvasLayer(); AddChild(layer);
         layer.AddChild(hud = new Label { Position = new Vector2(24, 18) }); hud.AddThemeFontSizeOverride("font_size", 20); hud.AddThemeConstantOverride("outline_size", 6); hud.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f));
         if (Arg("company") != null) AddChild(new FightStage(this));   // pictures of fights, tools/dev/fgame.sh
@@ -98,7 +98,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
-        if (sound != null) sound.Silent = warm; if (warm) return; if (reel == null) { Play(delta); return; } if (hold-- > 0) return; hold = 1; reel.Take(); reel.Step(d => Play(d));
+        sound?.Covered(warm); if (warm) return; if (reel == null) { Play(delta); return; } if (hold-- > 0) return; hold = 1; reel.Take(); reel.Step(d => Play(d));
     }
     /* a film of moves (game/Scale/Reel.cs) */ Reel reel; int hold = 14; /* first every quality level is drawn once (Quality.Warm): that is no part of a film */ public float Start => Setup.StartR; public KaijuView Body => hero; public ChaseCamera Eye => camera; public void HuntOnce(ref Command k) { Player.In = k; Hunt(); k = Player.In; }
     readonly System.Collections.Generic.List<SimEvent> tread = new();

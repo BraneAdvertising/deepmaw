@@ -44,10 +44,10 @@ public static class Stuffs
         new("hair",        300, 0.04f,  120, true,  false, false, 0x1c1612, 0.85f, 0.0f),   // manes, tufts
         new("eye",        1050, 0.05f,   60, false, false, false, 0x0c0a08, 0.08f, 0.0f),
         // for things from words (Wide); appended, so that the numbers above stay
-        new("gold",      19300, 0.70f, 3000, false, true,  false, 0xf2ae24, 0.22f, 1.0f),
+        new("gold",      19300, 0.70f, 3000, false, true,  false, 0xf0c470, 0.18f, 1.0f),
         new("silver",    10500, 0.70f, 3500, false, true,  false, 0xdfe3e8, 0.20f, 1.0f),
         new("copper",     8960, 0.75f, 4000, false, true,  false, 0xd2683a, 0.30f, 1.0f),
-        new("brass",      8500, 0.80f, 5000, false, true,  false, 0xcdb040, 0.28f, 1.0f),
+        new("brass",      8500, 0.80f, 5000, false, true,  false, 0xc4a670, 0.24f, 1.0f),
         new("bronze",     8800, 0.85f, 5500, false, true,  false, 0x6e4a26, 0.40f, 0.9f),
         new("marble",     2700, 0.85f,  600, false, false, false, 0xe4e1da, 0.18f, 0.0f),
         new("brick",      1800, 0.75f,  250, false, false, false, 0x9a4f38, 0.90f, 0.0f),
@@ -77,6 +77,8 @@ public static class Stuffs
         new("honey",      1420, 0.01f,   10, false, false, true,  0xd88a18, 0.05f, 0.0f),
         new("glue",       1100, 0.02f,  400, false, false, false, 0xf2eedc, 0.10f, 0.0f),
         new("peel",        900, 0.03f,   25, false, false, true,  0xe8c028, 0.45f, 0.0f),
+        new("hull",       2700, 0.60f, 4000, false, true,  false, 0xffffff, 0.35f, 0.0f, 0.0015f),   // painted sheets riveted to one another: aircraft, trucks, ships
+        new("lacquer",     650, 0.35f,  900, true,  false, false, 0x0c0b0b, 0.16f, 0.0f),   // wood under many coats: pianos
     };
     static readonly Dictionary<string, Stuff> names = new();
     /// <summary>0 to 1: how badly a foot finds hold on it; how fast it holds a foot.</summary>

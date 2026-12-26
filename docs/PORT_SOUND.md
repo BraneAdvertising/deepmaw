@@ -10,7 +10,8 @@ State of 2026-12-24. Every clip with title, author, link and licence: `godot/LIC
 | more | helicopter and tank between teeth, the squid's hold, the last blow of a fight, beach guests, sails, headlines, islands that go under | tools/port/sound/free.py more | CC0 clips and synthesis |
 | street | things of the street that break and land, bushes, crushed and burning cars, prey cut off at the lips and its way down the throat, getting up, water that runs off, storeys and slabs, breath and weight of one that stands, FERROX's stamping, the tail of a blow; loops: fire, hydrant | tools/port/sound/street.py | CC0 clips already listed below, and synthesis |
 | stuffs | any thing by its stuff and size: glass, wood, metal, stone, soft, water, paper, plastic, each small, middle, big; breaks, falls, is struck, puts itself together, rolls | tools/port/sound/stuff.py stuffs | CC0 clips already listed below, and synthesis |
-| calls | voices of animals made from words, 21 families | tools/port/sound/stuff.py calls | CC0 clips, 33 new cuts from 23 clips, and 7 clips already listed |
+| calls | voices of animals made from words, 31 families | tools/port/sound/stuff.py calls | CC0 clips, and public domain recordings of the National Park Service and NOAA |
+| deeds | single notes, syllables, ticks, wing beats, drums from which deeds are put together | tools/port/sound/deeds.py | synthesis, and CC0 clips already listed below |
 | space | thin air, breath, a radio without a voice, bodies that are swallowed | tools/port/sound/free.py space | CC0 clips already listed below, and synthesis |
 | pieces | only with the option "New music": 27 pieces of music with their rests | tools/port/sound/music.py pieces | written and synthesised here |
 | voices, steps, town, flesh, loops | monsters, feet, people, brick, eating, falling houses, crash, car alarm, sirens, ray, charge, swimming, atomic blast | tools/port/sound/free.py | CC0 clips from FSD50K and synthesis |
@@ -96,6 +97,7 @@ Written by `tools/snd_src/proof.py`.
 | amb_city_night_wide | 120307_ManhattanWide01.wav | blaukreuz | https://freesound.org/s/212146/ | CC0 1.0 |
 | scream_m_4 | MAN SCREAM | queen_westeros | https://freesound.org/s/222589/ | CC0 1.0 |
 | drain_gurgle | drain gurgle 02.aiff | Kneedless | https://freesound.org/s/222879/ | CC0 1.0 |
+| call_swan_1, call_swan_2 | sangsvan-short.aiff | soundatADM | https://freesound.org/s/223697/ | CC0 1.0 |
 | beast_lion_lament_1, beast_lion_lament_2, beast_lion_lament_3, beast_lion_lament_4 | Lion lament | roman_cgr | https://freesound.org/s/223978/ | CC0 1.0 |
 | call_hen_1 | Chicken - Buck - 96kHz.wav | JarredGibb | https://freesound.org/s/233093/ | CC0 1.0 |
 | call_goose_1 | Goose - Horn 1 - 96kHz.wav | JarredGibb | https://freesound.org/s/233099/ | CC0 1.0 |
@@ -189,3 +191,21 @@ Written by `tools/snd_src/proof.py`.
 | dog_shepherd | dog growls.wav | klangfabrik | https://freesound.org/s/434049/ | CC0 1.0 |
 | anvil | Hammer hitting an anvil | draftcraft | https://freesound.org/s/434339/ | CC0 1.0 |
 <!-- /clips -->
+
+## Recordings of agencies of the United States
+
+Public domain by the word of the pages themselves, opened and read on 2026-12-26. The National Park Service and NOAA ask to be named; the credits do.
+
+| Our file(s) | Title | Author | Page | Terms |
+|---|---|---|---|---|
+| call_bear_1, call_bear_2, call_bear_3 | Grizzly Bear Vocalizations | NPS / Dan Bergum | https://www.nps.gov/yell/learn/photosmultimedia/grizzlysounds.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_deer_1 | Elk Bugle One | NPS / Neal Herbert | https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_deer_2 | Elk Bugle Two | NPS / Neal Herbert | https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_fawn_1, call_fawn_2, call_fawn_3 | Elk Calf | NPS / Shan Burson | https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_fox_1, call_fox_2, call_fox_3 | Red Fox | NPS / Shan Burson | https://www.nps.gov/yell/learn/photosmultimedia/sounds-redfox.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_wolf_1 | Wolf | NPS | https://www.nps.gov/subjects/sound/sounds-wolf.htm | public domain: "The files are in the public domain and may be downloaded" (NPS sound gallery) |
+| call_crocodile_1, call_crocodile_2 | Alligator | NPS | https://www.nps.gov/subjects/sound/sounds-alligator.htm | public domain: "The files are in the public domain and may be downloaded" (NPS sound gallery) |
+| call_eagle_1 | Bald Eagle | NPS | https://www.nps.gov/subjects/sound/sounds-bald-eagle.htm | public domain: "The files are in the public domain and may be downloaded" (NPS sound gallery) |
+| call_gull_1 | Western Gull | NPS | https://www.nps.gov/subjects/sound/sounds-western-gull.htm | public domain: "The files are in the public domain and may be downloaded" (NPS sound gallery) |
+| call_dolphin_1, call_dolphin_2 | Bottlenose dolphin | NOAA Fisheries, Passive Acoustics Group | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals | public domain: work of a federal agency; NOAA says of its content "Most of NOAA's information is in the public domain and CANNOT be copyrighted" and asks to be named |
+| call_whale_1, call_whale_2, call_whale_3, call_whale_4 | Humpback whale song | NOAA Fisheries, Passive Acoustics Group | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals | public domain: work of a federal agency; NOAA says of its content "Most of NOAA's information is in the public domain and CANNOT be copyrighted" and asks to be named |

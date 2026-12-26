@@ -30,7 +30,7 @@ public sealed class Nature
 
     public static Nature Of(Thing t)
     {
-        var n = new Nature { Mood = t.Mood, Rein = t.Rein, Can = t.Does }; var kind = Wish.KindOf(t); bool lives = t.Alive != null; if (kind == Kind.Vehicle) n.Can |= (t.Use & Use.Rolls) != 0 || t.Parts.Exists(static p => p.Joint.Kind == Making.Hold.Wheel) ? Can.Roll : t.Floats ? Can.Swim : Can.None;
+        const Can held = Can.Glide | Can.Blow; /* for whoever has it in the hand: nothing it does by itself */ var n = new Nature { Mood = t.Mood, Rein = t.Rein, Can = t.Does }; var kind = Wish.KindOf(t); bool lives = t.Alive != null; if (kind == Kind.Vehicle) n.Can |= (t.Use & Use.Rolls) != 0 || t.Parts.Exists(static p => p.Joint.Kind == Making.Hold.Wheel) ? Can.Roll : t.Floats ? Can.Swim : Can.None;
         float span = 0, air = 0, disc = 0; foreach (var p in t.Parts) if ((p.Jobs & Job.Flies) != 0)
         {
             V c = p.Pose.Place(p.Middle); float x = MathF.Abs(p.Pose.Right.X) * p.Half.X + MathF.Abs(p.Pose.Up.X) * p.Half.Y + MathF.Abs(p.Pose.Ahead.X) * p.Half.Z; if (p.Name.Contains("wing")) { span = MathF.Max(span, MathF.Abs(c.X) + x); n.Flaps |= t.Flies; } else if (p.Name.Contains("rotor") || p.Name.Contains("propeller")) disc = MathF.Max(disc, 2 * p.Half.Length);
@@ -40,7 +40,7 @@ public sealed class Nature
         if (lives) { n.Can |= t.Alive.Way == Life.Way.Swim ? Can.Swim : t.Alive.Way == Life.Way.Fly ? Can.Fly | Can.Walk : Can.Walk; n.Pace = Life.Gait.Hurry(t.Alive) * (1 + 0.6f * t.Speed); if (t.Alive.Way == Life.Way.Fly) n.Lift = MathF.Max(n.Lift, 1.6f * t.Weight); } else n.Pace = (n.Can & Can.Roll) != 0 ? Math.Clamp(5 + 1.6f * MathF.Pow(t.Weight, 0.25f), 6, 16) * (1 + 0.5f * t.Speed) : (1.6f + MathF.Sqrt(t.Size.Length)) * (1 + 0.5f * t.Speed);
         /* the words come first, then what it is */
         bool wild = (n.Rein & Rein.Wild) != 0, given = !wild && (n.Rein & (Rein.Steer | Rein.Tame | Rein.Leash | Rein.Switch)) != 0; bool will = lives || wild || t.Mood is not (null or "" or "sleeping" or "sleepy"); if (will && !lives && (n.Can & (Can.Fly | Can.Roll | Can.Walk)) == 0) n.Can |= Can.Hop;   // a toaster with a temper has no feet
-        n.Manner = t.Mood is "sleeping" or "sleepy" ? Manner.Lies : will && !((n.Rein & Rein.Steer) != 0 && !wild) ? Manner.Wills : given ? Manner.Waits : kind == Kind.Vehicle && !t.Flies && t.Does == Can.None ? Manner.Waits : (n.Can & (Can.Fly | Can.Hop | Can.Spin)) != 0 || t.Does != Can.None ? Manner.Does : Manner.Lies;
+        n.Manner = t.Mood is "sleeping" or "sleepy" ? Manner.Lies : will && !((n.Rein & Rein.Steer) != 0 && !wild) ? Manner.Wills : given ? Manner.Waits : kind == Kind.Vehicle && !t.Flies && (t.Does & ~held) == Can.None ? Manner.Waits : (n.Can & (Can.Fly | Can.Hop | Can.Spin)) != 0 || (t.Does & ~held) != Can.None ? Manner.Does : Manner.Lies;
         n.Places(t); return n;
     }
 
@@ -69,6 +69,8 @@ public interface IScene
     float Water(float x, float z);
     /// <summary>The nearest of a kind for this thing, if there is one near enough to matter.</summary>
     bool Near(Body from, Whom whom, out V at, out float size);
+    /// <summary>Is it night?</summary>
+    bool Dark => false;
 }
 
 /// <summary>Somebody who hangs on a thing, stands or sits on it, is in it, or has it in the hands.</summary>
@@ -80,10 +82,10 @@ public sealed class Rider
 }
 
 /// <summary>What a thing is about.</summary>
-public sealed class Ongoing { public Body Body; public Nature Nature; public float Breath = 40 /* seconds it can still fly with all it has */, Beat /* turns of its wings, for the picture and the sound */, Next, Yaw, Share /* what it can lift by what it must */; public bool On = true, Strains; public Whom? After; }
+public sealed class Ongoing { public Body Body; public Nature Nature; public float Breath = 40 /* seconds it can still fly with all it has */, Beat /* turns of its wings, for the picture and the sound */, Next, Yaw, Share /* what it can lift by what it must */; public bool On = true, Strains; public Whom? After; /* which of its deeds it is doing in this step, a bit for each; and how long a touch still works on it */ public ulong Acts; internal float Touch; }
 
 /// <summary>Things live: they rise, roll, hop, go after somebody, carry whoever holds on, obey whoever holds the reins. Call Step before Bodies.Step. The same on every PC for the same calls; no dice.</summary>
-public sealed class Doings
+public sealed partial class Doings
 {
     readonly Bodies bodies; readonly IGround ground; readonly IScene scene; public readonly Dictionary<int, Ongoing> All = new(); public readonly List<Rider> Riders = new(); readonly List<int> gone = new();
     public Doings(Bodies b, IGround g, IScene s) { bodies = b; ground = g; scene = s; }
@@ -101,14 +103,15 @@ public sealed class Doings
 
     public void Step(float dt)
     {
-        for (int i = Riders.Count - 1; i >= 0; i--) if (Riders[i].On.Gone) Riders.RemoveAt(i); foreach (var b in bodies.All) if (!b.Gone && !b.Piece) Live(Of(b), dt); gone.Clear(); foreach (var (id, d) in All) if (d.Body.Gone) gone.Add(id); foreach (int id in gone) All.Remove(id);
+        Out.Clear();         for (int i = Riders.Count - 1; i >= 0; i--) if (Riders[i].On.Gone) Riders.RemoveAt(i); for (int i = 0, n = bodies.All.Count; i < n && i < bodies.All.Count; i++) if (bodies.All[i] is { Gone: false, Piece: false } b) Live(Of(b), dt); /* one that breaks here adds its pieces */ gone.Clear(); foreach (var (id, d) in All) if (d.Body.Gone) gone.Add(id); foreach (int id in gone) All.Remove(id);
     }
 
     void Live(Ongoing d, float dt)
     {
-        var b = d.Body; var n = d.Nature; if (b.Age < 0.6f) return; float load = 0; Rider hand = null; foreach (var r in Riders) if (r.On == b) { if (r.Hold.How == Grasp.Take) return; /* it is in somebody's hands */ load += r.Weight; r.Steers = n.Steered && r.Hold.How != Grasp.Hang; if (r.Steers) hand ??= r; }
+        var b = d.Body; var n = d.Nature; if (b.Age < 0.6f) return; float load = 0; Rider hand = null; Hours(d, dt); foreach (var r in Riders) if (r.On == b) { if (r.Hold.How == Grasp.Take) return; /* it is in somebody's hands */ load += r.Weight; r.Steers = n.Steered && r.Hold.How != Grasp.Hang; if (r.Steers) hand ??= r; }
         float ahead = 0, turn = 0, up = 0; bool goes = false; d.After = null;
-        if (n.Manner == Manner.Waits || hand != null && n.Steered) { if (hand == null) { if ((n.Rein & Rein.Leash) == 0 || !scene.Near(b, Whom.Maker, out V m, out _)) { if (n.Manner == Manner.Waits) { d.Share = 0; return; } } else { d.After = Whom.Maker; goes = Toward(m, 2.5f, out ahead, out turn); } } else { ahead = hand.Ahead; turn = hand.Turn; up = hand.Up; goes = true; } }
+        if (hand == null && Does(d, dt, out ahead, out turn, out up)) goes = true;   /* what the words told it to do comes before what it would do (Deeds.cs) */
+        else if (n.Manner == Manner.Waits || hand != null && n.Steered) { if (hand == null) { if ((n.Rein & Rein.Leash) == 0 || !scene.Near(b, Whom.Maker, out V m, out _)) { if (n.Manner == Manner.Waits) { d.Share = 0; return; } } else { d.After = Whom.Maker; goes = Toward(m, 2.5f, out ahead, out turn); } } else { ahead = hand.Ahead; turn = hand.Turn; up = hand.Up; goes = true; } }
         else if (n.Manner == Manner.Wills) goes = Will(out ahead, out turn, out up);
         else if (n.Manner == Manner.Does) { goes = d.On; ahead = 0.35f; turn = 0.25f; up = 1; }
         if (!goes) { if ((n.Can & Can.Walk) != 0) b.Grip = 1; return; } V at = b.Centre; float floor = ground.Floor(at.X, b.Foot + 0.3f, at.Z), over = b.Foot - floor; bool stands = over < 0.12f; float all = b.Weight + load;

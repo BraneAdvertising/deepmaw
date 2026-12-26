@@ -10,8 +10,8 @@ horse
   marks: mane, long face, hoofs
   made of: fur
   vary: 0.05
-  coat.1: back 6b3a1e | second 6b3a1e | belly 5e341c | ends 17120f | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
-  coat.2: back 8a4b25 | second 8a4b25 | belly 7c4623 | ends 7a4524 | mane 9a6a3c | pattern plain | size 0.4 | share 0 | hair 0.005
+  coat.1: back 5f3a24 | second 5f3a24 | belly 553421 | ends 1b1613 | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
+  coat.2: back 75482c | second 75482c | belly 80563a | ends 4a3122 | mane 9a7048 | pattern plain | size 0.4 | share 0 | hair 0.005
   coat.3: back 9a9791 | second 6d6b68 | belly 8d8a84 | ends 3a3836 | mane 18120f | pattern shades | size 0.12 | share 0.35 | hair 0.005
   coat.4: back 2a201a | second 2a201a | belly 241c17 | ends 14100e | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
   neck.thick: 1.12
@@ -88,9 +88,10 @@ dog
   vary: 0.09
   gait: gait | flex 0.22 | lift 0.14
   coat.1: back b98a4e | second b98a4e | belly d2b07c | ends c79c62 | pattern plain | size 0.2 | share 0 | hair 0.012
-  coat.2: back 1d1917 | second 1d1917 | belly 241f1c | ends 1d1917 | pattern plain | size 0.2 | share 0 | hair 0.012
+  coat.2: back 2b2521 | second 2b2521 | belly 3a302a | ends 4a3a2e | pattern plain | size 0.2 | share 0 | hair 0.012
   coat.3: back 5a3620 | second 5a3620 | belly 65402a | ends 5a3620 | pattern plain | size 0.2 | share 0 | hair 0.012
-  coat.4: back 2a211b | second 9a6b3c | belly a87a48 | ends a87a48 | pattern fields | size 0.22 | share 0.4 | hair 0.015
+  coat.4: back 2a231f | second 85623f | belly 9a7650 | ends 9a7650 | pattern fields | size 0.22 | share 0.4 | hair 0.015
+  coat.face: share 0.96 | size 0.3
   trunk.deep: 0.93
   trunk.wide: 0.92
   ear.long: 1.2
@@ -100,7 +101,7 @@ dog
   body: chain | cuts 3 6 8 | root 1 | neck 6 | names rump, chest, neck, upper neck | slices
     -0.36 0.5 -0.35 0.42 0.024  -0.33 0.55 -0.31 0.36 0.056  -0.24 0.585 -0.21 0.38 0.07  -0.1 0.585 -0.09 0.39 0.07  0.06 0.58 0.06 0.32 0.08  0.19 0.6 0.21 0.275 0.084
     0.28 0.62 0.33 0.32 0.072  0.34 0.665 0.41 0.41 0.058  0.4 0.73 0.46 0.53 0.05  0.45 0.77 0.5 0.61 0.044
-  head: chain | on upper neck | role head | sides 14 | soft 0.04 | slices
+  head: chain | on upper neck | role head | coat face | sides 14 | soft 0.04 | slices
     0.4 0.77 0.43 0.66 0.05  0.45 0.815 0.47 0.625 0.075  0.53 0.81 0.52 0.635 0.072  0.575 0.755 0.57 0.655 0.048  0.63 0.74 0.615 0.66 0.038  0.675 0.73 0.66 0.668 0.033
     0.685 0.71 0.675 0.68 0.016
   jaw: fix | on head | role bites | at 0 0.66 0.51 | slices
@@ -132,10 +133,10 @@ cat
   made of: fur
   vary: 0.07
   gait: gait | flex 0.28 | lift 0.12 | nod 0.03
-  coat.1: back 7a6a56 | second 2c241d | belly b8a890 | ends 8a7a66 | pattern stripes | size 0.05 | share 0.42 | hair 0.008
+  coat.1: back 7a6a56 | second 463a2f | belly b8a890 | ends 8a7a66 | pattern stripes | size 0.05 | share 0.42 | hair 0.008
   coat.2: back b8783c | second 86481c | belly d9b48a | ends d2a878 | pattern stripes | size 0.05 | share 0.42 | hair 0.008
-  coat.3: back 7c7a78 | second 3a3836 | belly aeaaa6 | ends 918e8a | pattern stripes | size 0.05 | share 0.42 | hair 0.008
-  coat.face: size 0.022 | share 0.3
+  coat.3: back 7c7a78 | second 55524f | belly aeaaa6 | ends 918e8a | pattern stripes | size 0.05 | share 0.42 | hair 0.008
+  coat.face: size 0.022 | share 0.2
   root: chest
   nods: neck, upper neck, head
   body: chain | cuts 3 6 7 | root 1 | neck 6 | sides 20 | fine 5 | names rump, chest, neck, upper neck | slices
@@ -430,7 +431,8 @@ lion
   eyes/colour: b07a20
   nose/size: 0.0115 0.008 0.010
   nose/colour: 3a2622
-  mane: ruff | on upper neck | of hair | colour mane | second mane2 | count 27 | at 0 0.276 0.224 | r 0.047 | long 0.070 | thick 0.0115 | step 0.22 | rows 4
+  mane: ruff | on upper neck | of hair | colour mane | second mane2 | count 25 | at 0 0.274 0.236 | r 0.048 | long 0.090 | thick 0.0120 | step 0.20 | rows 4
+  under mane: ball | on upper neck | of hair | colour 4e2a16 | r 0.068 | at 0 0.262 0.192
   tuft: spike | on tail 5 | of hair | colour mane | r 0.007 0.004 | most 0.016 | line 0 0.345 -0.403  0 0.38 -0.398  0 0.42 -0.392
   tail.thick: 0.7
   tail.tilt: 75
@@ -679,7 +681,7 @@ shark
   like: whale
   size: high 0.8 1.9 | kg 180 900 | pace 0.8 2.2 | source own knowledge
   marks: upright pointed fin on the back, upright tail, white belly
-  made of: scale
+  made of: chitin
   gait: gait | wave 0.10 | tail sideways
   trunk.wide: 0.9
   long: 3.9
@@ -699,6 +701,11 @@ shark
   fluke: fix | on tail 5 | role cuts water | coat flipper | sides 10 | fine 3 | at 0 0 -1.7 | slices -1.58 0.07 -1.84 0.02 0.03  -1.84 0.36 -2.03 0.30 0.02  -2.12 0.72 -2.20 0.67 0.006
   lower fluke: fix | on tail 5 | role cuts water | coat flipper | sides 10 | fine 3 | at 0 0 -1.7 | slices -1.58 -0.05 -1.82 0.0 0.03  -1.76 -0.24 -1.90 -0.20 0.018  -1.93 -0.45 -1.97 -0.43 0.005
   belly fin: fix | pair | on tail 2 | role cuts water | coat flipper | view above | at 0.1 -0.25 -0.4 | slices 0.08 -0.30 -0.55 0.03 -0.20  0.24 -0.46 -0.62 0.015 -0.28  0.34 -0.60 -0.66 0.004 -0.32
+  gill 1: spike | pair | on trunk | of hide | colour 1c2328 | r 0.012 0.006 | flat 0.5 | line 0.272 0.14 0.83  0.300 0.0 0.80  0.278 -0.15 0.83
+  gill 2: spike | pair | on trunk | of hide | colour 1c2328 | r 0.012 0.006 | flat 0.5 | line 0.265 0.14 0.91  0.293 0.0 0.88  0.271 -0.15 0.91
+  gill 3: spike | pair | on trunk | of hide | colour 1c2328 | r 0.012 0.006 | flat 0.5 | line 0.257 0.14 0.99  0.285 0.0 0.96  0.263 -0.15 0.99
+  gill 4: spike | pair | on trunk | of hide | colour 1c2328 | r 0.012 0.006 | flat 0.5 | line 0.248 0.14 1.07  0.276 0.0 1.04  0.254 -0.15 1.07
+  gill 5: spike | pair | on trunk | of hide | colour 1c2328 | r 0.012 0.006 | flat 0.5 | line 0.238 0.14 1.15  0.266 0.0 1.12  0.244 -0.15 1.15
   mouth: fix | on trunk | role bites | of hide | colour 4a1c1c | at 0 -0.2 1.5 | sides 12 | slices 1.36 -0.21 1.36 -0.285 0.19  1.52 -0.165 1.52 -0.225 0.175  1.66 -0.125 1.655 -0.155 0.115
 
 dolphin

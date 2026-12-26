@@ -23,7 +23,7 @@ public static class UiSettings
     /// <summary>PressOnce: running, guarding, crouching and the heat ray stay on after one press until the next. HoldToTap: holding the key counts as pressing it again and again.</summary>
     public static bool PressOnce, HoldToTap;
     // game
-    public static bool Imperial, ColourBlind, LessMotion; public static float Shake = 1; public static bool Gore = true; /* Flashing: off = nothing on the screen may flash; every effect has to ask */ public static bool Flashing = true, Hints = true; public static string HudLook = "quiet", /* how friends see this player online, "" = by number */ Called = "";
+    public static bool Imperial, ColourBlind, LessMotion; public static float Shake = 1; public static bool Gore = true; /* Flashing: off = nothing on the screen may flash; every effect has to ask */ public static bool Flashing = true, Hints = true; /* the whole HUD from the first moment, as it was before Calm.cs */ public static bool ShowAll; public static string HudLook = "quiet", /* how friends see this player online, "" = by number */ Called = "";
 
     /// <summary>The names are those of game/Input/Controls.cs, the keys those of the web version. Alt: a second key that stays as long as nothing else uses it.</summary>
     public record Act(string Id, string Name, Key Key, JoyButton Pad = JoyButton.Invalid, MouseButton Mouse = MouseButton.None, Key Alt = Key.None);
@@ -114,15 +114,15 @@ public static class UiSettings
         ("picture", "quality", () => Quality, v => Quality = v.AsString()), ("picture", "window", () => Window, v => Window = v.AsString()), ("picture", "monitor", () => Monitor, v => Monitor = v.AsInt32()), ("picture", "cap", () => Cap, v => Cap = v.AsInt32()), ("picture", "fov", () => Fov, v => Fov = Mathf.Clamp(v.AsSingle(), 50, 80)), ("picture", "text_size", () => TextSize, v => TextSize = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.2f)), ("picture", "show_fps", () => ShowFps, v => ShowFps = v.AsBool()),
         ("sound", "volume", () => Volume, v => Volume = v.AsSingle()), ("sound", "music", () => Music, v => Music = v.AsSingle()), ("sound", "effects", () => Effects, v => Effects = v.AsSingle()), ("sound", "voices", () => Voices, v => Voices = v.AsSingle()), ("sound", "new_music", () => NewMusic, v => NewMusic = v.AsBool()), ("sound", "subtitles", () => Subtitles, v => Subtitles = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.35f)), ("sound", "subtitle_field", () => SubField, v => SubField = Mathf.Clamp(v.AsSingle(), 0, 1)),
         ("controls", "look_speed", () => LookSpeed, v => LookSpeed = Mathf.Clamp(v.AsSingle(), 0.25f, 2.5f)), ("controls", "invert_look", () => InvertLook, v => InvertLook = v.AsBool()), ("controls", "vibration", () => Vibration, v => Vibration = v.AsBool()), ("controls", "press_once", () => PressOnce, v => PressOnce = v.AsBool()), ("controls", "hold_to_tap", () => HoldToTap, v => HoldToTap = v.AsBool()),
-        ("game", "flashing", () => Flashing, v => Flashing = v.AsBool()), ("game", "hints", () => Hints, v => Hints = v.AsBool()),
+        ("game", "flashing", () => Flashing, v => Flashing = v.AsBool()), ("game", "hints", () => Hints, v => Hints = v.AsBool()), ("game", "show_all", () => ShowAll, v => ShowAll = v.AsBool()),
         ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()), ("game", "called", () => Called, v => Called = Deepmaw.Net.CardText.Clean(v.AsString())), ("game", "home", () => (long)home, v => home = (uint)v.AsInt64()),
-        ("matches", "duel", () => Picked[0], v => Picked[0] = v.AsString()), ("matches", "feast", () => Picked[1], v => Picked[1] = v.AsString()), ("matches", "free", () => Picked[2], v => Picked[2] = v.AsString()), ("matches", "survival", () => Picked[3], v => Picked[3] = v.AsString()),
+        ("matches", "maker", () => Picked[4], v => Picked[4] = v.AsString()), ("matches", "duel", () => Picked[0], v => Picked[0] = v.AsString()), ("matches", "feast", () => Picked[1], v => Picked[1] = v.AsString()), ("matches", "free", () => Picked[2], v => Picked[2] = v.AsString()), ("matches", "survival", () => Picked[3], v => Picked[3] = v.AsString()),
     };
     /// <summary>Chance made it once on this PC; only the host of a match hears it, to give a friend whose game had to be started anew the old place (core/Net, GuestSession.Home).</summary>
     public static uint HomeNumber() { if (home == 0) { home = (uint)System.Random.Shared.NextInt64(1, 1L << 32); Save(); } return home; }
     static uint home;
     /// <summary>The last choice on the page of each mode (core/Modes/Choices.cs), in the order of ModeKind.</summary>
-    public static readonly string[] Picked = { "", "", "", "" };
+    public static readonly string[] Picked = { "", "", "", "", /* the maker */ "" };
     static bool Whole(string text) => text.Length > 0 && new ConfigFile().Parse(text) == Error.Ok;
     public static void Load()
     {
