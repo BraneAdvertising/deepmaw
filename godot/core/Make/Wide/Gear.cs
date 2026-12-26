@@ -9,6 +9,8 @@ public readonly record struct Fitting(string What, uint? Colour, int Count, floa
 /// <summary>"With saddle and reins", "on a leash", "with a captain on top", "pulled by two hens": real parts, each at its place on any thing, named so that Jobs knows what they are for. What it then does with them is not decided here.</summary>
 public sealed partial record Wish
 {
+    /// <summary>"For three", "with five seats": Thing.Seats. 0: not said.</summary>
+    public int Seats { get; init; }
     public IReadOnlyList<Fitting> Gear { get; init; } /// <summary>Who or what is on top of it: a rider, a captain, a trampoline on deck.</summary>
     public Phrase Rider { get; init; } /// <summary>What it is harnessed behind.</summary>
     public Phrase Pull { get; init; }

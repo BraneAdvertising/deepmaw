@@ -138,6 +138,9 @@ public interface INetSim
     bool Wants(out (string text, float x, float y, float z, float yaw) wish) { wish = default; return false; }
     /// <summary>host: nothing was heard of this seat for two seconds; it may come back</summary>
     void Silent(int seat) { }
+    /// <summary>host: what one seat hears of another when it speaks; whether both are of one side</summary>
+    Ear Hears(int from, int to) => new(Hearing.Plain, 1, false);
+    bool Mates(int from, int to) => true;
     /// <summary>host: whose body this seat moves now, if that can change (the maker's lobby); -1: as it was given</summary>
     int ActorAt(int seat) => -1;
     /// <summary>host: how the player of a seat wants to be called and which monster it wants to be</summary>
@@ -150,6 +153,8 @@ public interface INetSim
 public interface ITransport
 {
     void Send(int peer, ReadOnlySpan<byte> data, bool reliable);
+    /// <summary>speech: on a way of its own, never sent again</summary>
+    void Voice(int peer, ReadOnlySpan<byte> data) => Send(peer, data, false);
     /// <summary>next thing that arrived; kind Data writes into the buffer</summary>
     bool Poll(byte[] buffer, out int peer, out int length, out NetSignal signal);
     void Drop(int peer);
@@ -158,7 +163,7 @@ public enum NetSignal { Data, Connected, Gone }
 
 public static class NetConst
 {
-    public const int Version = 25, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    public const int Version = 26, Rate = 60, MaxPlayers = 4, MaxActors = 32;
     /// <summary>Different for every build of the game: two files that are not the same do not play together, even if nobody thought of the number above. The same source gives the same one.</summary>
     public static readonly uint Build = SourcePrint.Number; /* made while building, from the text of all sources of the core (Core.csproj): the same for Windows, Linux and the Mac */
     public const int SnapEvery = 3;         // 20 snapshots a second
@@ -176,5 +181,5 @@ public static class NetConst
     private const int Line = 1900000000; private const double Octave = 4e6;
     public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
-internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again, Card, Awake, Wish }
+internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again, Card, Awake, Wish, Voice, Say }
 public enum Refusal : byte { Full = 1, Version, Closed }

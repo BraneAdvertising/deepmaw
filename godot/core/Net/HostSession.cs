@@ -13,7 +13,7 @@ public sealed class HostSession
     private const int Ring = 64;                             // ticks of inputs and of history
     private sealed class Guest
     {
-        public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag, Heard, Seq; public bool Awake;
+        public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag, Heard, Seq; public bool Awake; public Tap Voice, Lines;
         public string Name = "", NewName = ""; public uint Home; public int NewKind, CardAt = -9999, Since; public bool NewCard; public float Doubts; public ulong Token; public bool In; public int GoneAt = -1;
         public PlayerInput Last; public int LastTick = -1, SeenTick = -1; public ushort Owed; public readonly PlayerInput[] In_ = new PlayerInput[Ring]; public readonly int[] InTick = new int[Ring];
         public readonly Frame[] Held = new Frame[32]; public int Late, Missing;
@@ -63,6 +63,23 @@ public sealed class HostSession
     public bool IsIn(int seat) => seat >= 0 && seat < _seats && _g[seat].In;
     /// <summary>inputs that came too late / were not there at their tick, since the start</summary>
     public (int late, int missing) InputTrouble(int seat) => (_g[seat].Late, _g[seat].Missing);
+
+    // ---- voice and text (VoiceNet.cs)
+    /// <summary>what this PC's own player hears, and reads</summary>
+    public readonly Queue<Spoken> Heard = new(); public readonly Queue<Line> Read = new(); private ushort _spoke; private Tap _lines; private readonly byte[] _say = new byte[1024]; public long VoiceOut;
+    /// <summary>a piece of the own voice; every 20 ms one while it speaks, the number goes on in a pause (skip)</summary>
+    public void Speak(byte[] piece) { if (piece.Length is > 0 and <= Talk.Largest) Passes(0, ++_spoke, piece); }
+    public bool Say(bool team, string text) { text = Talk.Clean(text); if (text.Length == 0 || !_lines.Take(Tick, Talk.Lines / (float)Talk.Within, Talk.Lines)) return false; Tells(0, team, text); return true; }
+    private void Passes(int from, ushort seq, byte[] d)
+    {
+        for (int s = 0; s < _seats; s++) { if (s == from || !_g[s].In || s > 0 && !_g[s].Awake) continue; Ear e = _sim.Hears(from, s); if (e.How == Hearing.None) continue; if (s == 0) { if (Heard.Count < 256) Heard.Enqueue(new(from, e, seq, d)); continue; } var w = new BitWriter(_say); w.U((uint)Msg.Voice, 8); w.U((uint)from, 3); w.U((uint)e.How, 3); w.U((uint)(Math.Clamp(e.Level, 0, 1) * 63), 6); w.Bool(e.Muffled); w.U(seq, 16); w.U((uint)d.Length, 8); foreach (byte b in d) w.U(b, 8); _net.Voice(_g[s].Peer, _say.AsSpan(0, w.Bytes)); VoiceOut += w.Bytes; }
+    }
+    private void Tells(int from, bool team, string text)
+    {
+        for (int s = 0; s < _seats; s++) { if (!_g[s].In || team && s != from && !_sim.Mates(from, s)) continue; if (s == 0) { if (Read.Count < 64) Read.Enqueue(new(from, team, text)); continue; } var w = new BitWriter(_say); w.U((uint)Msg.Say, 8); w.U((uint)from, 3); w.Bool(team); PutText(ref w, text); Send(_g[s].Peer, _say.AsSpan(0, w.Bytes), true); }
+    }
+    internal static void PutText(ref BitWriter w, string text) { byte[] t = System.Text.Encoding.UTF8.GetBytes(text); w.U((uint)t.Length, 9); foreach (byte b in t) w.U(b, 8); }
+    internal static string TakeText(ref BitReader r) { int n = (int)r.U(9); if (n > 4 * Talk.Letters || r.BitsLeft < n * 8) return ""; var t = new byte[n]; for (int i = 0; i < n; i++) t[i] = (byte)r.U(8); return Talk.Clean(System.Text.Encoding.UTF8.GetString(t)); }
 
     /// <summary>one step of 1/60 s</summary>
     public void Step()
@@ -118,6 +135,8 @@ public sealed class HostSession
             else if (m == Msg.Card) { int kind = (int)r.U(8); string name = CardText.Read(ref r); if (!r.Bad && kind < 12) { g.NewCard = true; g.NewKind = kind; g.NewName = name; } }
             else if (m == Msg.Doubt) { int id = (int)r.U(16); if (!r.Bad && g.Doubts < 8) { g.Doubts++; _sim.Doubted(id); } }
             else if (m == Msg.Wish) { int n = (int)r.U(9); if (n <= 400) { Span<byte> t = stackalloc byte[n]; for (int i = 0; i < n; i++) t[i] = (byte)r.U(8); float x = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), y = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), z = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), yaw = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))); if (!r.Bad) _sim.Wish(g.Seat, System.Text.Encoding.UTF8.GetString(t), x, y, z, yaw); } }
+            else if (m == Msg.Voice) { int seq = (int)r.U(16), n = (int)r.U(8); if (n is 0 or > Talk.Largest || r.BitsLeft < n * 8 || !g.Voice.Take(Tick, Talk.PerSecond, Talk.PerSecond / 2)) continue; var d = new byte[n]; for (int i = 0; i < n; i++) d[i] = (byte)r.U(8); Passes(g.Seat, (ushort)seq, d); }
+            else if (m == Msg.Say) { bool team = r.Bool(); if (TakeText(ref r) is { Length: > 0 } text && g.Lines.Take(Tick, Talk.Lines / (float)Talk.Within, Talk.Lines)) Tells(g.Seat, team, text); }
             else if (m == Msg.Bye) { Leave(g, false); _net.Drop(peer); }
             }
             catch (Exception x) { Faults++; LastFault = x.ToString(); if (g is { In: true }) Leave(g, true); _net.Drop(peer); }   // whatever it was: the others play on

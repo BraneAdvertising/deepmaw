@@ -11,6 +11,29 @@ public partial class StirView : Node3D
     sealed class Body { public SeaAnimal It; public string Kind; public int Seen; } readonly Dictionary<int, Body> on = new(); readonly Dictionary<string, Stack<Body>> spare = new(); readonly List<int> gone = new(); int frame;
     readonly int[] best = new int[Most]; readonly float[] key = new float[Most]; readonly bool[] air; readonly float[] blow;
     readonly int[] fire = new int[Burning]; readonly float[] near = new float[Burning]; readonly float[] heat, puff, bomb;
+    const int Seen = 3; readonly MeshInstance3D[] storm = new MeshInstance3D[Seen]; readonly int[] which = new int[Seen]; readonly float[] off = new float[Seen]; ShaderMaterial cloud; float turned; int eaten = -1; float gone_ = 1; Monster by;
+    public override void _Ready()
+    {
+        const int A = 96, R = 26; var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); st.SetNormal(Vector3.Up); st.AddVertex(Vector3.Zero); for (int r = 1; r <= R; r++) for (int a = 0; a < A; a++) { float d = MathF.Pow((float)r / R, 1.35f), th = a * MathF.Tau / A; st.SetNormal(Vector3.Up); st.AddVertex(new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d)); }
+        for (int a = 0; a < A; a++) { int b = (a + 1) % A; st.AddIndex(0); st.AddIndex(1 + a); st.AddIndex(1 + b); for (int r = 0; r + 1 < R; r++) { int o = 1 + r * A, p = o + A; st.AddIndex(o + a); st.AddIndex(p + a); st.AddIndex(p + b); st.AddIndex(o + a); st.AddIndex(p + b); st.AddIndex(o + b); } }
+        cloud = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/cyclone.gdshader"), RenderPriority = 21 /* over the clouds */ }; var m = st.Commit(); m.SurfaceSetMaterial(0, cloud);
+        for (int i = 0; i < Seen; i++) { AddChild(storm[i] = new MeshInstance3D { Mesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Scale = Vector3.One * 1e-3f, Position = Vector3.Down * 5 }); RenderingServer.InstanceSetIgnoreCulling(storm[i].GetInstance(), true); which[i] = -1; }   // drawn once while the game loads, for its program
+    }
+    /// <summary>The three cyclones nearest in their own widths; the one that is swallowed winds up and goes down the throat.</summary>
+    void Storms(Vector3 eye, float hero, float dt)
+    {
+        if (EmptyGuard.Loading) return; turned += dt; cloud.SetShaderParameter(Names.Of("turn"), 0.10f * turned); int n = 0; if (hero > 900) for (int i = 0; i < h.Storms.Count; i++)
+        {
+            var c = h.Storms[i]; bool going = i == eaten && gone_ < 1; if (!going && !w.Isles.There(c.Food)) continue; var (x, z) = c.At(w.Time); float d = going ? 0 : new Vector2(x - eye.X, z - eye.Z).Length() / c.Size; if (d > 60 || n == Seen && d >= off[n - 1]) continue; int k = n < Seen ? n++ : Seen - 1; while (k > 0 && off[k - 1] > d) { off[k] = off[k - 1]; which[k] = which[k - 1]; k--; } off[k] = d; which[k] = i;
+        }
+        for (int k = 0; k < Seen; k++)
+        {
+            var s = storm[k]; s.Visible = k < n; if (k >= n) continue; int i = which[k]; var c = h.Storms[i]; var (x, z) = c.At(w.Time); float wide = Cyclone.Wide * c.Size, spin = 0; var at = new Vector3(x, 0, z);
+            if (i == eaten && gone_ < 1) { float u = gone_ * gone_ * (3 - 2 * gone_); at = at.Lerp(new Vector3(by.X + MathF.Sin(by.Yaw) * 0.7f * by.R, by.Y + 1.6f * by.R, by.Z + MathF.Cos(by.Yaw) * 0.7f * by.R), u); wide *= 1 - 0.97f * u; spin = 9 * u; }
+            s.Transform = new Transform3D(new Basis(Vector3.Up, spin).Scaled(Vector3.One * wide), at); s.SetInstanceShaderParameter(Names.Of("seed"), i * 0.137f % 1); s.SetInstanceShaderParameter(Names.Of("show"), Num.Smooth(900, 1800, hero)); float near = Num.Clamp01(1.6f - off[k] / 9); s.SetInstanceShaderParameter(Names.Of("storm"), near > 0 && dice.Randf() < 0.10f + 0.15f * near ? near : 0);
+        }
+        if (gone_ < 1) gone_ += dt / 1.5f;
+    }
     struct Gulp { public int Whale; public Monster To; public Vector3 From; public float Yaw, T; } readonly List<Gulp> gulps = new();
     readonly RandomNumberGenerator dice = new() { Seed = 5 };
     /// <summary>A giant whale strikes the water (false), or a mountain breaks out (true): where, how large.</summary>
@@ -20,10 +43,10 @@ public partial class StirView : Node3D
     public StirView(World world) { w = world; h = w.Isles.Herds; air = new bool[h.All.Count]; blow = new float[h.All.Count]; heat = new float[h.Fires.Count]; puff = new float[h.Fires.Count]; bomb = new float[h.Fires.Count]; }
     public void With(Fx effects, Splashes water) { fx = effects; splash = water; }
 
-    public void Apply(SimEvent e, Monster to) { for (int i = 0; i < h.All.Count; i++) if (h.All[i].Food == e.Target) { var p = h.Place(i, w.Time); gulps.Add(new Gulp { Whale = i, To = to, From = new Vector3(p.X, p.Y, p.Z), Yaw = p.Yaw }); return; } }
+    public void Apply(SimEvent e, Monster to) { if (w.Food.Kind[e.Target] == (byte)Cyclone.Kind) { eaten = h.Storms.FindIndex(c => c.Food == e.Target); gone_ = 0; by = to; if (eaten >= 0) Struck?.Invoke(new Vector3(e.X, 0, e.Z), e.Size, true); return; } for (int i = 0; i < h.All.Count; i++) if (h.All[i].Food == e.Target) { var p = h.Place(i, w.Time); gulps.Add(new Gulp { Whale = i, To = to, From = new Vector3(p.X, p.Y, p.Z), Yaw = p.Yaw }); return; } }
     public void Follow(Camera3D cam, float hero, float dt)
     {
-        splash?.Sea?.Least(hero > 1000 ? 1e9f : hero > 260 ? 460 : 0); frame++; var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; if (hero > 60) { Whales(eye, to, hero, dt); Fires(eye, dt); }
+        splash?.Sea?.Least(hero > 1000 ? 1e9f : hero > 260 ? 460 : 0); frame++; var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; if (hero > 60) { Whales(eye, to, hero, dt); Fires(eye, dt); } Storms(eye, hero, dt);
         for (int k = gulps.Count - 1; k >= 0; k--)
         {
             var g = gulps[k]; g.T += dt / 0.8f; gulps[k] = g; if (g.T >= 1) { gulps.RemoveAt(k); continue; } var m = g.To; float up = g.T * g.T * (3 - 2 * g.T); var mouth = new Vector3(m.X + MathF.Sin(m.Yaw) * 0.7f * m.R, m.Y + 1.7f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.7f * m.R); Put(g.Whale, g.From.Lerp(mouth, up) + Vector3.Up * MathF.Sin(g.T * MathF.PI) * 0.4f * m.R, g.Yaw, 0.9f * MathF.Sin(g.T * MathF.PI), 1 - 0.75f * up * up, 1);

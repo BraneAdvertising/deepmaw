@@ -2,13 +2,42 @@
 
 Newest state on top. Marks 1 to 10: 10 = as good as the best of its kind, 7 = nobody complains, 5 = works but looks unfinished, 3 = a reason for a bad review. The marks are one player's judgement; the basis is named, films are in docs/art/port/round.
 
+## h33/join9 86fd1320, played 2026-12-26, 04:55 to 06:20 UTC (second round, all areas)
+
+21 films of the round (`tools/port/round.sh`), three of the Maker mode, 40 fresh wishes, numbers as before. Medium, 768 x 432 (Maker 960 x 540), software card. **Not judged:** a real card, 1080p, how it sounds to an ear, the feel in the hand, story, Together.
+
+| Area | Mark (before) | What costs most points | Basis | Lane |
+|---|---|---|---|---|
+| Maker mode as a game | 5 (new) | the joke happens far off or behind you, one does not see the hit | [my words](art/port/round/maker_words.jpg): a giant hand "that slaps the monster" stands in the road for 10 s, the monster is 100 m away; "a train that runs it over" is refused (186, too large) after the whole sentence. [A night, 0:30 to 1:20](art/port/round/maker_night.jpg): the safe hits outside the picture. 24 nights a way: inventing wins 71 %, builder 54, trapper 50, dropper 25, burner 17, flyer 8, orders 4, thrower 0, nothing 0. So inventing pays, but orders and throwing, the funniest, never do | modes; the refusal at the first word: ui |
+| Trees | 6 (5) | a clump of the crown still stays in the air for about 0.9 s when the trunk is bitten through, R 1.5, same film as before | [strip](art/port/round/trees.jpg). Colours are better, no black clumps | nature |
+| Stability | 6 (7) | one of 21 films aborted while quitting (signal 6, after the script was over, engine's C# part shutting down) | film `continent`; the 10 matches without a window ended well. No crash in play | pc |
+| Speed | 6 (6) | not known: a real card | the rules alone: all 18 limits kept now. The whole program not measured again | pc |
+| Typed things | 7 (new) | the noun is missed and something silly large or useless comes: "marshmallow the size of a house" = a lollipop 82 times its size, "sleeping pill" = a box, "robot dog that bites its foot" goes for boots | [the 40](art/port/round/things40.jpg), written before I saw what is understood: 31 right, 7 half, 2 wrong; about 36 look right at a glance. Odd: a train on giraffe legs, a duck with insect wings, clowns standing on the bonnet | story |
+| Destruction | 7 (5) | large slabs still turn in the air above the street for a second | [R 8](art/port/round/town8.jpg): the house breaks into rubble with weight, the hero stays in sight. [R 20](art/port/round/town20.jpg) reads well | build |
+| Far sizes | 7 (6) | from R 4 million on one swims among small stones; the start says "Eat and grow, first the city" there too | [islands](art/port/round/isles.jpg) with coasts, a volcano that breaks out; [Earth](art/port/round/continent.jpg) | late |
+| Fight | 7 (7) | in the water the prey is gone at once: nine pictures of the winner with nothing in its mouth | [duel](art/port/round/duel_Deepmaw.jpg), won after 2:06. 24 duels on Normal: 12 won, 12 lost, 134 s in the middle | fight |
+| Water | 7 (7) | the body lies stiffly in the waves | [strip](art/port/round/swim4.jpg), 4.6 R a second | sea |
+| Look of town | 7 (7) | deep shade swallows hero and cars | [R 4](art/port/round/town4.jpg) | city, ultra |
+| Sound | 7 (6) | by numbers: at R 40 the first seconds are still 30 dB down (before: 9 to 14 s) | the silent start is short now; 13 more animals have voices (their log); limiter at most 1.0 % of the pictures | audio |
+| Movement | 8 (6) | SKRITCH and GORMAUL small leave the ground in the run (57 and 38 % of the time; both bound, so it reads as a leap) | small DEEPMAW: no moment without a foot down in the walk (46 % before), 11 % in the run (58); FERROX at R 4 0 and 13 % (38 and 15). [Large](art/port/round/feet_large.jpg). **My message of 05:45 that FERROX hangs over his shadow was wrong**: enlarged, the standing foot is on it | anim |
+| Camera | 8 (7) | at R 4 the hero is dark blue on dark grey in the shade | 15 tilts in 10 minutes, no jump, never hidden for longer than 0.2 s; the window in the house is softer, no porthole any more | pc, ultra |
+| Interface in play | 8 (6) | "Eat and grow" stands in the middle for 5 s at every start | locked powers are gone until they come, clock and rivals fade when nothing happens: [strip](art/port/round/first.jpg) | ui |
+| Newcomer | 8 (7) | after 3:20 nobody is a danger: 304 m against 135 and 148 | same strip: first power by 0:52, in 8 matches without pictures after 42 s in the middle (70 at worst), longest hunger 16 s | modes |
+| Menus | 8 (8) | | [strip](art/port/round/menus.jpg) | |
+| Eating | 8 (8) | | [strip](art/port/round/meal.jpg); FERROX's grip not filmed again | |
+
+**The three things that would raise it most now**
+1. **Maker: bring thing and monster together and show the hit**, and let orders and throwing win nights.
+2. **A rival that stays dangerous** after the third minute of Free Play.
+3. **The hero readable in the shade**; it costs points in three areas.
+
 ## h33/join9 3d63c50a, played 2026-12-26, 01:05 to 02:30 UTC
 
 New films: town at R 4 and 8, newcomer (five minutes), menus, trees. New numbers: eye, quitting, sound, processor time, drawing programs. "as before" = mark and basis of the state below, not filmed again. **Not judged:** frame rate and loading on a real card, 1080p, Ultra, how anything sounds to an ear, the feel in the hand.
 
 | Area | Mark | Basis | What would raise it most |
 |---|---|---|---|
-| Trees | 5 | [strip](art/port/round/trees.jpg), [large](art/port/round/crown_window_shade.jpg): R 1.5, the trunk is bitten away and the crown stays up in the air as two or three clumps, for about 0.8 s, one lit, one nearly black. Fir trees nearly black on the shaded side. Standing trees and those that thin before the lens are fine | the crown falls as one piece, with the trunk |
+| Trees | 5 | [strip](art/port/round/trees.jpg): R 1.5, the trunk is bitten away and the crown stays up in the air as two or three clumps, for about 0.8 s, one lit, one nearly black. Fir trees nearly black on the shaded side. Standing trees and those that thin before the lens are fine | the crown falls as one piece, with the trunk |
 | Destruction | 5 (4) | [R 8](art/port/round/town8.jpg): no dots any more, dust thinner, the hero stays in sight. But flat room pieces and cream cornices still hang in the air round him, black empty floors | what has nothing under it falls |
 | Movement | 6 | as before | DEEPMAW's run when small |
 | Interface in play | 6 | [newcomer](art/port/round/first.jpg): "eats people, cars, buses, islands" instead of a length is a clear gain. Five locked powers of two lines each still stand there for 3:45 minutes | locked powers small or hidden until the first is near |

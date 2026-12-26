@@ -50,7 +50,7 @@ public sealed class Ruin
         rough = true; h = house; own = Kind.Of(house.Shape); c = cells; m = into; piece = false; m.Clear(); ox = -h.Xs[h.Nx] / 2; oy = 0; oz = -h.Zs[h.Nz] / 2; tall = house.Shape == 3 ? h.Ys[h.Ny] + 2.6f : h.Ys[h.Ny];
         for (int y = 0, k = 0; y < h.Ny; y++) for (int z = 0; z < h.Nz; z++) for (int x = 0; x < h.Nx; x++, k++)
                 {
-                    if (c[k] == 0) continue; float x0 = X(x), x1 = X(x + 1), y0 = Yy(y), y1 = Yy(y + 1), z0 = Z(z), z1 = Z(z + 1);
+                    if (c[k] == 0) continue; float x0 = X(x), x1 = X(x + 1), y0 = Yy(y), y1 = Yy(y + 1) - (On(x, y + 1, z) ? 0 : 0.9f) /* below what is drawn: from far off a roof lay in its own shadow and turned black at the first bite */, z0 = Z(z), z1 = Z(z + 1);
                     if (!In(x + 1, y, z)) Both(0, x1, z0, y0, z1, y1); if (!In(x - 1, y, z)) Both(0, x0, z0, y0, z1, y1); if (!In(x, y, z + 1)) Both(2, z1, x0, y0, x1, y1); if (!In(x, y, z - 1)) Both(2, z0, x0, y0, x1, y1);
                     if (h.Shape == 3 && !In(x, y + 1, z)) Top(x, y, z); else Both(1, y1, x0, z0, x1, z1);
                 }
