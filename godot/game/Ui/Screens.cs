@@ -194,9 +194,10 @@ public partial class PauseScreen : ColumnScreen
     public Core.Play.Cheats Cheats; public Action Cut; Label cheated;
     public void Home() => Root(() =>
     {
-        bool low = GetViewportRect().Size.Y < 700; Col.OffsetTop = low ? 60 : 150; Title(Live ? "Menu" : "Paused"); Logo.Visible = false; Body.AddThemeConstantOverride("separation", low ? 2 : 6); Body.Add(UiStyle.Text(Line, 15, 650, UiStyle.Dim)); Body.Add(new Control { CustomMinimumSize = new Vector2(0, 8) }); Item("Resume", () => Resume?.Invoke()); if (!Live) Item("Restart", () => Restart?.Invoke()); Item("Settings", () => Go(ShowSettings)); Item("How to play", () => Go(ShowHowTo)); if (Core.Play.Cheats.On && Cheats != null && !Live) Item("Cheats", () => Go(ShowCheats)); Item("Credits", () => Go(ShowCredits)); Item(Live ? "Leave the match" : "Quit to menu", () => Quit?.Invoke());
+        bool low = GetViewportRect().Size.Y < 700; Col.OffsetTop = low ? 60 : 150; Title(Live ? "Menu" : "Paused"); Logo.Visible = false; Body.AddThemeConstantOverride("separation", low ? 2 : 6); Body.Add(UiStyle.Text(Line, 15, 650, UiStyle.Dim)); Body.Add(new Control { CustomMinimumSize = new Vector2(0, 8) }); Item("Resume", () => Resume?.Invoke()); if (!Live) Item("Restart", () => Restart?.Invoke()); if (Live) Item("Friends' voices", () => Go(ShowFriends)); Item("Settings", () => Go(ShowSettings)); Item("How to play", () => Go(ShowHowTo)); if (Core.Play.Cheats.On && Cheats != null && !Live) Item("Cheats", () => Go(ShowCheats)); Item("Credits", () => Go(ShowCredits)); Item(Live ? "Leave the match" : "Quit to menu", () => Quit?.Invoke());
     });
     public void OpenCheats() => Go(ShowCheats);
+    void ShowFriends() { Col.OffsetTop = 60; Title("Friends' voices"); Body.AddThemeConstantOverride("separation", 10); FriendsPage.Fill(Body, Deepmaw.Game.Net.VoiceLine.Now); }
     void ShowCheats()
     {
         Col.OffsetTop = 60; Title("Cheats"); Body.AddThemeConstantOverride("separation", 8); cheated = Body.Add(UiStyle.Text("For trying things out. A match in which one was used earns nothing.", 15, 700, UiStyle.Amber, true)); cheated.Name = "said"; cheated.CustomMinimumSize = new Vector2(0, 40); var v = TitleScreen.Scroll(Body);
