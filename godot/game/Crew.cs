@@ -1,12 +1,13 @@
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Deepmaw;
 
 /// <summary>
 /// Work beside the picture that makes things of the engine (meshes) must be over before the engine is: whoever quits while a house falls ended now and then with a crash, because a mesh
-/// was still being made while the engine was taken down. Such work goes through Of; when the program ends, nothing new begins and what runs is waited for.
+/// was still being made while the engine was taken down; so did 6 of 29 starts that were closed in the first half second, while the sounds were read. Everything beside the picture that makes meshes, images or sounds belongs here. Such work goes through Of; when the program ends, nothing new begins and what runs is waited for.
 /// </summary>
 public static partial class Crew
 {
@@ -19,6 +20,10 @@ public static partial class Crew
         if (asked == 0 && Engine.GetMainLoop() is SceneTree t) { asked = 1; t.Root.CallDeferred(Node.MethodName.AddChild, new End { Name = "CrewEnd" }); }
         return () => { Interlocked.Increment(ref at); try { if (!over) work(); } finally { Interlocked.Decrement(ref at); } };
     }
+    /// <summary>The program ends: work with many parts should stop between two of them.</summary>
+    public static bool Over => over;
+    /// <summary>Work with a result on another thread; null if the program ended first.</summary>
+    public static Task<T> Run<T>(Func<T> work) where T : class { T got = null; var a = Of(() => got = work()); return Task.Run(() => { a(); return got; }); }
     /// <summary>At the very end: at most two seconds. The engine must go on taking orders meanwhile, or a worker that waits for an answer of it would wait for ever.</summary>
     static void Rest()
     {
