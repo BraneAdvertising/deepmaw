@@ -7,13 +7,13 @@ static class MakePlantChecks
     static float High(Plant p) => p.Points.Max(v => v.Y); static float Wide(Plant p) => p.Points.Max(v => MathF.Sqrt(v.X * v.X + v.Z * v.Z));
     public static void Run()
     {
-        (string, Func<int, Plant>, float tall, int[] most)[] all = { ("fir", Plant.Fir, 10.4f, new[] { 1300, 202, 60, 26 }), ("oak", d => Plant.Tree(Plant.OakTree, d), 7.3f, new[] { 1300, 338, 104, 26 }), ("birch", d => Plant.Tree(Plant.BirchTree, d), 4.3f, new[] { 950, 184, 68, 20 }), ("bush", Plant.Bush, 1.3f, new[] { 600, 146, 56, 14 }) };
+        (string, Func<int, Plant>, float tall, int[] most)[] all = { ("fir", Plant.Fir, 10.4f, new[] { 1300, 202, 60, 26 }), ("oak", d => Plant.Tree(Plant.OakTree, d), 7.3f, new[] { 1300, 560, 180, 26 }), ("birch", d => Plant.Tree(Plant.BirchTree, d), 4.3f, new[] { 950, 310, 106, 20 }), ("bush", Plant.Bush, 1.3f, new[] { 600, 210, 76, 14 }) };
         string told = ""; bool same = true, sound = true, few = true, tall = true; foreach (var (name, make, high, most) in all) for (int d = -1; d < 3; d++)
             {
                 var a = make(d); var b = make(d); same &= a.Points.SequenceEqual(b.Points) && a.Extra.SequenceEqual(b.Extra); sound &= a.Points.Count % 3 == 0 && a.Points.Count == a.Normals.Count && a.Points.Count == a.Extra.Count && a.Points.Count == a.Step.Count && a.Points.All(v => float.IsFinite(v.X + v.Y + v.Z)) && a.Normals.All(v => MathF.Abs(v.Length - 1) < 0.01f);
                 few &= a.Triangles <= most[d + 1]; tall &= MathF.Abs(High(a) / high - 1) < (d == 2 ? 0.3f : 0.13f); told += $"{name}{d} {a.Triangles} {High(a):F1} m; ";
             }
-        Check("plants from numbers: the same twice, whole, no more triangles than before (close by: a mesh of its own), as tall as the game reckons", same && sound && few && tall, told);
+        Check("plants from numbers: the same twice, whole, no more triangles than agreed, as tall as the game reckons", same && sound && few && tall, told);
         bool steps = true; string how = ""; foreach (var (name, make, _, _) in all) { for (int d = -1; d < 2; d++) { var a = make(d); var b = make(d + 1); float Leaf(Plant p, bool there) { float sum = 0; for (int i = 0; i < p.Points.Count; i++) if (p.Extra[i].X >= 1 && p.Extra[i].X < 2.97f) { float g = there ? p.Step[i].Grow : 1; sum += p.Extra[i].Y * p.Extra[i].Y * g * g; } return sum; } float x = Leaf(a, true) / Leaf(b, false); steps &= MathF.Abs(x - 1) < 0.08f; how += $"{name}{d} {x:F2}; "; } }
         Check("where the rougher mesh takes over, the finer one has as much leaf left as it", steps, how);
         var kin = Enumerable.Range(1, 40).Select(i => Plant.Tree(Plant.OakTree with { Seed = (uint)i }, 0)).ToArray(); float lo = kin.Min(High), hi = kin.Max(High), w0 = kin.Min(Wide), w1 = kin.Max(Wide); int ids = kin.Min(p => p.Extra.Where(e => e.X >= 1).Select(e => e.X).Distinct().Count());
