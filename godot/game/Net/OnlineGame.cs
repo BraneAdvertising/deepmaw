@@ -34,7 +34,7 @@ public partial class OnlineGame : Node3D
     public void Choose(int species) { if (!Has(species) || _sim?.Story != null || _sim?.Foot != null) return; _species = species; Card(); }
     private void Card() { int k = Party is { Kind: PartyKind.Make } or { Hunted: true } ? _role : _species; if (_h != null) _h.Card(k, MyName); else _g?.Card(k, MyName); }
     /// <summary>what a guest reads when nothing comes back</summary>
-    public const string Silence = "Nobody answers at that address. Three things to check with your friend: the match is still open; Windows on your friend's computer lets the game through its firewall; and if you are not in the same house, your friend has pressed \"Friend elsewhere\" in the lobby and sent you the address from there.";
+    public const string Silence = "Nobody answers there. Three things to check with your friend: the match is still open; Windows on your friend's computer lets the game through its firewall; and if you are not in the same house, your friend has pressed \"Invite over the internet\" in the lobby and sent you the code from there.";
     /// <summary>host: lets friends from other houses in (Door.cs); null until it was asked for</summary>
     public Door? Door { get; private set; } public void OpenDoor() { if (_h != null) (Door ??= new Door()).Ask(_port); }
     public int Port => _port;

@@ -126,6 +126,7 @@ public partial class GameLink : Node
     // ------------------------------------------------------------------ Together: a match of the online lane (game/Net/OnlineGame.cs)
     void Meet(string go, string hero, Deepmaw.Net.PartySetup party)
     {
+        if (go != "host" && Deepmaw.Net.JoinCode.Looks(go) && Deepmaw.Net.JoinCode.Read(go, Deepmaw.Game.Net.PeerTransport.DefaultPort, out string at, out int port, out _)) go = port == Deepmaw.Game.Net.PeerTransport.DefaultPort ? at : $"{at}:{port}"; /* a code on the command line */
         Stop(); net = new() { Go = go, Hero = Array.IndexOf(Names, hero), Party = party?.Fit(), OwnPages = false, Seats = party?.Players ?? 2, Seed = GD.Randi(), MyName = Main.Arg("name") ?? UiSettings.Called, Home = UiSettings.HomeNumber(), ProcessMode = ProcessModeEnum.Always }; AddChild(net); MoveChild(net, 0);
     }
     /// <summary>True while there is a match to show. Until the own monster is there the title screen stays.</summary>
@@ -153,14 +154,15 @@ public partial class GameLink : Node
         if (lobby)
         {
             var rows = new System.Collections.Generic.List<PartyScreen.Row>(); for (int i = 0; i < set.Players; i++) { var t = q.Roster[i]; bool feet = q.Foot != null && (!q.Roles || t.Actor >= Deepmaw.Net.WorldSim.OnFoot || t.Actor < 0); rows.Add(t.In ? new(feet ? PartyScreen.OnFoot : Id(t.Actor >= 0 && t.Actor < net.World.Monsters.Count ? net.World.Monsters[t.Actor].Species : t.Species), t.Actor == net.Me ? "You" : net.Who(t.Actor), feet ? q.Craft != null ? "maker" : "on foot" : q.Roles ? "the monster" : Words.Name(t.Species), net.Trouble(i) is { Length: > 0 } bad ? bad : t.Waiting ? "offline" : i == 0 ? "host" : t.Yes ? "ready" : "not ready", t.Actor == net.Me, i == 0 || t.Yes) : new("", "Open slot", "", "", false, false)); }
-            int ready = 0; for (int i = 1; i < set.Players; i++) if (q.Roster[i] is { In: true, Yes: true }) ready++; string line = PartyScreen.About(set) + (set.Rivals > 0 && !set.Hunted ? $" {set.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(set.Rivals > 1 ? "s" : "")}." : "") + (net.Hosting ? q.Seated >= set.Players ? "" /* everybody is here: nobody has to find the way */ : "\n" + Way() : "\nThe host starts the match.");
+            int ready = 0; for (int i = 1; i < set.Players; i++) if (q.Roster[i] is { In: true, Yes: true }) ready++; string line = PartyScreen.About(set) + (set.Rivals > 0 && !set.Hunted ? $" {set.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(set.Rivals > 1 ? "s" : "")}." : "") + (net.Hosting ? "" /* the way in stands with the code */ : "\nThe host starts the match.");
+            (P.Code, P.Note) = net.Hosting && q.Seated < set.Players ? Way() : ("", ""); P.Copy = Copy; /* everybody is here: nobody has to find the way */
             int makers = q.Craft?.Makers ?? (q.Hunted ? q.Afoot : 1); P.Set($"L{q.Seated} {string.Join(",", Array.ConvertAll(q.Roster, static t => t.Actor))} {makers} {ready} {net.Yes} {net.Kind} {net.Door?.State} {copied}", PartyScreen.Name(set.Kind), true, line, rows, net.Hosting ? With((q.AnyLoading ? "A friend is still loading" : q.Seated < 2 && q.Story == null ? "Waiting for friends" : makers == 0 ? q.Craft != null ? "One of you has to be a maker" : "One of you has to be on foot" : q.Seated < 2 ? "Start alone, a friend can join later" : ready < q.Seated - 1 ? "Start now" : "Start", !q.AnyLoading && makers > 0 && (q.Seated > 1 || q.Story != null), (Action)(() => net.StartMatch())), ("Leave", true, leave), q.Seated >= set.Players ? null : Elsewhere()) : With((net.Yes ? "Not ready yet" : "I am ready", true, (Action)(() => net.Yes = !net.Yes)), ("Leave", true, leave)));
         }
         else if (end)
         {
             var rows = new System.Collections.Generic.List<PartyScreen.Row>(); int mine = 0; string fate = "The match is over"; /* on foot you survive together: no places */ foreach (var t in q.Standings) { if (t.Actor == net.Me) { mine = t.Place; fate = q.Roles && t.Actor < Deepmaw.Net.WorldSim.OnFoot ? t.PeakR > 1 ? "You got them all" : q.End == Deepmaw.Net.PartyEnd.Driven ? "They drove you off" : "They got away" : t.PeakR > 0 ? "Rescued" : !t.Alive ? "You did not make it" : q.End == Deepmaw.Net.PartyEnd.Driven ? "You drove it off" : "Survived"; } if (q.Roles && t.Actor < Deepmaw.Net.WorldSim.OnFoot) { rows.Add(new(Id(t.Species), Who(t.Actor), "the monster" + (q.HasLeft(t.Actor) ? ", left" : ""), $"{t.Kills} swallowed", t.Actor == net.Me, t.Alive)); continue; } rows.Add(new(q.Foot != null ? PartyScreen.OnFoot : Id(t.Species), (q.Foot != null ? "" : $"{t.Place}.  ") + Who(t.Actor), (q.Foot != null ? "" : Words.Name(t.Species)) + (q.HasLeft(t.Actor) ? q.Foot != null ? "left" : ", left" : ""), q.Foot != null ? $"{(t.PeakR > 0 ? "rescued" : t.Alive ? "alive" : "swallowed")}   {Time(t.Devoured)}{(t.Kills > 0 ? $"   helped {t.Kills}" : "")}" : $"{UiSettings.Length(t.PeakR * Growth.ModelHeight)}   {t.Eaten:N0} eaten   {t.Kills} swallowed", t.Actor == net.Me, t.Alive)); }
             int yes = 0; foreach (var t in q.Roster) if (t is { In: true, Yes: true }) yes++; bool can = !net.HostGone && q.Seated > 1;
-            P.Set($"R{q.Seated} {yes} {net.Yes} {net.HostGone} {net.Kind}", q.Foot != null ? fate : mine == 1 ? "Victory" : mine > 0 ? $"Place {mine}" : "The match is over", q.Foot != null ? fate is "Survived" or "Rescued" or "You drove it off" or "You got them all" : mine == 1, PartyScreen.Why(q.End) + (net.HostGone ? " There is no other match without the host." : ""), rows, With((net.Yes ? $"Waiting for the others, {yes} of {q.Seated}" : "Play again", can, (Action)(() => net.Yes = !net.Yes)), ("Main menu", true, leave)));
+            P.Code = P.Note = ""; P.Set($"R{q.Seated} {yes} {net.Yes} {net.HostGone} {net.Kind}", q.Foot != null ? fate : mine == 1 ? "Victory" : mine > 0 ? $"Place {mine}" : "The match is over", q.Foot != null ? fate is "Survived" or "Rescued" or "You drove it off" or "You got them all" : mine == 1, PartyScreen.Why(q.End) + (net.HostGone ? " There is no other match without the host." : ""), rows, With((net.Yes ? $"Waiting for the others, {yes} of {q.Seated}" : "Play again", can, (Action)(() => net.Yes = !net.Yes)), ("Main menu", true, leave)));
         }
         if (net.Rejoining) { int sec = (int)MathF.Ceiling(net.TryingFor); say = "Connection lost"; saySub = $"Trying to reach the host again\u2026 {sec}"; notice = 0.3; PartyScreen.Read("in the middle: Connection lost / Trying to reach the host again"); }
         else if (net.WaitsFor is { Length: > 0 } silent && !end) { say = silent; saySub = "Waiting for a signal"; notice = 0.3; PartyScreen.Read("in the middle: " + silent); }
@@ -200,28 +202,28 @@ public partial class GameLink : Node
     /// <summary>Survival with friends: what happened to who is out, and whom the picture follows now.</summary>
     static string Why(Survival g, int no) { for (int i = g.Notices.Count - 1; i >= 0; i--) { var n = g.Notices[i]; if (n.What == News.Swallowed && n.Whom == no) return $"{(n.Who >= 0 && n.Who < g.World.Monsters.Count ? Words.Name(g.World.Monsters[n.Who].Species) : "A monster")} has swallowed you. You watch your friends"; if (n.What == News.Died && n.Who == no) return "Nobody could help you up in time. You watch your friends"; } return "You watch your friends"; }
     double knocked; int knockSaid = -1; bool copied;
-    /// <summary>How friends get in, in the host's lobby. The outside address is only shown after the button was pressed.</summary>
-    string Way()
+    /// <summary>How friends get in, in the host's lobby: the code, and in plain words where it works. The outside address is only known after the button was pressed, and only from the own router.</summary>
+    (string code, string note) Way()
     {
-        string port = net.Port == Deepmaw.Game.Net.PeerTransport.DefaultPort ? "" : $":{net.Port}", home = $"Same house: the match shows up in your friend's list. If not, they type {Address()}{port}."; var d = net.Door;
-        return home + "\n" + (d?.State switch
+        int own = Deepmaw.Game.Net.PeerTransport.DefaultPort; var d = net.Door; string home = Address(), port = $"UDP port {net.Port}"; if (d is { State: Deepmaw.Game.Net.Door.Is.Open } && Deepmaw.Net.JoinCode.Of(d.Outside, net.Port, own) is { Length: > 0 } far) return (far, (copied ? "Copied. Paste it into a message. " : "Your friend types this code, wherever that is. ") + "In this house the match shows up in your friend's list.");
+        string near = Deepmaw.Net.JoinCode.Of(home, net.Port, own); if (near == "") return ("", "This computer is in no network. Connect it, then open the match again."); return (near, (copied ? "Copied. " : "") + "This code works in this house only. " + (d?.State switch
         {
-            Deepmaw.Game.Net.Door.Is.Asking => "Asking your router\u2026",
-            Deepmaw.Game.Net.Door.Is.Open => $"Elsewhere: your friend types {d.Outside}{port}" + (copied ? ". It is copied, paste it into a message." : "."),
-            Deepmaw.Game.Net.Door.Is.Shared => "Elsewhere: your internet provider shares one address between homes, so nobody can reach you. Let your friend host the match, or install Tailscale (free) on both computers.",
-            Deepmaw.Game.Net.Door.Is.Refused => $"Elsewhere: your router said no. Allow UPnP in its settings, or forward UDP port {net.Port} to {Address()}. Or let your friend open the match.",
-            Deepmaw.Game.Net.Door.Is.Silent => $"Elsewhere: no router answers. Switch on UPnP in its settings, or forward UDP port {net.Port} to {Address()}. Or let your friend open the match.",
-            _ => "Elsewhere: press \"Invite over the internet\"."
-        });
+            Deepmaw.Game.Net.Door.Is.Asking => "Asking your router for the way in from outside\u2026",
+            Deepmaw.Game.Net.Door.Is.Shared => "Friends elsewhere cannot get in: your internet provider shares one address between homes. Let a friend host, or install Tailscale (free) on both computers.",
+            Deepmaw.Game.Net.Door.Is.Refused => $"Friends elsewhere cannot get in: your router said no. Allow UPnP in its settings, or forward {port} to {home}. Or let a friend host.",
+            Deepmaw.Game.Net.Door.Is.Silent => $"Friends elsewhere cannot get in: no router answers. Switch on UPnP in its settings, or forward {port} to {home}. Or let a friend host.",
+            _ => "The game knows only your address at home. For friends elsewhere press \"Invite over the internet\"."
+        }));
     }
-    (string, bool, Action) Elsewhere()
+    void Copy() { DisplayServer.ClipboardSet(Way().code); copied = true; }
+    (string, bool, Action)? Elsewhere()
     {
-        var d = net.Door; if (d is { State: Deepmaw.Game.Net.Door.Is.Open }) return ("Copy the address", true, () => { DisplayServer.ClipboardSet(d.Outside + (net.Port == Deepmaw.Game.Net.PeerTransport.DefaultPort ? "" : $":{net.Port}")); copied = true; });
+        var d = net.Door; if (d is { State: Deepmaw.Game.Net.Door.Is.Open }) return null;
         return ("Invite over the internet", d is not { State: Deepmaw.Game.Net.Door.Is.Asking }, () => { copied = false; net.OpenDoor(); });
     }
     /// <summary>This computer's address in the house. For friends elsewhere it is not enough (docs/PORT_ONLINE.md).</summary>
     static string addr; static ulong addrAt; /* the lobby writes it in every picture */ static string Address() { if (addr == null || Godot.Time.GetTicksMsec() - addrAt > 2000) { addr = Find(); addrAt = Godot.Time.GetTicksMsec(); } return addr; }
-    static string Find() { foreach (var a in IP.GetLocalAddresses()) if (a.StartsWith("192.168.") || a.StartsWith("10.") || a.StartsWith("172.") && a.Split('.') is { Length: 4 } q && int.TryParse(q[1], out int n) && n is >= 16 and < 32) return a; return "this computer's address"; }
+    static string Find() { foreach (var a in IP.GetLocalAddresses()) if (a.StartsWith("192.168.") || a.StartsWith("10.") || a.StartsWith("172.") && a.Split('.') is { Length: 4 } q && int.TryParse(q[1], out int n) && n is >= 16 and < 32) return a; foreach (var a in IP.GetLocalAddresses()) if (a.Split('.').Length == 4 && !a.Contains(':') && !a.StartsWith("127.") && !a.StartsWith("169.254.") && a != "0.0.0.0") return a; /* a computer that stands in the net without a router */ return ""; }
 
     // ------------------------------------------------------------------ Survival: a person on foot
     void OnFoot()
