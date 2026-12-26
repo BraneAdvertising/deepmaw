@@ -8772,6 +8772,8 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **The fish.** It turns tightly round the hero and rests after a bite. A guest left `Wound` before it had noted that rest (`mercy`), so its fish bit again sooner and went the other way round; and it was seldom set right, because the friend is far from it. The guest notes the rest now, and the host tells of the fish often, wherever the friend is (Shore.cs, StoryNet.cs). net_test story spawn, average / most, metres: seeds 1 to 9 without 7: 0.06 to 0.27 / 0.7 to 1.6; with the newsreel seed 1 0.78 / 2.9 before, 0.18 / 0.7 now, seeds 2 to 4 0.07 to 0.12 / 1.1.
 - **The clock.** The host added 1/60 s in every step, a guest multiplies: 3 s apart after 34 minutes. The host counts as well now, online only (WorldSim.Step), so the stored sums of single matches stay. New check `net_test clock`, in the whole test: 0.24 ms at most in an hour.
 
+
+
 ## 2026-12-26 (05:47 UTC) Port, sound lane (branch h33/audio): near and far, ground and flesh, inside and outside; 44 of 49 animals; two minutes to listen to
 - **Goal (lead):** sound from 6 to 8: steps by size and ground, blows, falling houses in layers, city and sea around one, swallowed and under water, the last 13 animals, the waiting deeds, loudness of everything; free sources read on their page; a two-minute sample.
 - **Changed:** game/Audio/SoundAround.cs (new), pack around (73 sounds, 2.2 MB, tools/port/sound/around.py), pack calls, SoundView, SoundWorld, SoundMix, SoundFocus, SoundLevels, SoundProof (scene eaten), SoundSizes stand plays whole events (house, foot.sand, blow.iron), levels.js, Stuffed.cs, Packs.cs, licence files, credits. The owner's music and effects were not touched: they stay the first layer.

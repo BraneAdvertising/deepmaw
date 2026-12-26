@@ -20,6 +20,8 @@ if (args.Length > 1 && args[0] == "deeds") { DeedWatch.Run(args[1].Split(",")); 
 if (args.Length > 1 && args[0] == "cost") { MakerCost.Run(args[1].Split(",")); return 0; }
 if (args.Length > 1 && args[0] == "watch") { BeastWatch.Run(args[1]); return 0; }
 if (args.Length > 2 && args[0] == "scene") { SceneSearch.Run(int.Parse(args[1]), args[2].Split(","), args.Contains("tell")); return 0; }
+if (args.Length > 2 && args[0] == "rides") { RideSearch.Run(int.Parse(args[1]), args[2].Split(","), args.Contains("tell")); return 0; }
+if (args.Length > 1 && args[0] == "parts") { SeatList.Parts(args[1]); return 0; }
 if (args.Length > 1 && args[0] == "holds") { SeatList.Run(args[1]); return 0; }
 if (args.Length > 1 && args[0] == "tale") { Tale.Run(args[1]); return 0; }
 if (args.Length > 1 && args[0] == "sixty") { Sixty.List(args[1]); return 0; }

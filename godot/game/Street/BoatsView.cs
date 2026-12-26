@@ -41,12 +41,14 @@ public partial class BoatsView : Node3D
     {
         var box = new Aabb(new(-4000, -10, -4000), new(8000, 60, 8000)); var mat = Surfaces.Mat("street/thing", ("shop_words", GD.Load<Texture2D>("res://assets/street/words.png"))); for (int k = 0; k < 2; k++) herds[k] = new Herd(this, k == 1 ? "Dinghies" : "MotorBoats", box, Math.Max(1, c.Bx.Length), 3.2f, new Mesh[] { Shape(k, mat) }, new[] { 2.5f }, new[] { Math.Max(1, c.Bx.Length) }, c.Bx.Length + 1) { ShadowFrom = 30 };
     }
+    /// <summary>With --checkmay: boats left out, and those of them that would have been drawn after all.</summary>
+    public static long Left, Lost;
     public void Draw(Camera3D cam, float shadow, float blend)
     {
         foreach (var h in herds) h.Begin(cam, 1, shadow); float back = (1 - blend) * World.Dt; for (int b = 0; b < c.Bx.Length; b++)
         {
-            if (!w.Food.Alive[c.BoatFood[b]]) continue; float s = MathF.Sin(c.Byaw[b]), n = MathF.Cos(c.Byaw[b]), x = c.Bx[b] - s * c.Bv[b] * back, z = c.Bz[b] - n * c.Bv[b] * back; if (!herds[c.Sails[b]].May(x, 0, z, 1, 6 /* waves */)) continue; float H(float along, float side) => w.Sea.Height(x + s * along + n * side, z + n * along - s * side, w.Time); float bow = H(2, 0), stern = H(-2, 0), port = H(0, .9f), star = H(0, -.9f); var h = herds[c.Sails[b]];
-            var t = new Basis(Vector3.Up, c.Byaw[b]) * new Basis(Vector3.Right, -MathF.Atan2(bow - stern, 4) - .02f * c.Bv[b]) * new Basis(Vector3.Back, MathF.Atan2(port - star, 1.8f) + (c.Sails[b] == 1 ? .04f * c.Bv[b] : 0)); var a = h.One; a[0] = t.X.X; a[1] = t.Y.X; a[2] = t.Z.X; a[3] = x; a[4] = t.X.Y; a[5] = t.Y.Y; a[6] = t.Z.Y; a[7] = (bow + stern) / 2; a[8] = t.X.Z; a[9] = t.Y.Z; a[10] = t.Z.Z; a[11] = z; a[12] = b * .618f % 1; a[13] = a[14] = a[15] = 0; h.Put(b, 1);
+            if (!w.Food.Alive[c.BoatFood[b]]) continue; float s = MathF.Sin(c.Byaw[b]), n = MathF.Cos(c.Byaw[b]), x = c.Bx[b] - s * c.Bv[b] * back, z = c.Bz[b] - n * c.Bv[b] * back; bool out_ = !herds[c.Sails[b]].May(x, 0, z, 1, 6 /* waves */); if (out_ && !Herd.Check) continue; float H(float along, float side) => w.Sea.Height(x + s * along + n * side, z + n * along - s * side, w.Time); float bow = H(2, 0), stern = H(-2, 0), port = H(0, .9f), star = H(0, -.9f); var h = herds[c.Sails[b]];
+            var t = new Basis(Vector3.Up, c.Byaw[b]) * new Basis(Vector3.Right, -MathF.Atan2(bow - stern, 4) - .02f * c.Bv[b]) * new Basis(Vector3.Back, MathF.Atan2(port - star, 1.8f) + (c.Sails[b] == 1 ? .04f * c.Bv[b] : 0)); var a = h.One; a[0] = t.X.X; a[1] = t.Y.X; a[2] = t.Z.X; a[3] = x; a[4] = t.X.Y; a[5] = t.Y.Y; a[6] = t.Z.Y; a[7] = (bow + stern) / 2; a[8] = t.X.Z; a[9] = t.Y.Z; a[10] = t.Z.Z; a[11] = z; a[12] = b * .618f % 1; a[13] = a[14] = a[15] = 0; h.Put(b, 1); if (out_) { Left++; if (h.Has(b)) Lost++; }
         }
         foreach (var h in herds) h.End();
     }
