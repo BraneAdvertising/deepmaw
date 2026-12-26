@@ -49,7 +49,7 @@ public partial class GameLink : Node
     }
     void Apply(string what)
     {
-        if (ui == null) return; var eyes = foot != null ? foot.Eye : cam; var hands = foot != null ? foot.Controls : controls; if (game == null && foot == null && !joined || !IsInstanceValid(eyes) || !IsInstanceValid(hands)) return; /* an online story has hands of its own */ eyes.Fov = UiSettings.Fov - 7; hands.MouseSpeed = 0.0026f * UiSettings.LookSpeed; hands.StickSpeed = 2.6f * UiSettings.LookSpeed; hands.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
+        if (ui == null) return; var eyes = foot != null ? foot.Eye : cam; var hands = foot != null ? foot.Controls : controls; if (game == null && foot == null && !joined || !IsInstanceValid(eyes) || !IsInstanceValid(hands)) return; /* an online story has hands of its own */ eyes.Fov = ChaseCamera.Lens(UiSettings.Fov); hands.MouseSpeed = 0.0026f * UiSettings.LookSpeed; hands.StickSpeed = 2.6f * UiSettings.LookSpeed; hands.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
     }
     /// <summary>The island as a map: 256 x 256, drawn once.</summary>
     public static ImageTexture Chart(Island isle)
