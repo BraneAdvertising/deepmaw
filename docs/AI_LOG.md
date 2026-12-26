@@ -9011,7 +9011,6 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 **Checks:** build 0 errors; `tools/port/loose.sh` PASS; six films on Low without errors, all effects together 0.09 to 0.19 ms on average, 0.39 ms at most (software card). First version was too strong and looked like a box at R 4 and 12 by day: strength about halved, edge made round.
 
 **Not verified:** the movement and the 0.3 s fading by eye (single pictures only); a wall in front (people in front do cover it, a wall goes through the same depth test); the sight job on High after the last change; a real card; a real online round; no blind judge.
-<<<<<<< HEAD
 
 ## 2026-12-26 Port, fight lane (h33/fight): the four red fight checks mended at the cause
 - **FERROX 68 %, 84 % against SKRITCH:** the heavier leap from R 4 on (0acf4cfb, asked for in PORT_MEASURES gap 7). SKRITCH and GORMAUL live by the leap, and computers step out of the way of a slow one. Among computers it is quick again; wherever a person fights it stays heavy. The stronger push after a bite and a blow (it parts the two) also counts only with a person, and only against one: among computers a third of FERROX's fights with SKRITCH had no end.
@@ -9026,7 +9025,7 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - Tests: people and street furniture the same point for point with 64 pages, 16 and one at a time; Low R 8 pictures on the card 541 > 485 MB, no errors.
 - Not verified: a real PC; the Maker drawn after this change; the ten largest sounds (the packs are 91 MB on disk in all, not looked into one by one).
 - Decision asked of the lead: merging about 20 look-alike shaders (about 0.8 GB on High and Ultra) or a default of Medium for PCs with little main memory.
-=======
+
 
 ## 2026-12-26 Port, sound lane (branch h33/audio): speech beside giants, own steps, voices of monsters, Hunted, the monster heard on foot
 - **Goal (lead):** speech at least 0.6 beside a battle of giants; own steps; live voices for players who are monsters, understood; Hunted: strings and tension, a mood for the hunter; a person tells far, next street and here, left and right, big and small by ear.
@@ -9037,4 +9036,3 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Not verified:** by ear; Hunted in the game itself (it is on h33/online only; calls sent to that lane); a real microphone, a real line; whether a guest hears far steps; GORMAUL in a match 0.55 to 0.57 in two of three lines, under the mark of 0.6.
 - **Open:** the hook SurvivalGame.Ground.Arrived of the pc lane (rattle) is not used, my windows rattle by core/Sound/Afoot.cs at the same delay.
 - **Samples:** sound_44 (voice beside giants), 45 (six monsters), 46 (a hunt), 47 (steps far and near) in docs/art/port, 45 to 47 with .txt.
->>>>>>> origin/h33/audio
