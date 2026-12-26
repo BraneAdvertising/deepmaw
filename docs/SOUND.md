@@ -306,11 +306,11 @@ The line calls `sound.Speech`: `Hear(who, pcm, count, hz)`, `Place(who, mouth, r
 - **Every voice comes out equally loud**, a whisper into a bad microphone too (30 dB apart before, under 1 dB after).
 - **In the world:** from its direction; -6 dB at a quarter of its reach, -10 at half, -13 at three quarters, nothing at the end. Behind a house -4 dB and dull (1500 Hz), under water with the ear 800 Hz, through the surface 650 Hz, out of a belly 600 Hz.
 - **Radio:** a ring of 0.42 s, only when it was silent for 12 s before; click and rush of the key at start and end; about 300 to 3400 Hz, squeezed and a little distorted; hiss, crackle and short fades grow with the distance and are at their worst 25 times as far away as the voice carries. The time the ring takes is made up for in the pauses.
-- **The rest steps back** while somebody is heard: world 6 dB and music 8 dB when it is calm, up to 14 and 13 in a loud battle (`SoundMix.Din`), roars 4 more.
+- **The rest steps back** while somebody is heard: world 6 dB and music 8 dB when it is calm, up to 14 and 13 in a loud battle (`SoundMix.Din`), roars 4 more. On top a hole in the world where speech lies (up to 11 dB from 500 to 4000 Hz, the bass stays) and up to 4 dB more of the consonants. Down in 0.1 s; it waits 0.7 s after a sentence and takes 2.5 s to come back, so that nothing pumps.
 - Buses: Speech and Radio, both into Voices (the player's volume for voices). One voice costs about 0.1 ms a picture, no garbage; 16 speakers at most.
 
 Measured with four free spoken lines (CC0, `tools/snd_src/free/say_*`, not in the game), by comparing band envelopes with the original (1 = untouched; a short version of STOI of our own, `tools/port/sound/speech.py`): voice in the world 0.99; radio 0.91 just out of reach, 0.88 at four times, 0.77 at 18 times the reach.
-In a real match, all other sound with it (`tools/port/sound/talk.sh`): in town 0.49 to 0.67, beside a rival of the own size 0.49 to 0.69. Beside a battle of two giants of R 60 only 0.17 to 0.48: the far line behind a house (0.17) is lost there. Sample: docs/art/port/sound_43_voice_and_radio.ogg.
+In a real match, all other sound with it (`tools/port/sound/talk.sh`, then `heard.py`; a recording without voices scores 0.27 to 0.32 there): in town 0.76 to 0.84, beside a rival of the own size 0.80 to 0.84, beside two giants of R 60 in battle 0.72 to 0.78 (0.53 to 0.71 before the hole). The first numbers written here, 0.17 to 0.69, came from a ruler that did not follow the voice when it makes up for lost time. Sample: docs/art/port/sound_43_voice_and_radio.ogg.
 
 ### Any thing at all: by its stuff and size
 
