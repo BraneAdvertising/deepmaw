@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 
 namespace Deepmaw.Net;
 
@@ -100,10 +101,15 @@ public sealed class GuestSession
             else if (m == Msg.Again) { if (State == GuestState.Playing) { State = GuestState.Again; return; } }
             else if (m == Msg.Welcome && State == GuestState.Connecting) Welcome(ref r);
             else if (State != GuestState.Playing) continue;
-            else try { if (m == Msg.Event) TakeEvents(ref r); else if (m == Msg.Snap) TakeSnap(ref r); } catch (Exception x) { Faults++; LastFault = x.ToString(); }   // one bad word of the host does not end the game
+            else try { if (m == Msg.Voice) { int from = (int)r.U(3), how = (int)r.U(3); float level = r.U(6) / 63f; bool shut = r.Bool(); int seq = (int)r.U(16), n = (int)r.U(8); if (how <= (int)Hearing.Belly && from < NetConst.MaxPlayers && n is > 0 and <= Talk.Largest && r.BitsLeft >= n * 8 && Heard.Count < 256) { var d = new byte[n]; for (int i = 0; i < n; i++) d[i] = (byte)r.U(8); Heard.Enqueue(new(from, new((Hearing)how, level, shut), (ushort)seq, d)); } } else if (m == Msg.Say) { int from = (int)r.U(3); bool team = r.Bool(); if (from < NetConst.MaxPlayers && HostSession.TakeText(ref r) is { Length: > 0 } text && Read.Count < 64) Read.Enqueue(new(from, team, text)); } else if (m == Msg.Event) TakeEvents(ref r); else if (m == Msg.Snap) TakeSnap(ref r); } catch (Exception x) { Faults++; LastFault = x.ToString(); }   // one bad word of the host does not end the game
         }
     }
 
+    /// <summary>what this player hears, and reads (VoiceNet.cs)</summary>
+    public readonly Queue<Spoken> Heard = new(); public readonly Queue<Line> Read = new(); private ushort _spoke; private readonly byte[] _say = new byte[1024];
+    /// <summary>a piece of the own voice, every 20 ms while it speaks</summary>
+    public void Speak(byte[] d) { if (State != GuestState.Playing || d.Length is 0 or > Talk.Largest) return; var w = new BitWriter(_say); w.U((uint)Msg.Voice, 8); w.U(++_spoke, 16); w.U((uint)d.Length, 8); foreach (byte b in d) w.U(b, 8); _net.Voice(0, _say.AsSpan(0, w.Bytes)); }
+    public bool Say(bool team, string text) { text = Talk.Clean(text); if (State != GuestState.Playing || text.Length == 0) return false; var w = new BitWriter(_say); w.U((uint)Msg.Say, 8); w.Bool(team); HostSession.PutText(ref w, text); Send(_say.AsSpan(0, w.Bytes), true); return true; }
     public int Faults { get; private set; } public string LastFault = "";
     private void Welcome(ref BitReader r)
     {
