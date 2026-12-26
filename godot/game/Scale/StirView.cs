@@ -19,7 +19,8 @@ public partial class StirView : Node3D
         cloud = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/cyclone.gdshader"), RenderPriority = 21 /* over the clouds */ }; var m = st.Commit(); m.SurfaceSetMaterial(0, cloud);
         for (int i = 0; i < Seen; i++) { AddChild(storm[i] = new MeshInstance3D { Mesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Scale = Vector3.One * 1e-3f, Position = Vector3.Down * 5 }); RenderingServer.InstanceSetIgnoreCulling(storm[i].GetInstance(), true); which[i] = -1; }   // drawn once while the game loads, for its program
         /* and one whale: where there is no other sea life (chapters 10 and 11) nobody else has drawn a skin like theirs, and the first one that came made the picture wait for six programs */
-        sample = new SeaAnimal(Kinds[^1]); AddChild(sample); sample.Position = Vector3.Down * 390; foreach (var l in SeaAnimal.Levels(sample)) if (l != null) { l.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; l.VisibilityRangeBegin = l.VisibilityRangeEnd = 0; l.ExtraCullMargin = 16000; }
+        var clock = System.Diagnostics.Stopwatch.StartNew(); sample = new SeaAnimal(Kinds[^1]); AddChild(sample); sample.Position = Vector3.Down * 390; foreach (var l in SeaAnimal.Levels(sample)) if (l != null) { l.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; l.VisibilityRangeBegin = l.VisibilityRangeEnd = 0; l.ExtraCullMargin = 16000; }
+        GD.Print($"READY a giant whale to be drawn once: {clock.ElapsedMilliseconds} ms");
     }
     SeaAnimal sample;
     /// <summary>The three cyclones nearest in their own widths; the one that is swallowed winds up and goes down the throat.</summary>

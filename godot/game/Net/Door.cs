@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Threading.Tasks;
+using Deepmaw.Net;
 using Godot;
 
 namespace Deepmaw.Game.Net;
@@ -12,7 +13,7 @@ namespace Deepmaw.Game.Net;
 /// </summary>
 public sealed class Door
 {
-    public enum Is { Shut, Asking, /* Outside is the address for friends */ Open, /* no router answers: UPnP is off, or there is none */ Silent, /* it answers, but says no */ Refused, /* it is open, but the provider puts several houses behind one address: nobody comes in from outside */ Shared }
+    public enum Is { Shut, Asking, /* Outside is the address for friends */ Open, /* no router answers: UPnP is off, or there is none */ Silent, /* it answers, but says no */ Refused, /* it is open, but the provider puts several houses behind one address: nobody comes in from outside */ Shared, /* another computer in the house has this port already */ Taken }
     public volatile Is State; private volatile string _outside = ""; public string Outside => _outside; private readonly object _one = new(); /* seconds; tests take fewer */ public static int Lease = 600; private const string Left = "user://door.txt"; private Upnp? _router; private int _port; private bool _closed;
     public void Ask(int port)
     {
@@ -22,9 +23,9 @@ public sealed class Door
     {
         const string kind = "InternetGatewayDevice", what = "game"; var u = new Upnp(); bool there = u.Discover(3000, 2, kind) == (int)Upnp.UpnpResult.Success, cut = false; for (int i = 0; there && i < u.GetDeviceCount(); i++) cut |= u.GetDevice(i).IgdStatus == UpnpDevice.IgdStatusEnum.Disconnected;
         if (!there || u.GetDeviceCount() == 0 || u.GetGateway() is not { } g || !g.IsValidGateway()) { State = cut ? Is.Shared : Is.Silent; return; }   // a router whose own address nobody can reach counts as cut off for the engine
-        bool ends = u.AddPortMapping(_port, _port, what, "UDP", Lease) == (int)Upnp.UpnpResult.Success; if (!ends) { Remember(_port); if (u.AddPortMapping(_port, _port, what, "UDP", 0) != (int)Upnp.UpnpResult.Success) { Remember(0); State = Is.Refused; return; } }
-        lock (_one) { _router = u; if (_closed) { Shut(); return; } } _outside = u.QueryExternalAddress(); State = _outside.Length == 0 ? Is.Refused : Inner(_outside) ? Is.Shared : Is.Open;
-        while (true) { System.Threading.Thread.Sleep(Lease * 500); lock (_one) { if (_closed || _router == null) return; if (ends) _router.AddPortMapping(_port, _port, what, "UDP", Lease); /* some providers give a house a new address every day */ string now = _router.QueryExternalAddress(); if (now.Length > 0 && now != _outside) { _outside = now; State = Inner(now) ? Is.Shared : Is.Open; } } }
+        bool ends = u.AddPortMapping(_port, _port, what, "UDP", Lease) == (int)Upnp.UpnpResult.Success; if (!ends) { Remember(_port); int no = u.AddPortMapping(_port, _port, what, "UDP", 0); if (no != (int)Upnp.UpnpResult.Success) { Remember(0); State = no is (int)Upnp.UpnpResult.ConflictWithOtherMapping or (int)Upnp.UpnpResult.ConflictWithOtherMechanism ? Is.Taken : Is.Refused; return; } }
+        lock (_one) { _router = u; if (_closed) { Shut(); return; } } _outside = u.QueryExternalAddress(); State = _outside.Length == 0 ? Is.Refused : HomeNet.Inner(_outside) ? Is.Shared : Is.Open;
+        while (true) { System.Threading.Thread.Sleep(Lease * 500); lock (_one) { if (_closed || _router == null) return; if (ends) _router.AddPortMapping(_port, _port, what, "UDP", Lease); /* some providers give a house a new address every day */ string now = _router.QueryExternalAddress(); if (now.Length > 0 && now != _outside) { _outside = now; State = HomeNet.Inner(now) ? Is.Shared : Is.Open; } } }
     }
     private static void Remember(int port) { if (port == 0) { if (FileAccess.FileExists(Left)) DirAccess.RemoveAbsolute(Left); return; } using var f = FileAccess.Open(Left, FileAccess.ModeFlags.Write); f?.StoreString(port.ToString()); }
     /// <summary>A rule without an end that a crash has left in the router goes now. Does nothing when there is none.</summary>
@@ -32,8 +33,6 @@ public sealed class Door
     {
         if (!FileAccess.FileExists(Left)) return; Task.Run(() => { try { using var f = FileAccess.Open(Left, FileAccess.ModeFlags.Read); if (!int.TryParse(f.GetAsText(), out int port)) { Remember(0); return; } var u = new Upnp(); if (u.Discover(3000, 2, "InternetGatewayDevice") == (int)Upnp.UpnpResult.Success && u.GetDeviceCount() > 0 && u.DeletePortMapping(port, "UDP") == (int)Upnp.UpnpResult.Success) Remember(0); } catch (Exception) { /* the next time */ } });
     }
-    /// <summary>addresses that nobody can reach from outside: a second router, or a provider that shares one address among many</summary>
-    public static bool Inner(string a) { string[] p = a.Split('.'); if (p.Length != 4 || !int.TryParse(p[0], out int x) || !int.TryParse(p[1], out int y)) return false; return x is 10 or 127 or 0 || x == 192 && y == 168 || x == 172 && y is >= 16 and < 32 || x == 169 && y == 254 || x == 100 && y is >= 64 and < 128; }
     /// <summary>Waits up to two seconds: the program may be ending.</summary>
     public void Close() { bool open; lock (_one) { _closed = true; open = _router != null; } if (open) Task.Run(Shut).Wait(2000); }
     private void Shut() { lock (_one) { try { if (_router != null && _router.DeletePortMapping(_port, "UDP") == (int)Upnp.UpnpResult.Success) Remember(0); } catch (Exception) { /* it forgets by itself */ } _router = null; State = Is.Shut; } }
