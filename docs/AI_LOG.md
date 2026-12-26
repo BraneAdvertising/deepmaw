@@ -8731,3 +8731,8 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **Open:** sharp fold at the lion's hind thigh in a gallop; hem and cuffs of the sweater ragged; clothes nearly without folds; monkey's face still odd; black coats swallow the form; horse without a mouth.
 - **Not tested on the final state:** core, modes, programs on Low (queued), a real card, frame rate with many such animals.
 - **Pictures:** docs/art/port/city60_one_skin_before_after.jpg, city60_one_skin_dance.jpg, city61_typed_person_ape_penguin.jpg. **Commits:** b13264ba to the one with this entry.
+
+## 2026-12-26 (08:54 UTC) Port, city lane (branch h33/city): results of the test run, one correction
+- **Correction to the entry before:** the check of the dragon's wing was NOT mended there. It also asked for a volume, which a sheet without its rim does not have. Mended now (godot/test/make/Life.cs); only sheets at level 2 are let off, near they must be closed.
+- **Tests:** on the state of the last code commit: core 977 passed, 0 failed; same all passed; programs.sh Low PASS (73 pictures, none waited for new programs). test/make, part "rest", with this mending: 4 FAILED: the time limits (slowest 137.3 ms polar bear, 123.0 ms rabbit; limit 100), horse backflip foot 0.03248, snake twerk 2.65 (these two are older). Wing, peacock's budget (11136 / 3736 / 1164) and "one skin has no hole" PASS.
+- **Not tested:** modes, a real card, the longest picture while somebody types. **Next:** that hitch, a calmer face, then the people of the town.
