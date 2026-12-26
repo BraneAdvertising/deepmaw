@@ -9,7 +9,7 @@ using Making;
 
 namespace Deepmaw;
 
-/// <summary>The maker in the player's hand: a line to type a thing into (Enter or T), offers while typing (Tab takes the first), a wheel of the last and of proposed things (right mouse button, F, or the right shoulder button of a gamepad), the charge, and the nerve of the monster.
+/// <summary>The maker in the player's hand: a line to type a thing into (Enter or T; the left shoulder button of a gamepad, with a board of letters), offers while typing (Tab takes the first), the last phrases with the arrow keys, a wheel of the last and of proposed things (right mouse button, F, or the right shoulder button of a gamepad), the charge, and the nerve of the monster.
 /// While the line or the wheel is open time runs at a fifth.</summary>
 public partial class MakerPanel : Control
 {
@@ -27,20 +27,40 @@ public partial class MakerPanel : Control
     /// <summary>What is typed becomes a thing beside the picture, mesh and all; the last word wins. It is the very thing that will be made.</summary>
     void Read(string s, bool offer = false)
     {
-        int no = ++asked; if (s.Trim().Length == 0) { Got(null); return; } uint seed = Maker.Seed; System.Threading.Tasks.Task.Run(Crew.Of(() => { if (no != asked) return; var near = offer ? Making.Words.Near(s, 5) : null; var f = Maker.Meant(s); var t = f.Recipe == null || no != asked ? null : f.Make(seed); box = new Ready { No = no, Text = s, F = f, T = t, Near = near, Raw = t == null ? null : MakeView.Work(t, 0, f.Age, bones: Walker.Wants(t)) }; }));
+        int no = ++asked; if (s.Trim().Length == 0) { Got(null); return; } uint seed = Maker.Seed; System.Threading.Tasks.Task.Run(Crew.Of(() => { if (no != asked) return; var f = Maker.Meant(s); var near = offer ? Typed.Offers(s, f) : null; if (offer) told = new Ready { No = no, Text = s, F = f, Near = near, Parts = Typed.Parts(s, f), Meant = Typed.Meant(s, f) }; /* the words need not wait for the shape */ var t = f.Recipe == null || no != asked ? null : f.Make(seed); box = new Ready { No = no, Text = s, F = f, T = t, Near = near, Raw = t == null ? null : MakeView.Work(t, 0, f.Age, bones: Walker.Wants(t)) }; }));
     }
-    sealed class Ready { public int No; public string Text; public Phrase F; public Making.Thing T; public MakeView.Raw Raw; public ArrayMesh Mesh; public List<string> Near; } int asked; volatile Ready box; Ready have; MeshInstance3D ghost; Making.Thing shape;
-    void Got(Ready r) { have = r; phrase = r?.F; shape = r?.T; sense = shape == null ? default : Sense.Of(shape); price = shape == null ? 0 : Maker.Price(shape, phrase.Recipe); if (r?.Near != null) offers = r.Near; if (r?.Raw != null) r.Mesh = MakeView.Build(r.Raw); /* handing over is for the main thread alone (Depot) */ ghost.Mesh = r?.Mesh; ghost.MaterialOverride = veil; } StandardMaterial3D veil;
+    sealed class Ready { public int No; public string Text; public Phrase F; public Making.Thing T; public MakeView.Raw Raw; public ArrayMesh Mesh; public List<string> Near; public List<(string Word, bool Known)> Parts; public string Meant; } int asked; volatile Ready box, told; Ready answer; Ready have; MeshInstance3D ghost; Making.Thing shape;
+    void Got(Ready r) { have = r; phrase = r?.F; shape = r?.T; sense = shape == null ? default : Sense.Of(shape); price = shape == null ? 0 : Maker.Price(shape, phrase.Recipe); if (r == null) answer = null; if (r?.Raw != null) r.Mesh = MakeView.Build(r.Raw); /* handing over is for the main thread alone (Depot) */ ghost.Mesh = r?.Mesh; ghost.MaterialOverride = veil; } StandardMaterial3D veil;
     /// <summary>A scene is played (core/Modes/Maker/Scene.cs): the line shows what is being typed and where it will stand.</summary>
     public void Direct(bool open, string so, V place, string made) { directed = place; if (open != Typing) { Typing = open; if (open) { Got(null); asked++; } } if (open && so != text) { text = so; Read(so, true); } if (made != null) { Made = Maker.World.Time; caption = made; captionFor = 2.2f; } } V? directed;
-    public void Begin() { if (Open || !Me().Here || Me().Under > 0) return; Typing = true; text = ""; offers.Clear(); Offer(); Read(""); }
+    public void Begin(bool pad = false) { if (Open || !Me().Here || Me().Under > 0) return; Typing = true; keys = pad; board.Home(); past = -1; text = draft = ""; offers.Clear(); Offer(); Read(""); }
+    /// <summary>The board of letters for a gamepad; and the last phrases: past counts back from the newest, -1 is what was being typed.</summary>
+    readonly LetterBoard board = new(); public bool Spelling => Typing && keys; bool keys, leave; int past = -1; string draft = ""; float walk; Vector2I step;
+    void Back(int by) { int to = Mathf.Clamp(past + by, -1, last.Count - 1); if (to == past) return; if (past < 0) draft = text; past = to; text = to < 0 ? draft : last[to]; Changed(); }
+    /// <summary>A word is only half there and could still become one it knows: nothing to show or to complain of yet.</summary>
+    bool Half => Typing && directed == null && text != "" && !text.EndsWith(' ') && answer is { F.Sure: false } && offers.Exists(o => o.StartsWith(text, StringComparison.OrdinalIgnoreCase));
+    void Changed() { Offer(); Read(text, true); }
+    void Put(string s) { if (text.Length + s.Length > 90) return; text += s; past = -1; Changed(); }
+    void Rub(bool all) { text = all || text.Length == 0 ? "" : text[..^1]; past = -1; Changed(); }
+    void Take() { if (offers.Count == 0) return; text = offers[0]; past = -1; Changed(); }
+    void Finish() { Typing = false; Do(text); }
+    /// <summary>Everything the board can do has a button of its own too; what is pressed here is not a deed in the street.</summary>
+    void Pad(JoyButton b)
+    {
+        switch (b) { case JoyButton.A: switch (board.Key) { case "Space": Put(" "); break; case "Delete": Rub(false); break; case "Make it": leave = true; break; case "Close": text = ""; leave = true; break; default: Put(board.Key); break; } break; case JoyButton.X: Rub(false); break; case JoyButton.Y: Put(" "); break; case JoyButton.B: text = ""; leave = true; break; case JoyButton.RightShoulder: Take(); break; case JoyButton.LeftShoulder: Back(past >= last.Count - 1 ? -1 - past : 1); break; }
+    }
+    void Walk(float dt)
+    {
+        var s = new Vector2(Input.GetJoyAxis(0, JoyAxis.LeftX), Input.GetJoyAxis(0, JoyAxis.LeftY)); int Cross(JoyButton b) => Input.IsJoyButtonPressed(0, b) ? 1 : 0; var to = new Vector2I(Cross(JoyButton.DpadRight) - Cross(JoyButton.DpadLeft), Cross(JoyButton.DpadDown) - Cross(JoyButton.DpadUp)); if (to == Vector2I.Zero && s.Length() > 0.55f) to = Mathf.Abs(s.X) > Mathf.Abs(s.Y) ? new(Math.Sign(s.X), 0) : new(0, Math.Sign(s.Y));
+        if (to != step) { step = to; walk = 0.32f; if (to != Vector2I.Zero) board.Move(to.X, to.Y); } else if (to != Vector2I.Zero && (walk -= dt) <= 0) { walk = 0.11f; board.Move(to.X, to.Y); }
+    }
     /// <summary>Before anything is typed: things that suit the moment and were not used lately.</summary>
     void Offer() { if (text.Trim().Length == 0) offers = Fresh(5); }
     List<string> Fresh(int n) => Ideas.Where(q => !last.Contains(q)).OrderBy(q => ((q.GetHashCode(StringComparison.Ordinal) & 1023) + (int)(Maker.World.Time / 20) * 37) % 101).Take(n).ToList();
     void Do(string s)
     {
         if (s.Trim().Length == 0) return; if (have == null || have.Text != s || have.T != null && have.T.Seed != Maker.Seed) { wants = s; Read(s); return; } /* not worked out yet: a picture or two later */ wants = null; if (phrase.Recipe == null) { refused = 0.5f; Say(phrase.Note); return; }
-        V p = Place(out _); var me = Me(); var r = Maker.Make(me, s, p.X, p.Y, p.Z, MathF.Atan2(p.X - me.X, p.Z - me.Z), out var made, phrase, shape); if (made != null) MakerView.Shapes[shape] = have.Mesh; string name = phrase.Recipe; if (r == Refused.None) { Made = Maker.World.Time; caption = s.Trim(); captionFor = 2.2f; last.Remove(s); last.Insert(0, s); if (last.Count > 8) last.RemoveAt(8); Say(phrase.Note); }
+        V p = Place(out _); var me = Me(); var r = Maker.Make(me, s, p.X, p.Y, p.Z, MathF.Atan2(p.X - me.X, p.Z - me.Z), out var made, phrase, shape); if (made != null) MakerView.Shapes[shape] = have.Mesh; string name = phrase.Recipe; if (r == Refused.None) { Made = Maker.World.Time; caption = s.Trim(); captionFor = 2.2f; last.Remove(s); last.Insert(0, s); if (last.Count > 8) last.RemoveAt(8); Say(Typed.Lost(phrase).Count > 0 ? Typed.Meant(s, phrase) : phrase.Note); }
         else { refused = 0.5f; Say(r switch { Refused.Charge => $"Not enough charge for {name}: {price:0} of {Maker.Full:0}", Refused.Word => phrase.Note, Refused.Size => $"{name}: too large for this street", Refused.Far => "Too far away", _ => "No room there" }); }
     }
     string wants; float ended;
@@ -48,9 +68,12 @@ public partial class MakerPanel : Control
     public override void _Input(InputEvent e)
     {
         if (Maker.Game.Ending != Ending.None || GetTree().Paused) return; if (e is InputEventJoypadButton) gamepad = true; if (e is InputEventKey or InputEventMouseButton) gamepad = false;
+        if (Typing && keys && e is InputEventJoypadButton j) { GetViewport().SetInputAsHandled(); if (j.Pressed && !leave) Pad(j.ButtonIndex); else if (leave && !j.Pressed && j.ButtonIndex is JoyButton.A or JoyButton.B) { leave = false; Finish(); } /* on letting go: the same button is a leap or a grip in the street */ return; }
+        if (Typing && keys && e is InputEventJoypadMotion { Axis: JoyAxis.TriggerRight, AxisValue: > 0.6f }) { GetViewport().SetInputAsHandled(); Finish(); return; }
+        if (!Open && e is InputEventJoypadButton { Pressed: true } g && (int)g.ButtonIndex == UiSettings.PadOf("guard")) { Begin(true); GetViewport().SetInputAsHandled(); return; }
         if (Typing && e is InputEventKey { Pressed: true } k)
         {
-            GetViewport().SetInputAsHandled(); if (k.Keycode is Key.Enter or Key.KpEnter) { Typing = false; Do(text); } else if (k.Keycode == Key.Escape) Typing = false; else if (k.Keycode == Key.Backspace) text = k.CtrlPressed || text.Length == 0 ? "" : text[..^1]; else if (k.Keycode == Key.Tab) { if (offers.Count > 0) text = offers[0]; } else if (k.Unicode >= 32 && text.Length < 90) text += char.ConvertFromUtf32((int)k.Unicode); if (Typing) { Offer(); Read(text, true); } return;
+            GetViewport().SetInputAsHandled(); if (k.Keycode is Key.Enter or Key.KpEnter) Finish(); else if (k.Keycode == Key.Escape) Typing = false; else if (k.Keycode == Key.Backspace) Rub(k.CtrlPressed); else if (k.Keycode == Key.Tab) Take(); else if (k.Keycode is Key.Up or Key.Down) Back(k.Keycode == Key.Up ? 1 : -1); else if (k.Unicode >= 32) Put(char.ConvertFromUtf32((int)k.Unicode)); return;
         }
         if (Typing && e is InputEventKey) { GetViewport().SetInputAsHandled(); return; }
         if (!Open && e is InputEventKey { Pressed: true, Echo: false } o && (o.Keycode is Key.Enter or Key.KpEnter || o.PhysicalKeycode == Key.T)) { Begin(); GetViewport().SetInputAsHandled(); return; }
@@ -60,17 +83,18 @@ public partial class MakerPanel : Control
     {
         bool hold = !Typing && InputMap.HasAction("breath") && UiSettings.Held("breath") && Me().Here && Maker.Game.Ending == Ending.None; if (hold && !Wheel) { Wheel = true; aim = Vector2.Zero; pick = -1; ring = last.Take(4).Concat(Fresh(8)).Distinct().Take(8).ToArray(); }
         else if (!hold && Wheel) { Wheel = false; if (pick >= 0 && pick < ring.Length) Do(ring[pick]); }
+        if (Typing && keys) Walk((float)GetProcessDeltaTime()); if (told is { } q && q.No == asked) { told = null; answer = q; offers = q.Near.Count > 0 || q.Text.Trim() != "" ? q.Near : offers; }
         if (Wheel) { if (gamepad) { var s = new Vector2(Input.GetJoyAxis(0, JoyAxis.RightX), Input.GetJoyAxis(0, JoyAxis.RightY)); if (s.Length() > 0.5f) aim = s; } int now = aim.Length() < 0.35f ? pick : Mathf.PosMod(Mathf.RoundToInt((aim.Angle() + Mathf.Pi / 2) / Mathf.Tau * ring.Length), ring.Length); if (now != pick) { pick = now; if (pick >= 0) Read(ring[pick]); } }
         if (box is { } b && b.No == asked) { box = null; Got(b); if (wants != null) Do(wants); } captionFor -= dt; sayFor -= dt; refused -= dt; while (heard < Maker.Deeds.Count) { var d = Maker.Deeds[heard++]; if (Maker.World.Time - d.At < 1) floats.Add((d.Power < 0.15f && d.What is not (Effect.Draw or Effect.Lure) ? "It knows that already" : d.What switch { Effect.Crush => d.Power > 0.62f ? "Down it goes" : "Hit", Effect.Trip => "Tripped", Effect.Slide => "Slipped", Effect.Hold => d.Word == "caught" ? "Caught!" : "Stuck", Effect.Fire => "Burnt", Effect.Shock => "Shocked", Effect.Lure => "It eats", Effect.Draw => "It looks up", Effect.Bite => "Bitten", Effect.Sick => "It feels sick", Effect.Scare => "It is afraid", Effect.Push => "Pushed", Effect.Watch => "It stops and stares", _ => "Breaks through" }, 0, Maker.World.Monsters[d.Who], d.Power >= 0.15f)); }
         for (int i = floats.Count - 1; i >= 0; i--) { var f = floats[i]; f.Age += dt; floats[i] = f; if (f.Age > 1.6f) floats.RemoveAt(i); } if (floats.Count > 1) floats.RemoveRange(0, floats.Count - 1);   /* one line at a time */
-        bool show = Open && shape != null; mark.Visible = false; ghost.Visible = show;   /* the thing itself shows the place */ if (show) { V p = directed ?? Place(out _); float s = Mathf.Clamp(0.75f * shape.Size.Length, 0.5f, 3), ground = Maker.Floor(p.X, p.Y, p.Z); mark.Position = new Vector3(p.X, ground + 0.08f, p.Z); var me = Me(); ghost.Transform = new Transform3D(new Basis(Vector3.Up, MathF.Atan2(p.X - me.X, p.Z - me.Z)), new Vector3(p.X, p.Y + 0.02f, p.Z)); mark.Scale = Vector3.One * s * (1 + 0.06f * Mathf.Sin(Maker.World.Time * 30)); } QueueRedraw();
+        bool show = Open && shape != null && !Half; mark.Visible = false; ghost.Visible = show;   /* the thing itself shows the place */ if (show) { V p = directed ?? Place(out _); float s = Mathf.Clamp(0.75f * shape.Size.Length, 0.5f, 3), ground = Maker.Floor(p.X, p.Y, p.Z); mark.Position = new Vector3(p.X, ground + 0.08f, p.Z); var me = Me(); ghost.Transform = new Transform3D(new Basis(Vector3.Up, MathF.Atan2(p.X - me.X, p.Z - me.Z)), new Vector3(p.X, p.Y + 0.02f, p.Z)); mark.Scale = Vector3.One * s * (1 + 0.06f * Mathf.Sin(Maker.World.Time * 30)); } QueueRedraw();
     }
     void Write(Vector2 at, string s, int size, Color c, HorizontalAlignment how = HorizontalAlignment.Left, int weight = 600) { var f = UiStyle.Font(weight); float w = f.GetStringSize(s, HorizontalAlignment.Left, -1, size).X; if (how == HorizontalAlignment.Center) at.X -= w / 2; else if (how == HorizontalAlignment.Right) at.X -= w; DrawString(f, at + new Vector2(0, 1.5f), s, HorizontalAlignment.Left, -1, size, new Color(0, 0, 0, 0.7f)); DrawString(f, at, s, HorizontalAlignment.Left, -1, size, c); }
     readonly MakerWords words = new(); float lastCharge = -1; bool known = Known(); /* who has made something on this computer needs no lesson */ static bool Known() { var c = new ConfigFile(); c.Load("user://coach.cfg"); return (bool)c.GetValue("coach", "maker", false); }
     /// <summary>All the screen has to show, in words and places: MakerHud draws it.</summary>
     MakerWords Shown(Vector2 z)
     {
-        var v = words; v.Typing = Typing; v.Wheel = Wheel; v.Pad = UiSettings.PadInUse; if (Maker.Count > 0 && !known) { known = true; var c = new ConfigFile(); c.Load("user://coach.cfg"); c.SetValue("coach", "maker", true); c.Save("user://coach.cfg"); } v.First = !known; v.Text = text; v.Cost = Mathf.RoundToInt(price); v.Price = price / Maker.Full; v.Charge = Maker.Charge / Maker.Full; v.Refused = Math.Max(0, refused); v.Note = phrase?.Note ?? ""; v.Offers = offers; v.Ring = ring; v.Pick = pick; v.Made = caption; v.MadeFor = captionFor; v.Said = say; v.SaidFor = sayFor; v.Began = Maker.Count > 0;
+        var v = words; v.Typing = Typing; v.Wheel = Wheel; v.Pad = UiSettings.PadInUse; if (Maker.Count > 0 && !known) { known = true; var c = new ConfigFile(); c.Load("user://coach.cfg"); c.SetValue("coach", "maker", true); c.Save("user://coach.cfg"); } v.First = !known; v.Text = text; v.Board = Typing && keys ? board : null; v.Before = text == "" && past < 0 && last.Count > 0 ? last[0] : ""; v.Parts.Clear(); v.Meant = ""; if (Typing && text != "" && answer is { } n && n.Text == text) { if (!Half) { v.Parts.AddRange(n.Parts); v.Meant = n.Meant; } } v.Cost = Half ? 0 : Mathf.RoundToInt(price); v.Price = Half ? 0 : price / Maker.Full; v.Charge = Maker.Charge / Maker.Full; v.Refused = Math.Max(0, refused); v.Note = phrase?.Note ?? ""; v.Offers = offers; v.Ring = ring; v.Pick = pick; v.Made = caption; v.MadeFor = captionFor; v.Said = say; v.SaidFor = sayFor; v.Began = Maker.Count > 0;
         v.Still += (float)GetProcessDeltaTime(); if (lastCharge >= 0 && v.Charge < lastCharge - 0.01f) v.Still = 0; else if (v.Charge >= 1 && lastCharge is >= 0 and < 1) v.Still = 1.5f; lastCharge = v.Charge;
         /* the one likely deed: with a made thing first, else with what stands in the street; what is on or in the hands already stands in the corner */
         v.Deed = v.InHand = false; v.Second = ""; var p = Me(); if (!p.Here || p.Down || p.Under > 0) return v; V at; if (Maker.Offer(p, out var on, out var hold, out string wish)) { v.Verb = wish; at = on.Stand.Place(hold.At); v.InHand = Maker.Doings.Find(p.No) != null; v.Second = Maker.InHand(p) != null ? "Throw" : ""; }

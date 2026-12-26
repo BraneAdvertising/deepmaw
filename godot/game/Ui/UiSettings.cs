@@ -65,7 +65,7 @@ public static class UiSettings
 
     /// <summary>Which gamepad was used last.</summary>
     public static int Pad { get; private set; }
-    static bool sony; public static bool PadInUse { get; private set; }
+    static bool sony; public static bool PadInUse { get; internal set; }
     /// <summary>Called for every input event: the screen shows keys or gamepad buttons, whichever was used last.</summary>
     public static void Saw(InputEvent e)
     {
