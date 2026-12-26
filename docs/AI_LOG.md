@@ -9593,3 +9593,11 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Corrections of 2 to 3 bodies** in the friend's own body were there before my work (49b57d75: 2.2, 2.8, 3.0 in 48 runs). Not looked into, the online lane's.
 - **Fast leap among computers, slow against a person:** decided on the host by who the target is (Fighter.Computer of the foe); guests get begin and end of the leap over the net. Read in the code, no test of its own.
 - **Tests on e8f99e49:** net 898, modes 91, net_fights 84 passed, 0 failed. "Houses keep up" and "doubles in at most 1.5 times" are green here too. The check of tearing free now says what it counts. Not run again: fight as a whole, core, story, same.
+
+## 2026-12-26 Port, fight lane (h33/fight): how one blow feels, counted (`test/fight -- feel`)
+- **Counted at R 1, 8, 20, 100 for key, leap and sweep of all four:** the struck body has moved a tenth of its radius 0.02 to 0.05 s after the touch, is 0.8 to 2 R away after half a second, bar 4 to 31 %.
+- **The fault:** a bite was not felt when the jaws closed. Stop, flash, push and bar came with the piece torn out. From the key to the first jolt for DEEPMAW, before / now: R 1 0.77 / 0.42 s, R 8 1.37 / 0.63, R 20 1.85 / 0.78, R 100 2.63 / 1.02. A fifth of the bite's damage falls there (only with a person, the whole stays the same).
+- **The world stands still** 3 to 7 pictures by weight (4 to 6 before) and 10 for a blow into an opening.
+- **Blind judge on strips of 8 pictures round one blow each** (docs/art/port/fight9_blows.jpg: A GORMAUL, B DEEPMAW, C FERROX, D SKRITCH): 6. Reads 6, 6, 5, 6; the body answers 7, 6, 7, 6.
+- **Done after it, not judged:** the warning ring goes the moment the player's own blow lands (it stood before the fist); the struck body is already bent in the picture that stands still (from R 7 on in full, small ones not: fists missed them); a smaller star. **Not done:** strike from farther out so that the limb is seen, a stronger tear and stagger at the end of a bite.
+- **Check changed:** "the better the level, the less it bites into a guard" counts only quick bites; the heavy one means to.
