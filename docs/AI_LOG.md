@@ -8900,3 +8900,4 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **A wrong turn worth knowing:** hiding a node is no elimination. A hidden herd that is still filled has its programs built all the same; my first run without corals, life, drift, wrecks and glow cleared all five wrongly. Leave the filling out as well.
 - Late programs on High now: none in spawn, beach, wanted, mercy, cordon, fort, deep, fission, titans, isles, solar, horizon, Survival. world: run again after this entry. The first nine except deep were run on 2026-12-25, before last night's additions.
 - Not verified: the same on Low, Medium and Ultra; Together (OnlineGame does not wait for the corals either).
+- Chapter world run again (10:17 UTC): 0 programs in play in 462 s, 0 errors. Before the mend the whale came at 459.5 s; whether one came in this run was not checked. The cause is the same as in isles, where it is proven.
