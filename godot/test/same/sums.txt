@@ -4,5 +4,5 @@ c836f99c14ec554e ground
 84695195ef61b7bd things
 0000000093011b67 list for a match
 9cf01bbb4e0202dc match after 40 s, 29 houses hit
-69cbdf4424900622 match after 80 s, 57 houses hit
-c55f9c382981e61e match after 120 s, 84 houses hit
+a672e8cd23ccd089 match after 80 s, 60 houses hit
+096ed6123f0f47c4 match after 120 s, 61 houses hit

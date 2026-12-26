@@ -9422,3 +9422,11 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Rivals fighting each other** had crept to 40 to 42 % (three samples of 40 matches): longer pause after a quarrel (55 instead of 35 s): 40 %, still close to the limit of 42.
 - **Tests:** fight all passed (one new: two bites, two answers), net_fights 84, blows 26, grip 2 passed; modes 86 passed just before the longer pause after a quarrel. Not run: core, story, same, the long net set, a real card, by hand, by ear.
 - **Pictures:** docs/art/port/fight9_Aa.jpg, fight9_Ae.jpg (after round one).
+
+## 2026-12-26 (09:54 UTC) Port, lead session: port/next is 49b57d75, the first good build with Hunted
+- **Gate on 49b57d75 passed and pushed port/next at 09:37:** core 1039/0, sound 32/0, same 24/0, city 50/0, loose, shaders, net_test houses. godot/test/make: 35/0, 9/0, 97/2 (dragon web level 2 open parts, peacock over budget; mended on h33/city, not joined). These two do not stop the gate.
+- **Long tests on 49b57d75, unfinished when written:** story 80/0, fight 104/0; modes 81 and net_test 598 so far without a failure; scale and perf not yet. On dfd375a3 before it: net_test 898/0; scale 27/1, "the two seas are made quickly" 446 ms, while I was building beside it (inferred to be load; measured again in this run).
+- **Joined after it, not checked as a whole:** fight ed6decb6 (closing ring as warning, bite through a guard, Easy easier), ultra 5a1c8af4 (fronts, cracked glass, taxis at night), ui 32f5c27c (hints beside hero and foe, small window), modes ff1a25cc (typed things mode: visible effect of each new thing), sky a90f0919 (lamps light trees and walls, dark hides in night rain). all_shaders 101 PASS.
+- **Marks of blind judges as the lanes reported them:** fight 4.5 to 5, buildings 5.6 to 6.05, whole town 6.0 to 6.2, text entry 7, end pages 7, play 6, with friends 5.
+- **Decided:** High may cost at most 3 % over e5c08c1e; the look lane wins back today's 10 % (added up, not measured in one go) before anything new, then contact shade for the whole town.
+- Not verified: anything on a real card, by ear, on a Mac, between two real computers.
