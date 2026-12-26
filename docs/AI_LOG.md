@@ -8451,3 +8451,8 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - **Pictures:** docs/art/port/anim48_dancers.jpg and .webp (moving): breakdancing dog, dancing chair, headspinning goat, headbanging robot, waltzing lamp, backflipping penguin, dancing octopus and barrel, in the engine. In Survival (--mode=maker --say="0.5:breakdancing dog") the dog spins on its back before the maker: seen.
 - **Known:** bodies of the physics stay where they are while the dancer wanders up to 1.4 of its size about them, and a dog on its back keeps the box of a standing one. Round things on a tilted edge sink a little. The recipe "fish" and the figures "person" have no bones and move like things. Verbs.Before is a stopgap until the grammar.
 - **Tests:** test/make all passed; loose PASS; core 966 passed, 0 failed; fight (also "rivals fight each other"), city, same all passed. Not run: net_test, test/modes. Not verified: a real card, other computers.
+
+## 2026-12-26 02:55 UTC, lead: gate and long tests on h33/join9 e67c4d37
+- Joined ui, modes, build, ultra, story, sea, play; then (after the tests) audio and anim: 8109195f, builds, `make nature` all pass.
+- e67c4d37: gate green (core 968, city 50, sound 16, same 24, make, loose), pushed as port/next. Long tests on a frozen copy: story 79, fight 103, modes 86, scale 27, perf 18 all pass; net_test 785 pass, 1 FAIL: one piece of rubble (20020) made by the host at the last step is not yet on the guests; the build lane has to show whether that is only timing.
+- Not verified: 8109195f by gate and long tests; drawing programs since ultra's mirrors on the joined state; a real card, ears, two real PCs.
