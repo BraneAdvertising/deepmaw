@@ -8783,3 +8783,12 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **Tests:** test/sound 23 PASS; core: 977 passed, 0 failed .
 - **Not verified:** by ear; blows under water in a match; the swallowed sound online; phones and real sound cards.
 - **Sample:** docs/art/port/sound_42_two_minutes.ogg, its list beside it (.txt), 1:53.
+
+## 2026-12-26 Port, sound lane (branch h33/audio): people who talk online, voice in the world and walkie-talkie
+- **Goal (lead):** two buses for voice chat: a plain voice in the world and a radio for a team that is too far apart; names agreed with the online lane; tested with recorded free speech; a sample of 20 s.
+- **Hand-over:** `sound.Speech` Hear, Place, Beside, Ends, Leaves, Is (docs/SOUND.md). Sent to the online lane twice; the second message follows its plan docs/VOICE.md (the host decides who hears whom). No answer yet.
+- **Changed:** core/Sound/Speaking.cs and game/Audio/SoundSpeech.cs (new); SoundMix (buses Speech, Radio; Chat, Din), SoundView, SoundProof (scene talk), Main (Sound can be read); test/sound (5 checks); tools/port/sound/speech.py, talk.sh (new); four CC0 spoken lines for the tests only (FSD50K, tools/snd_src/build.py, snd/LICENSES.md). Ring-in, clicks, hiss and crackle are worked out, no recordings.
+- **Measured:** band envelopes against the original: in the world 0.99, radio 0.91 to 0.77; in a match in town 0.49 to 0.67, beside a rival of the own size 0.49 to 0.69, beside two giants of R 60 in battle 0.17 to 0.48. 0.1 ms a picture for one voice.
+- **Tests:** test/sound 28 PASS. core: 1005 passed, 1 failed: `marked in "a horse with a pink mane"` (words of the maker, came in with h33/join9; nothing of it touched here).
+- **Not verified:** by ear; a real microphone; over a real line (nothing calls sound.Speech in the game yet); under water, behind houses and out of a belly only by the rule, not recorded; several speakers at once in a match; phones and real sound cards.
+- **Sample:** docs/art/port/sound_43_voice_and_radio.ogg: 0 s beside the hero, walking off; about 8 s ring-in and radio; about 14 s back.
