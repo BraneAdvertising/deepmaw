@@ -31,18 +31,18 @@ public partial class MakerView : Node3D
     /// <summary>Wings that beat and wheels that turn: each part with what hangs on it, about the place where it is fastened.</summary>
     sealed class Limbs
     {
-        readonly Moved.One parts; readonly Making.Thing t; readonly int[] of; readonly bool[] wheel; float roll; public readonly bool Any;
+        readonly Moved.One parts; readonly Making.Thing t; readonly int[] of; readonly bool[] wheel; float roll, rest; readonly float root; public readonly bool Any;
         public Limbs(MeshInstance3D node, Making.Thing thing, bool flaps)
         {
-            t = thing; int n = Math.Min(Moved.Most, t.Parts.Count); of = new int[n]; wheel = new bool[n]; for (int i = 0; i < n; i++) { of[i] = -1; for (int k = i, c = 0; k >= 0 && c < 40; k = t.Parts[k].Parent, c++) { var p = t.Parts[k]; if (p.Joint.Kind == Hold.Wheel && p.Parent >= 0) { of[i] = k; wheel[i] = true; } else if (flaps && (p.Jobs & Making.Job.Flies) != 0 && p.Name.Contains("wing")) of[i] = k; } Any |= of[i] >= 0; }
+            t = thing; foreach (var q in t.Parts) if (q.Name == "wing arm") root = MathF.Max(root, MathF.Abs(q.Joint.At.X)); int n = Math.Min(Moved.Most, t.Parts.Count); of = new int[n]; wheel = new bool[n]; for (int i = 0; i < n; i++) { of[i] = -1; for (int k = i, c = 0; k >= 0 && c < 40; k = t.Parts[k].Parent, c++) { var p = t.Parts[k]; if (p.Joint.Kind == Hold.Wheel && p.Parent >= 0) { of[i] = k; wheel[i] = true; } else if (flaps && ((p.Jobs & Making.Job.Flies) != 0 && p.Name.Contains("wing") || p.Name == "wing arm")) { of[i] = k; break; /* the one wing may be fastened to the other: each turns by itself */ } } Any |= of[i] >= 0; }
             if (Any) { float far = 2 * t.Size.Length; parts = new Moved.One(node, n, new Aabb(new Vector3(-far, -far, -far), 2 * far * Vector3.One)); }
         }
-        public void Show(float beat, float went)
+        /* still: nobody flies with it, the wings are held up and quiet */ public void Show(float beat, float went, bool still = false, float dt = 0)
         {
-            roll += went; for (int i = 0; i < of.Length; i++)
+            roll += went; rest = Mathf.MoveToward(rest, still ? 1 : 0, 3 * dt); for (int i = 0; i < of.Length; i++)
             {
                 if (of[i] < 0) continue; var p = t.Parts[of[i]]; V mid = p.Pose.Place(p.Middle); Transform3D x; if (wheel[i]) { float r = MathF.Max(0.05f, MathF.Max(p.Half.Y, p.Half.Z)); var c = To(mid); x = Turned(c, new Basis(Vector3.Right, roll / r)); }
-                else { V j = p.Joint.At; float side = mid.X >= t.Balance.X ? 1 : -1; x = Turned(new Vector3(j.X, j.Y, j.Z), new Basis(Vector3.Back, side * (0.12f + 0.62f * MathF.Sin(MathF.Tau * beat)))); } Moved.Put(parts.Rows, i, x);
+                else { V j = p.Joint.At; float side = mid.X >= t.Balance.X ? 1 : -1; if (p.Name == "wing arm") j = j with { X = side * root }; x = Turned(new Vector3(j.X, j.Y, j.Z), new Basis(Vector3.Back, side * Mathf.Lerp(0.12f + 0.62f * MathF.Sin(MathF.Tau * beat), 0.15f, rest))); } Moved.Put(parts.Rows, i, x);
             }
             parts.Show();
         }
@@ -54,7 +54,8 @@ public partial class MakerView : Node3D
     /// <summary>What it gives off now: a jet from a hydrant, bubbles, steam, glitter; a machine under water smokes.</summary>
     void Gives(Body b, Maker.Made m, float dt)
     {
-        if (b.Piece || b.At.X - Fx.Eye.X is var dx && b.At.Z - Fx.Eye.Z is var dz && dx * dx + dz * dz > 90 * 90) return; if (m.Dead) { if (GD.Randf() < 4 * dt) Fx.Trail(To(b.Centre), 0.3f); return; } if (b.Thing.Deeds is not { } l) return; ulong on = Maker.Doings.Of(b).Acts; for (int i = 0; i < l.Count && i < 64; i++)
+        if (b.Piece || b.At.X - Fx.Eye.X is var dx && b.At.Z - Fx.Eye.Z is var dz && dx * dx + dz * dz > 90 * 90) return; if (!m.Dead && Maker.Doings.Of(b) is { Nature: { Worn: true } } && Maker.Doings.Riders.Exists(r => r.On == b && r.Steers)) foreach (var q in b.Thing.Parts) if (q.Name == "nozzle") Fx.Jet(To(b.Stand.Place(q.Pose.Place(q.Middle))), To(b.Turn.Up * -1f), dt); /* a jetpack in the air */
+        if (m.Dead) { if (GD.Randf() < 4 * dt) Fx.Trail(To(b.Centre), 0.3f); return; } if (b.Thing.Deeds is not { } l) return; ulong on = Maker.Doings.Of(b).Acts; for (int i = 0; i < l.Count && i < 64; i++)
         {
             if ((on >> i & 1) == 0) continue; var d = l[i]; var g = d.Verb is Verb.Blow or Verb.Pour or Verb.Give or Verb.Drop or Verb.Touch or Verb.Shine ? Fx.Like(d.Object) : d.Verb == Verb.Sound ? Fx.Gift.Notes : Fx.Gift.None; if (g == Fx.Gift.Water && d.Verb is Verb.Give or Verb.Drop && !d.Object.Contains("water")) continue; /* a can of soda is a thing and no jet */ if (d.Verb == Verb.Blow && g == Fx.Gift.None) g = Fx.Gift.Dust; if (d.Verb == Verb.Shine && g == Fx.Gift.None) g = Fx.Gift.Light; if (g == Fx.Gift.None) continue;
             /* the mouth: in front, at the height of the head */ V mouth = b.Centre + b.Turn.Ahead * (0.9f * b.Half.Z) + b.Turn.Up * (0.55f * b.Half.Y); bool jet = d.Verb is Verb.Blow or Verb.Pour; Fx.GiveOff(g, To(mouth), To(b.Turn.Ahead), 2 * b.Half.Length, dt, jet ? 1 : 0.25f);
@@ -99,7 +100,7 @@ public partial class MakerView : Node3D
         {
             var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D(), Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; AddChild(o.Mesh); if (Shapes.Remove(b.Thing, out var ready) && ready.Mesh != null) { Wear(m, o, ready.Mesh); if (ready.Far) Begin(m, o, true); } else Begin(m, o, false); }
             o.Born += dt; var at = At(b, blend); if (m.ActFor > 0 && m.OnWhom is { } on && Snout(on) is { } nose) { /* over the eyes, on the snout: where it is drawn, not where the rules guess it */ var mid = To(b.Middle) + To(b.Thing.Balance); float lift = m.Act == Maker.Scene_.Blind ? 0.35f * on.R : 0; var fore = new Vector3(MathF.Sin(on.Yaw), 0, MathF.Cos(on.Yaw)); if (m.Act is Maker.Scene_.Blind or Maker.Scene_.Snout) at.Origin = nose + Vector3.Up * lift + fore * (m.Act == Maker.Scene_.Snout ? 0.25f * on.R : -0.25f * on.R) - at.Basis * mid; else if (m.Act == Maker.Scene_.Circles) at.Origin += new Vector3(nose.X - on.X - 0.5f * on.R * fore.X, nose.Y + 0.5f * on.R - on.Y - Core.Growth.ModelHeight * on.R, nose.Z - on.Z - 0.5f * on.R * fore.Z); } if (o.Walks == null) o.Mesh.Transform = at; else o.Walks.Show(at, dt, o.Born >= 0.5f && b.Turn.Up.Y > 0.9f && MathF.Abs(b.Speed.Y) < 2, true, Does(b, When.Near), Does(b, When.Touched), Does(b, When.Hurt), Does(b, When.Night), Does(b, When.Wet), Does(b, When.Told)); if (o.Born < 0.5f || o.Mesh.Mesh == null) continue;
-            if (o.Born > 1 && o.Walks == null && !b.Piece) { var d = Maker.Doings.Of(b); o.Moves ??= new Limbs(o.Mesh, b.Thing, d.Nature.Flaps); if (o.Moves.Any) o.Moves.Show(d.Beat, V.Dot(b.At - b.Was, b.Turn.Ahead)); }
+            if (o.Born > 1 && o.Walks == null && !b.Piece) { var d = Maker.Doings.Of(b); o.Moves ??= new Limbs(o.Mesh, b.Thing, d.Nature.Flaps); if (o.Moves.Any) o.Moves.Show(d.Beat, V.Dot(b.At - b.Was, b.Turn.Ahead), d.Nature.Worn && !Maker.Doings.Riders.Exists(r => r.On == b && r.Steers), dt); }
             Gives(b, m, dt); Panes(b, o); bool lit = m.Burn > 0 && m.Sense.Fire > 0; if (lit != o.Lit) { o.Lit = lit; Fx.Set(o.Mesh, State.Burning, lit ? Mathf.Max(0.4f, m.Sense.Fire) : 0, To(b.Centre), b.Thing); }
             if (m.Shocks > 0 && !o.Wet) { o.Wet = true; Fx.Set(o.Mesh, State.Charged, 0.6f, null, b.Thing); } if (m.Shocks < o.Shocks) { o.Shocks = m.Shocks; var a = Maker.Moods[0].Hunter.M; Fx.Leap(To(b.Centre), new Vector3(a.X, a.Y + 0.6f * a.R, a.Z), 1); if (m.Shocks <= 0) Fx.Set(o.Mesh, State.Charged, 0); }
             if (b.Rests && !o.Wet && (m.Sense.Slip > 0 || m.Sense.Stick > 0) && b.Reach > 0.8f) { o.Wet = true; Fx.Patch(To(b.Centre), b.Reach * 0.95f, m.Sense.Stick > 0, 1, 120); }

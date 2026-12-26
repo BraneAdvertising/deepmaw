@@ -24,7 +24,7 @@ public sealed partial class Maker
     /// <summary>The likeliest wish: what a person can do here and now with the things in reach, and the word for it. False: nothing.</summary>
     public bool Offer(Person p, out Body on, out Place hold, out string word)
     {
-        on = null; hold = default; word = ""; var on0 = Doings.Riding(p.No); if (Doings.Holding(p.No) is { } r) { on = r.On; hold = r.Hold; word = "Put down"; return true; } if (on0 != null) { on = on0.On; var na = Doings.Of(on).Nature; if (!on0.Steers && na.Steered && na.Helm >= 0 && !on.Thing.Driverless && Doings.At(on, na.Helm) == null) { hold = na.Places[na.Helm]; word = "Take the helm"; return true; } hold = on0.Hold; word = hold.How == Grasp.Hang ? "Let go" : "Get off"; return true; }
+        on = null; hold = default; word = ""; var on0 = Doings.Riding(p.No); if (Doings.Holding(p.No) is { } r) { on = r.On; hold = r.Hold; word = Doings.Of(on).Nature.Worn ? "Remove" : "Put down"; return true; } if (on0 != null) { on = on0.On; var na = Doings.Of(on).Nature; if (!on0.Steers && na.Steered && na.Helm >= 0 && !on.Thing.Driverless && Doings.At(on, na.Helm) == null) { hold = na.Places[na.Helm]; word = "Take the helm"; return true; } hold = on0.Hold; word = hold.How == Grasp.Hang ? "Let go" : hold.How == Grasp.Wear ? "Remove" : "Get off"; return true; }
         V hands = Front(p), feet = new(p.X, p.Y + 0.3f, p.Z); float best = 0; foreach (var m in All)
         {
             var b = m.Body; if (b.Gone || b.Held || b.Age < 0.5f || (b.Centre - hands).Length > b.Reach + 2.5f) continue; var n = Doings.Of(b).Nature; if (b.Piece && b.Weight > Making.Nature.Hands) continue; bool goes = n.Manner is Manner.Does or Manner.Wills && (n.Can & Can.Fly) != 0, foe = n.Manner == Manner.Wills && !n.Steered; var st = b.Stand; bool seats = false; /* the roof only when the seats are taken */ for (int i = 0; i < n.Places.Count; i++) seats |= n.Places[i].How is Grasp.Sit or Grasp.Enter && Doings.At(b, i) == null; for (int i = 0; i < n.Places.Count; i++)
@@ -36,7 +36,7 @@ public sealed partial class Maker
         }
         if (on != null && hold.How is Grasp.Sit or Grasp.Enter or Grasp.Stand && Doings.Of(on).Nature is { Steered: true, Helm: >= 0 } na1 && hold.Post != Post.Helm && Doings.At(on, na1.Helm) == null && (na1.Places[na1.Helm].At - hold.At).Length < 4) { hold = na1.Places[na1.Helm]; word = Called(hold, na1, false); } return on != null;
     }
-    static string Called(Place h, Making.Nature n, bool goes) => h.How switch { Grasp.Take => "Pick up", Grasp.Hang => goes ? "Grab on" : "Climb", _ when h.Post == Post.Along && n.Steered => "Get on", _ when n.Steered && (n.Can & Can.Fly) != 0 => "Fly", _ when n.Steered && (n.Can & Can.Walk) != 0 => "Ride", _ when n.Steered && (n.Can & Can.Roll) != 0 => "Drive", _ when n.Steered && (n.Can & Can.Swim) != 0 => "Set off", Grasp.Stand => "Climb on", Grasp.Sit => "Sit down", _ => "Get in" };
+    static string Called(Place h, Making.Nature n, bool goes) => h.How switch { Grasp.Take => n.Worn ? "Put on" : "Pick up", Grasp.Hang => goes ? "Grab on" : "Climb", _ when h.Post == Post.Along && n.Steered => "Get on", _ when n.Steered && (n.Can & Can.Fly) != 0 => "Fly", _ when n.Steered && (n.Can & Can.Walk) != 0 => "Ride", _ when n.Steered && (n.Can & Can.Roll) != 0 => "Drive", _ when n.Steered && (n.Can & Can.Swim) != 0 => "Set off", Grasp.Stand => "Climb on", Grasp.Sit => "Sit down", _ => "Get in" };
     /// <summary>The key was pressed. True: a made thing answered it.</summary>
     internal bool Use(Person p)
     {
@@ -46,14 +46,16 @@ public sealed partial class Maker
     public void Leave(Person p)
     {
         if ((Doings.Holding(p.No) ?? Doings.Riding(p.No)) is not { } r) return; bool held = r.Hold.How == Grasp.Take; var b = r.On; V v = held ? Doings.Release(p.No) : Doings.Let(p.No); if (held) { b.Held = false; b.Speed = new V(p.Vx, 0, p.Vz); b.Spin = V.Zero; b.Wake(); return; }
-        Carried = MathF.Max(Carried, World.Time - began[p.No & 3]); p.Air = true; p.From = p.Y; p.Vx = v.X; p.Vz = v.Z; p.Vy = MathF.Min(3, v.Y) + (r.Hold.How == Grasp.Hang ? 0 : 2);
+        Carried = MathF.Max(Carried, World.Time - began[p.No & 3]); p.Air = true; p.From = p.Y; p.Vx = v.X; p.Vz = v.Z; p.Vy = MathF.Min(3, v.Y) + (r.Hold.How is Grasp.Hang or Grasp.Wear ? 0 : 2);
     }
     void Throw(Person p, Rider r)
     {
         var b = r.On; float w = b.Weight, fast = Math.Clamp(30 / MathF.Pow(1 + 0.4f * w, 0.33f), 8.5f, 21), up = p.AimPitch + 0.16f; foreach (var q in Moods) { var m = q.Hunter.M; float dx = m.X - p.X, dz = m.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (!m.Alive || d > 32 || MathF.Abs(Num.AngDiff(p.AimYaw, MathF.Atan2(dx, dz))) > 0.12f + 0.9f * m.R / MathF.Max(1, d)) continue; /* looking at it: the arc that reaches its chest, or the farthest there is */ float h = m.Y + 1.3f * m.R - p.Y - 1.5f, f2 = fast * fast, k = f2 * f2 - Bodies.Gravity * (Bodies.Gravity * d * d + 2 * h * f2); up = k >= 0 ? MathF.Atan2(f2 - MathF.Sqrt(k), Bodies.Gravity * d) : 0.75f; } float c = MathF.Cos(up); Doings.Release(p.No); b.Held = false; b.Speed = new(MathF.Sin(p.AimYaw) * c * fast + p.Vx, MathF.Sin(up) * fast, MathF.Cos(p.AimYaw) * c * fast + p.Vz); b.Spin = new(3 * MathF.Cos(p.AimYaw), 0, -3 * MathF.Sin(p.AimYaw)); b.At += new V(MathF.Sin(p.AimYaw), 0.4f, MathF.Cos(p.AimYaw)) * 0.6f; b.Wake(); if (Of(b.Id) is { } it) it.Thrown = 3; Thrown1++;
     }
     /// <summary>What a person holds in the hands, or null.</summary>
-    public Body InHand(Person p) => Doings.Holding(p.No)?.On;
+    public Body InHand(Person p) => Doings.Holding(p.No)?.On is { } b && !Doings.Of(b).Nature.Worn ? b : null;
+    /// <summary>What a person has on the back, on foot or flying, or null.</summary>
+    public Body OnBack(Person p) => Doings.Find(p.No)?.On is { } b && Doings.Of(b).Nature.Worn ? b : null;
 
     // ---------------------------------------------------------------- how a person moves when it does not simply walk
     /// <summary>On or in a thing, or in the air: true, and it has been moved. Otherwise Survival walks it.</summary>
@@ -63,14 +65,24 @@ public sealed partial class Maker
         {
             float s = MathF.Sin(MathF.Atan2(r.On.Turn.Ahead.X, r.On.Turn.Ahead.Z)), c = MathF.Cos(MathF.Atan2(r.On.Turn.Ahead.X, r.On.Turn.Ahead.Z)); r.Ahead = Math.Clamp(p.MoveX * s + p.MoveZ * c, -1, 1); r.Turn = Math.Clamp(p.MoveX * c - p.MoveZ * s, -1, 1) * 1.6f; if (r.Ahead < -0.4f && MathF.Abs(r.Turn) < 0.3f) r.Turn = 1.6f; if (r.Turn != 0 && r.Ahead < 0.3f) r.Ahead = 0.3f; r.Up = p.WantCrouch ? -1 : p.WantJump || p.WantSprint ? 1 : 0; if (p.WantThrow && !r.Steers && Doings.Holding(p.No) is { } own) Throw(p, own); p.WantJump = p.WantDive = p.WantThrow = false;
             V at = r.At, v = r.Speed; p.Moved += 0; p.X = at.X; p.Y = MathF.Max(at.Y, World.Island.HeightAt(at.X, at.Z)); p.Z = at.Z; p.Vx = v.X; p.Vz = v.Z; p.Crouch = 0; p.Yaw += Num.AngDiff(p.Yaw, r.Steers || r.Hold.How == Grasp.Hang ? MathF.Atan2(s, c) : p.AimYaw) * MathF.Min(1, 5 * dt); p.Stamina = MathF.Min(1, p.Stamina + 0.05f * dt); Highest = MathF.Max(Highest, p.Y - World.Island.HeightAt(p.X, p.Z));
-            if (r != Instead && r.Hold.How == Grasp.Hang && cover.Solid(p.X, p.Y + 1, p.Z)) Leave(p); return true;
+            if (r != Instead && r.Hold.How == Grasp.Hang && cover.Solid(p.X, p.Y + 1, p.Z)) Leave(p); if (r != Instead && !Game.Follows && r.Hold.How == Grasp.Wear && r.Up <= 0 && World.Time - began[p.No & 3] > 0.4f && Floor2(p) is var land && p.Y <= land + 0.08f) Lands(p, r, land); return true;
         }
-        r = Doings.Holding(p.No); if (r != null && p.WantThrow) { Throw(p, r); r = null; } p.WantThrow = false; float g = Floor2(p);
+        r = Doings.Holding(p.No); if (r != null && Doings.Of(r.On).Nature is { Worn: true } worn) { /* on the back: it is not thrown, and with the jump key it carries */ p.WantThrow = false; if (p.WantJump && (worn.Can & Can.Fly) != 0 && worn.Helm == 0 && worn.Steered && p.Winded <= 0 && !p.Down && !Game.Follows && !Off && Instead == null) { Rises(p, r); return true; } } if (r != null && p.WantThrow) { Throw(p, r); r = null; } p.WantThrow = false; float g = Floor2(p);
         if (!p.Air) { if (p.WantJump && p.Winded <= 0) { p.Air = true; p.Vy = Jumps; p.From = p.Y; } p.WantJump = false; if (p.Y > g + 1.2f) { p.Air = true; p.From = p.Y; p.Vy = 0; } if (!p.Air) return false; }
         /* in the air: an umbrella over the head lets one down slowly */
         bool glides = r != null && (Doings.Of(r.On).Nature.Can & Can.Glide) != 0; p.Vy -= Bodies.Gravity * dt; if (glides) p.Vy = MathF.Max(p.Vy, -2.2f); float hold = MathF.Min(1, (glides ? 1.6f : 0.9f) * dt), sp = glides ? 5 : Person.Run; float l = MathF.Sqrt(p.MoveX * p.MoveX + p.MoveZ * p.MoveZ); if (l > 0.05f) { p.Vx += (p.MoveX / l * sp - p.Vx) * hold; p.Vz += (p.MoveZ / l * sp - p.Vz) * hold; p.Yaw = MathF.Atan2(p.MoveX, p.MoveZ); }
         float nx = p.X + p.Vx * dt, nz = p.Z + p.Vz * dt; if (cover.Solid(nx, p.Y + 0.8f, p.Z)) { nx = p.X; p.Vx = 0; } if (cover.Solid(nx, p.Y + 0.8f, nz)) { nz = p.Z; p.Vz = 0; } p.X = nx; p.Z = nz; p.Y += p.Vy * dt; p.From = MathF.Max(p.From, p.Y); g = Floor2(p); p.WantJump = p.WantDive = false;
         if (p.Y <= g) { float fell = p.From - g; p.Y = g; p.Air = false; if (!glides && fell > Hurts) { p.Stamina = 0; p.Winded = MathF.Min(6, 0.6f * (fell - 3)); World.Emit(EventKind.Land, p.X, p.Y, p.Z, 0.5f, -1); } p.Vy = 0; } return true;
+    }
+    /// <summary>Off the ground with what is on the back, or caught by it in a fall.</summary>
+    void Rises(Person p, Rider r)
+    {
+        var b = r.On; Doings.Release(p.No); b.Held = false; b.Turn = Pose.To(V.Zero, p.Yaw); b.At = V.Zero; b.At = new V(p.X, p.Y + 0.05f, p.Z) - b.Stand.Place(Doings.Of(b).Nature.Feet * b.Size); b.Was = b.At; b.WasTurn = b.Turn; b.Speed = new(p.Vx, MathF.Max(3.5f, p.Vy), p.Vz); b.Spin = V.Zero; var d = Doings.Of(b); d.Yaw = p.Yaw; Doings.Take(p.No, Heavy, b, d.Nature.Places[0]); b.Wake(); p.Air = false; p.Vy = 0; p.DiveLeft = 0; p.WantJump = false; began[p.No & 3] = World.Time; Rides++;
+    }
+    /// <summary>The feet are down: it walks on with the thing on its back.</summary>
+    void Lands(Person p, Rider r, float floor)
+    {
+        var b = r.On; V v = Doings.Let(p.No); int k = Doings.Of(b).Nature.Places.FindIndex(static h => h.How == Grasp.Take); if (k < 0) return; Doings.Take(p.No, Heavy, b, Doings.Of(b).Nature.Places[k]); b.Held = true; Carried = MathF.Max(Carried, World.Time - began[p.No & 3]); p.Y = MathF.Max(p.Y, floor); p.Air = false; p.From = p.Y; p.Vy = 0; p.Vx = v.X; p.Vz = v.Z;
     }
     /// <summary>What is under the feet, never higher than a step above them.</summary>
     float Floor2(Person p) { float g = World.Island.HeightAt(p.X, p.Z), t = Town?.FloorAt(p.X, p.Z, p.Y + 0.4f, 0) ?? float.NaN; if (t > g) g = t; foreach (var m in All) if (!m.Body.Gone && !m.Body.Held && m.Body.Weight > 12 && Within(m.Body, p.X, p.Z) && m.Body.Above(p.X, p.Z) is var a && a > g && a < p.Y + 0.6f) g = a; return MathF.Max(g, -0.6f); }
@@ -80,7 +92,7 @@ public sealed partial class Maker
         if (Shared && !Game.Follows) foreach (var p in Game.People) if ((!p.Here || p.Down) && Doings.Riding(p.No) != null) Leave(p); /* eaten, gone or hurt: the place is free again */
         foreach (var p in Game.People) if (Doings.Holding(p.No) is { } r)
             {
-                if (!p.Here) { Leave(p); continue; } var b = r.On; bool over = p.Air && (Doings.Of(b).Nature.Can & Can.Glide) != 0; float s = MathF.Sin(p.Yaw), c = MathF.Cos(p.Yaw), far = 0.35f + MathF.Min(0.5f, b.Half.Z); b.Was = b.At; b.WasTurn = b.Turn; b.Turn = Pose.To(V.Zero, p.Yaw); V hands = over ? new V(p.X, p.Y + 1.95f, p.Z) : new V(p.X + s * far, p.Y + 1.15f, p.Z + c * far); b.At = hands - b.Turn.Way(r.Hold.At - b.Thing.Balance); b.Speed = new(p.Vx, 0, p.Vz); b.Spin = V.Zero; b.Rests = false;
+                if (!p.Here) { Leave(p); continue; } var b = r.On; bool over = p.Air && (Doings.Of(b).Nature.Can & Can.Glide) != 0; float s = MathF.Sin(p.Yaw), c = MathF.Cos(p.Yaw), far = 0.35f + MathF.Min(0.5f, b.Half.Z); b.Was = b.At; b.WasTurn = b.Turn; b.Turn = Pose.To(V.Zero, p.Yaw); if (Doings.Of(b).Nature.Worn) { /* on the back */ b.At = V.Zero; b.At = new V(p.X, p.Y - (p.Down ? 1.05f : p.DiveLeft > 0 ? 0.8f : 0.5f * p.Crouch), p.Z) - b.Stand.Place(Doings.Of(b).Nature.Feet * b.Size); b.Speed = new(p.Vx, 0, p.Vz); b.Spin = V.Zero; b.Rests = false; continue; } V hands = over ? new V(p.X, p.Y + 1.95f, p.Z) : new V(p.X + s * far, p.Y + 1.15f, p.Z + c * far); b.At = hands - b.Turn.Way(r.Hold.At - b.Thing.Balance); b.Speed = new(p.Vx, 0, p.Vz); b.Spin = V.Zero; b.Rests = false;
             }
     }
 

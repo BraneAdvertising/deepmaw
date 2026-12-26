@@ -24,6 +24,15 @@ Not "how many verbs work" but: **a player names a thing, and what it then does b
 
 Weapons stay out (docs/THINGS.md); what one holds can be swung, thrown or pointed all the same.
 
+## Words never change the player (the owner, Dec 26)
+
+The player stays a normal, rather helpless person. What is made does the rest.
+- An order about oneself ("make me fly", "make me invisible", "turn me into a dragon") brings nothing and costs nothing. The line says what would help: "Words make things, they never change you. Try: wings on a backpack." (core/Make/Wide/Yourself.cs)
+- A thing said to change the player ("a wand that makes me big") comes as the plain thing, with a note. "A cape that makes me fly" is a cape with wings.
+- "Make me a sandwich", "heal me", "a robot that protects me" and everything said about others stay as they were.
+- What has two shoulder straps and weighs at most 25 kg is put on the back. If it can fly (wings, jetpack, propeller, balloons), jump takes off, jump or run climbs, crouch sinks. After landing it is still on. It tires after about 40 seconds in the air and recovers on the ground. Taken off in the air, one falls.
+- Test: SeatChecks (match), ExpectChecks (phrases), `net_test wears` (a guest, with delay and loss).
+
 ## The expectation test (beforehand, not in the game)
 - 200 phrases: the likely nouns, half of them with an adjective or "with ...", none chosen because it already works; among them 30 pairs that differ only in who is in charge (winged ladder / domesticated winged ladder with saddle and reins; lion / tame lion on a leash; car / haunted car).
 - A judge that knows nothing of the game is asked for each: "You are a person on foot, chased by a giant monster (or: at a cliff; at the shore). You have just typed this and it appears. What does it do by itself in the first ten seconds, if you do not touch it? What do you do with it, and what happens then?" Two answers a phrase, written down BEFORE anything is built, and never changed afterwards.

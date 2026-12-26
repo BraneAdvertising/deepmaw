@@ -1,4 +1,4 @@
-DEEPMAW - test version 11, for trying out
+DEEPMAW - test version 12, for trying out
 
 START     From the setup file: double click DEEPMAW on your desktop.
           From a zip: unpack the whole folder, keep its files together, then
@@ -84,6 +84,9 @@ FRIEND    any mixture. One of you opens the match, the others join. It costs
 
 MAKER     Hunt, Maker: you are a person on foot. Press T, type a thing, Enter.
           "ladder", "giant umbrella", "angry dog with wings": try anything.
+          Words make things, they never change YOU: "make me fly" brings
+          nothing. "Wings on a backpack" does: E puts it on, Space takes off,
+          Space or Shift climbs, C sinks. The wings tire after a while.
 
 SLOW?     Settings, Picture, Graphics: Low, Medium, High or Ultra.
 

@@ -50,7 +50,7 @@ public sealed class Plan
     }
     void Read(string text, string q, float beast)
     {
-        var p = this; q = Rx.Replace(text.Trim().ToLowerInvariant(), @"\s+", " ").TrimEnd('.', '!', '?'); if (q.Length > 160) q = q[..160]; if (!p.Tied(q) && !p.Above(q, beast) && !p.Bound(q) && !p.Hangs(q) && !p.Led(q) && !(lined.IsMatch(q) && p.Many(q)) && !p.Holds(q) && !p.Posed(q) && !p.Many(q)) p.Plain(Maker.Meant(text)); if (p.Note == "" && p.First?.Note is { } n) p.Note = n;
+        var p = this; q = Rx.Replace(text.Trim().ToLowerInvariant(), @"\s+", " ").TrimEnd('.', '!', '?'); if (q.Length > 160) q = q[..160]; if (Making.Yourself.Asks(q) != null) { p.First = Maker.Meant(q); p.Note = p.First.Note; return; } /* nobody is changed by words */ string worn = Making.Yourself.Wings(q); if (worn != q) text = q = worn; if (!p.Tied(q) && !p.Above(q, beast) && !p.Bound(q) && !p.Hangs(q) && !p.Led(q) && !(lined.IsMatch(q) && p.Many(q)) && !p.Holds(q) && !p.Posed(q) && !p.Many(q)) p.Plain(Maker.Meant(text)); if (p.Note == "" && p.First?.Note is { } n) p.Note = n;
     }
     public static Plan Of(Phrase f, uint seed) { var p = new Plan(seed); p.Plain(f); p.Note = f.Note ?? ""; return p; }
 

@@ -11,6 +11,12 @@ public partial class Fx
     /// <summary>The nearest of these for an object of a deed ("glitter", "soapy bubbles", "steam").</summary>
     public static Gift Like(string what) { if (string.IsNullOrEmpty(what)) return Gift.None; bool Has(params string[] l) { foreach (string q in l) if (what.Contains(q)) return true; return false; } return Has("water", "rain", "juice", "tea", "soda", "milk", "slime", "ink", "syrup") ? Gift.Water : Has("fire", "flame", "lava") ? Gift.Fire : Has("steam", "smoke", "fog", "mist", "cloud") ? Gift.Steam : Has("bubble", "foam", "soap") ? Gift.Bubbles : Has("glitter", "spark", "confetti", "star", "firework", "rainbow", "magic") ? Gift.Glitter : Has("snow", "ice", "frost") ? Gift.Snow : Has("music", "song", "note") ? Gift.Notes : Has("dust", "sand", "wind", "air") ? Gift.Dust : Has("light", "laser", "beam") ? Gift.Light : Gift.None; }
     /// <summary>Every picture in which it does it. at: its mouth; way: ahead; size: metres of the thing; into: 1 a jet, 0 all round it.</summary>
+    /* the two jets of a pack on the back: thin and short, so that one still sees who flies */
+    public void Jet(Vector3 at, Vector3 way, float dt)
+    {
+        float g = Ground(at.X, at.Z); for (int i = (int)(dt * 90 * (0.5f + 0.5f * Room) + U()); i > 0; i--) { float d = U(); Flash(at + way * (0.06f + 0.6f * d), 0.24f - 0.15f * d, 0.1f, 5); }
+        if (U() < 20 * dt) Sparks.Add(at + way * 0.2f, way * R(5, 9) + new Vector3(N(), N(), N()) * 0.7f, R(0.15f, 0.35f), 0.012f, Ember, 6, 1, 0.5f, g + 0.02f, 0.04f); if (U() < 7 * dt) Smoke(at + way * 0.7f, way * 2.5f, 0.07f, 0.4f, 0.9f, Grey, 0.22f, 0.3f);
+    }
     public void GiveOff(Gift what, Vector3 at, Vector3 way, float size, float dt, float into = 1)
     {
         float s = Math.Clamp(size, 0.4f, 4), k = MathF.Sqrt(s), g = Ground(at.X, at.Z); int N1(float a) => Math.Max(0, (int)(a * dt * 60 * Amount * (0.4f + 0.6f * Room) + U())); Vector3 Off(float a) => new Vector3(N(), N(), N()) * a; var up = Vector3.Up;

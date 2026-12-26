@@ -44,6 +44,7 @@ if (args.Length > 0 && args[0] == "plans") { Plans.Run((c, t, v) => Ok(c, t, v))
 if (args.Length > 0 && args[0] == "voices") { Voices.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "hunts") { { Hunts.Run((c, t, v) => Ok(c, t, v)); Hunts.Run((c, t, v) => Ok(c, t, v), offer: true); } return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "sizes") { Sizes.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "wears") { Wear(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "rides") { Ride(args.Length > 1 ? args[1] : ""); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "prints") { Makes.Same(); return 0; }
 if (args.Length > 0 && args[0] == "clock") { Clock(); return bad == 0 ? 0 : 1; }
@@ -65,7 +66,8 @@ void Ring() { Tales.Friends((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok
 void Base() { Tales.Run((c, t, v) => Ok(c, t, v), "fort", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fort", 8, false, 0.03, 40); }
 /* the host's clock and the guests' after an hour */ void Clock() { var w = new World(7); var s = new WorldSim(w, true); var none = new PlayerInput[4]; float most = 0; for (int t = 1; t <= 60 * 3600; t++) { s.Step(t, none); w.Events.Clear(); most = MathF.Max(most, MathF.Abs(w.Time - t * World.Dt)); } Ok(most < 0.002f, "an hour later the host's clock is still the guests'", $"at most {most * 1000:0.00} ms apart"); }
 void Make(string only) { if (only is "" or "cage") Makes.Cage((c, t, v) => Ok(c, t, v)); foreach (var (roles, k, seed) in new[] { ("mm", 1, 7u), ("mb", 1, 9u), ("bm", 2, 11u), ("mmbm", 2, 5u) }) if (only.Length == 0 || only == roles) Makes.Run((c, t, v) => Ok(c, t, v), roles, k, seed); }
-void Ride(string only) { foreach (string w in new[] { "car for four", "tame horse with saddle and reins for four", "flying carpet for four" }) if (only.Length == 0 || w.StartsWith(only)) Rides.Run((c, t, v) => Ok(c, t, v), w); if (only is "" or "crates") Rides.Run((c, t, v) => Ok(c, t, v), "car for four", full: true); }
+void Wear() { Wears.Run((c, t, v) => Ok(c, t, v)); Wears.Run((c, t, v) => Ok(c, t, v), "jetpack", 0.02, 0); }
+void Ride(string only) { if (only.Length == 0) Wear(); foreach (string w in new[] { "car for four", "tame horse with saddle and reins for four", "flying carpet for four" }) if (only.Length == 0 || w.StartsWith(only)) Rides.Run((c, t, v) => Ok(c, t, v), w); if (only is "" or "crates") Rides.Run((c, t, v) => Ok(c, t, v), "car for four", full: true); }
 void Shoal() { foreach (uint s in new uint[] { 7, 9 }) Tales.Shoal((c, t, v) => Ok(c, t, v), s); }
 void Under() { Shoal(); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 9, false, 0.03, 40); }
 void Seas() { Tales.Run((c, t, v) => Ok(c, t, v), "isles", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "isles", 9, false, 0.03, 40); }

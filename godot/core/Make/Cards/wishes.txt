@@ -61,11 +61,11 @@ jetpack
   words: jet pack, rocket pack, rocket backpack
   built by: assembled
   colour: c8ccd0/e0a418/c8281c
-  tank: turn | of paint | profile 0.07 0 0.1 0.05 0.1 0.42 0.07 0.53 0 0.58 | soft 2 | at 0.12 0.16 0 | mirror x | colour main
-  tip: turn | of paint | profile 0.072 0.525 0.05 0.565 0 0.6 | soft 2 | at 0.12 0.155 0 | mirror x | colour c8281c
-  band: turn | of steel | profile 0.1 0 0.104 0.005 0.104 0.03 0.1 0.035 | at 0.12 0.46 0 | mirror x
-  band 2: turn | of steel | profile 0.1 0 0.104 0.005 0.104 0.03 0.1 0.035 | at 0.12 0.26 0 | mirror x
-  nozzle: turn | of steel | profile 0.095 0 0.09 0 0.05 0.09 0.05 0.12 0.06 0.12 | at 0.12 0.06 0 | mirror x | colour 5a5e64
+  tank: turn | of plastic | profile 0.07 0 0.1 0.05 0.1 0.42 0.07 0.53 0 0.58 | wall 0.004 | soft 2 | at 0.12 0.16 0 | mirror x | colour main
+  tip: turn | of plastic | profile 0.072 0.525 0.05 0.565 0 0.6 | wall 0.003 | soft 2 | at 0.12 0.155 0 | mirror x | colour c8281c
+  band: turn | of steel | profile 0.1 0 0.104 0.005 0.104 0.03 0.1 0.035 | wall 0.003 | at 0.12 0.46 0 | mirror x
+  band 2: turn | of steel | profile 0.1 0 0.104 0.005 0.104 0.03 0.1 0.035 | wall 0.003 | at 0.12 0.26 0 | mirror x
+  nozzle: turn | of aluminium | profile 0.095 0 0.09 0 0.05 0.09 0.05 0.12 0.06 0.12 | wall 0.004 | at 0.12 0.06 0 | mirror x | colour 5a5e64
   back: box | of leather | size 0.2 0.44 0.06 | at 0 0.2 0.07 | bevel 0.02 | colour 2a2624
   middle: box | of paint | size 0.1 0.34 0.12 | at 0 0.26 -0.01 | colour 3a3f46
   strap: pipe | of leather | line 0.08 0.62 0.08 0.11 0.66 0.2 0.12 0.45 0.31 0.1 0.24 0.12 | r 0.018 | soft 4 | mirror x | colour 2a2624
@@ -352,12 +352,12 @@ backpack
   use: opens, holds
   colour: c84a2a/2f5fa8/3f7a4a
   bag: soft | of cloth | bones -0.07 0.12 0 0.07 0.12 0 0.11 0.11 -0.06 0.32 0 0.06 0.32 0 0.1 0.1 | fine 30 | colour main
-  pocket: soft | of cloth | bones -0.05 0.12 0.1 0.05 0.12 0.1 0.065 0.065 | fine 22 | colour main*0.8
-  flap: ball | of cloth | r 0.155 | high 0.45 | at 0 0.38 0.01 | colour main*0.85
-  zip: pipe | of steel | line -0.09 0.165 0.13 0 0.185 0.155 0.09 0.165 0.13 | r 0.004 | soft 3 | sides 6
-  strap: pipe | of cloth | line 0.07 0.4 -0.08 0.09 0.36 -0.17 0.09 0.2 -0.18 0.08 0.06 -0.08 | r 0.016 | soft 4 | mirror x | colour 2a2624
-  handle: pipe | of cloth | line -0.03 0.44 -0.02 0 0.49 -0.02 0.03 0.44 -0.02 | r 0.01 | soft 3 | colour 2a2624
-  buckle: box | of brass | size 0.03 0.04 0.012 | at 0 0.28 0.1
+  pocket: soft | of cloth | bones -0.05 0.12 -0.1 0.05 0.12 -0.1 0.065 0.065 | fine 22 | colour main*0.8
+  flap: ball | of cloth | r 0.155 | high 0.45 | at 0 0.38 -0.01 | colour main*0.85
+  zip: pipe | of steel | line -0.09 0.165 -0.13 0 0.185 -0.155 0.09 0.165 -0.13 | r 0.004 | soft 3 | sides 6
+  strap: pipe | of cloth | line 0.07 0.4 0.08 0.09 0.36 0.17 0.09 0.2 0.18 0.08 0.06 0.08 | r 0.016 | soft 4 | mirror x | colour 2a2624
+  handle: pipe | of cloth | line -0.03 0.44 0.02 0 0.49 0.02 0.03 0.44 0.02 | r 0.01 | soft 3 | colour 2a2624
+  buckle: box | of brass | size 0.03 0.04 0.012 | at 0 0.28 -0.1
 
 swordfish
   is a: fish

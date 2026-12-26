@@ -14,6 +14,7 @@ public sealed partial class Nature
 
     void Seats(Thing t)
     {
+        if (Worn) { /* on the back: the feet are a metre and a bit below the straps, the body before or behind it */ if ((Can & Can.Fly) != 0) Places.Add(new(Grasp.Wear, Feet, 0, Post.Helm)); foreach (var h in Holds) if (h.How == Grasp.Take) Places.Add(h); return; }
         int wanted = t.Seats; bool lives = t.Alive != null; var l = new List<Place>(); var used = new HashSet<int>(); bool ride = (t.Use & Use.Ride) != 0;
         /* a tub, a box, a boat: whole people go in side by side */ if (!lives) foreach (var h in Holds) if (h.How == Grasp.Enter && h.Part < t.Parts.Count && !ride && used.Add(h.Part)) Grid(l, t.Parts[h.Part], Grasp.Enter, h.At.Y, 0.86f, t);
         /* chairs, benches, saddles: as many as fit on each */ foreach (var h in Holds) if (h.How == Grasp.Sit && t.Parts[h.Part].Name != "step" && used.Add(h.Part)) { var p = t.Parts[h.Part]; if (l.Exists(q => q.How == Grasp.Sit && MathF.Abs(q.At.X - h.At.X) < 0.35f && MathF.Abs(q.At.Z - h.At.Z) < 0.42f && q.At.Y < h.At.Y)) continue; /* the back of it */ Grid(l, p, Grasp.Sit, h.At.Y, 1, t); }
