@@ -269,11 +269,11 @@ public partial class IslesView : Node3D
     static readonly Core.Noise bumps = new(5);
     static float Rise(float cs, float sn, float q) => Isles.IsletAt(q) * (q < 1 ? 0.8f + 0.9f * (0.5f + 0.5f * bumps.Fbm(cs * q * 3 + 4, sn * q * 3, 3)) : 1);
     /// <summary>One islet of size 1, turned and scaled for all: the dome of Isles.IsletAt.</summary>
-    static ArrayMesh Islet(int A, int R, int Foot = 2)
+    static ArrayMesh Islet(int A, int R, int Foot = 3)
     {
-        R += Foot; float Q(int r) => r < R - Foot ? (r + 1) * 1.35f / (R - Foot) : r == R - Foot ? 2.1f : 3.6f;   // two more rings run down out of sight: the shallows ended in the open water with a hard edge
+        R += Foot; float Q(int r) => r < R - Foot ? (r + 1) * 1.35f / (R - Foot) : r == R - Foot ? 2.1f : r == R - Foot + 1 ? 3.6f : 9;   // more rings run down out of sight: the shallows ended in the open water with a hard edge; the last one falls off into the deep, or a diver saw a saucer hang in the water
         var v = new Vector3[A * R + 1]; var nn = new Vector3[v.Length]; var c = new Color[v.Length]; var ix = new List<int>();
-        for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = Q(r), cs = MathF.Cos(th), sn = MathF.Sin(th), wob = Isles.IsletRim(cs, sn), h = Rise(cs, sn, q); v[r * A + a] = new Vector3(cs * q * wob, h, sn * q * wob); c[r * A + a] = new Color(Num.Clamp01((1 - q) * 1.6f), 0, 0); }
+        for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = Q(r), cs = MathF.Cos(th), sn = MathF.Sin(th), wob = Isles.IsletRim(cs, sn), h = q > 4 ? -7 : Rise(cs, sn, q); v[r * A + a] = new Vector3(cs * q * wob, h, sn * q * wob); c[r * A + a] = new Color(Num.Clamp01((1 - q) * 1.6f), 0, 0); }
         v[A * R] = new Vector3(0, 0.27f, 0); c[A * R] = Colors.Red; for (int a = 0; a < A; a++) { ix.Add(A * R); ix.Add(a); ix.Add((a + 1) % A); } for (int r = 0; r + 1 < R; r++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = r * A, p = o + A; ix.Add(o + a); ix.Add(p + a); ix.Add(p + b); ix.Add(o + a); ix.Add(p + b); ix.Add(o + b); }
         for (int t = 0; t < ix.Count; t += 3) { var f = (v[ix[t + 2]] - v[ix[t]]).Cross(v[ix[t + 1]] - v[ix[t]]); for (int k = 0; k < 3; k++) nn[ix[t + k]] += f; } for (int i = 0; i < nn.Length; i++) nn[i] = nn[i].Normalized();
         var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, Pack(v, nn, c, ix.ToArray())); return m;

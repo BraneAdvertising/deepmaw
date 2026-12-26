@@ -17,7 +17,14 @@ public static class Depot
     public static int Room => Page * Pages;
     public static int Used { get { int n = Page * Pages; foreach (var g in free.Values) n -= g; return n; } }
     static Image Blank(float[] f) { var b = new byte[Page * 16]; if (f != null) Buffer.BlockCopy(f, 0, b, 0, b.Length); return Image.CreateFromData(Side, Side, false, Image.Format.Rgbaf, b); }
-    static Texture2DArray Rows { get { if (rows != null) return rows; var a = new Godot.Collections.Array<Image>(); for (int i = 0; i < Pages; i++) a.Add(Blank(null)); rows = new Texture2DArray(); rows.CreateFromImages(a); return rows; } }
+/* the picture has as many pages as are needed, in steps of Step: all 64 are 64 MB on the card, and a match of Free Play fills 12 */
+    static readonly int Step = Math.Max(1, (int)Main.ArgF("depot", 16)); static int layers;
+    static Texture2DArray Rows { get { if (rows == null) Reserve(1); return rows; } }
+    /// <summary>Room for so many pages. While a match loads, by who will make many things (Maker); growing later copies all that is there, some milliseconds.</summary>
+    public static void Reserve(int most)
+    {
+        most = Math.Min(Pages, (most + Step - 1) / Step * Step); if (most <= layers) return; layers = most; var a = new Godot.Collections.Array<Image>(); for (int i = 0; i < layers; i++) { a.Add(Blank(pages[i])); news[i] = false; } rows ??= new Texture2DArray(); rows.CreateFromImages(a);
+    }
     /// <summary>Puts a thing in, main thread; the card gets it with the next Send. null: no room.</summary>
     public static Goods Add(Packed p, string name = null)
     {
@@ -33,7 +40,7 @@ public static class Depot
         if (g == null || g.From < 0) return; int at = g.From, n = g.Length; g.From = -1; foreach (var (a, l) in free) { if (a + l == at) { free.Remove(a); at = a; n += l; break; } if (a > at) break; } if (free.TryGetValue(at + n, out int next)) { free.Remove(at + n); n += next; } free[at] = n;
     }
     /// <summary>Hands what is new to the card: at most so many pages now, a megabyte each. True: all of it is there.</summary>
-    public static bool Send(int most = Pages) { var t = Rows; for (int i = 0; i < Pages; i++) if (news[i]) { if (most-- <= 0) return false; t.UpdateLayer(Blank(pages[i]), i); news[i] = false; } return true; }
+    public static bool Send(int most = Pages) { int top = 0; for (int i = 0; i < Pages; i++) if (news[i]) top = i + 1; Reserve(top); var t = Rows; for (int i = 0; i < Pages; i++) if (news[i]) { if (most-- <= 0) return false; t.UpdateLayer(Blank(pages[i]), i); news[i] = false; } return true; }
 
     /// <summary>What the drawing program knows of each stuff: which kind of surface it has (matter() in all.gdshaderinc), how strong its marks are, its picture, what comes out where it is worn, and what the air makes of it (colour, how much).</summary>
     static (int Kind, float Strength, int Layer, float Often, float Relief, int Under, uint Patina, float Much) Look(string s) => s switch
