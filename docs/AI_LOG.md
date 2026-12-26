@@ -9620,3 +9620,10 @@ New `godot/test/EyeChecks.cs`, 13 PASS in the real town: 60 cars (crouching hidd
 - **Named most now:** clothes still without folds, the hard flat discs round the necks of king and clown, staffs and spoons beside the hand instead of in it.
 - **Tests:** test/make part "rest": all passed. Nothing else run on this state. Night, real card: not looked at.
 - **Picture:** docs/art/port/city62_typed_people_calm.jpg.
+
+## 2026-12-26 (11:39 UTC) Port, lead session: one rule of sight joined
+- **Joined on h33/join9, not checked as a whole:** online f6010eee (cars, buses, closed fences, hedges, kiosks, big trunks, made things and other monsters hide a person, core/Modes/Sight.cs, the same for every monster), ui 20e9cea6 (chapter lines low, goals step back), city f3e0fbf1 (typed people: face, shoulders, shirts; seen on city62, no judge yet).
+- **Long tests on 09c59c89 so far:** story 80/0, fight 105/0, modes and net_test running without a failure.
+- **Waiting:** fight 2dd4b166 (cause of the lost world chapter), modes ba880b5c (lane's word), fx dc1e9ebb (reader), nature 3516efe3 (says itself: not yet).
+- **New order:** online looks for whatever Windows and an ARM Mac might calculate differently in the last bit, and tests the guest with such a shift.
+- **Usage:** 61 % of the week, 25 % of five hours at 11:32 UTC.
