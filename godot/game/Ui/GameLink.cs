@@ -153,7 +153,7 @@ public partial class GameLink : Node
         Action leave = () => { ui.ShowTitle(); Stop(); Alive(); }; string Who(int actor) => actor == net.Me ? "You" : net.Who(actor); bool kinds = q.Foot == null && q.Story == null; PartyScreen.Choice[] With(PartyScreen.Choice a, string way, PartyScreen.Choice? more = null)
         {
             var l = new System.Collections.Generic.List<PartyScreen.Choice> { a }; if (lobby && (kinds || net.Beastly)) for (int i = 0; i < 4; i++) { int k = i; bool beast = net.Beastly; l.Add(new($"Be {Words.Name((Species)k)}", true, () => { if (beast) net.Role(true, k); else net.Choose(k); }, PartyScreen.Face_ + Id((Species)k) + (k == net.Kind ? "*" : ""))); }
-            else if (kinds) l.Add(new($"Be {Words.Name((Species)((net.Kind + 1) % 4))}", true, () => net.Choose((net.Kind + 1) % 4), PartyScreen.Plain));
+            else if (kinds) l.Add(new($"Change to {Words.Name((Species)((net.Kind + 1) % 4))}", true, () => net.Choose((net.Kind + 1) % 4), PartyScreen.Plain));
             if (lobby && q.Roles) { bool room = q.Foot.Hunters.Exists(static h => !h.Played); l.Add(net.Beastly ? new(q.Craft != null ? "Be a maker" : "Be one of the people", true, () => net.Role(false, 0), PartyScreen.Role_) : new(room ? "Play the monster" : "Every monster is taken", room, () => net.Role(true, net.Kind), PartyScreen.Role_)); }
             if (more is { } m) l.Add(m); if (UiSettings.Chat && q.Seated > 1 && Deepmaw.Game.Net.VoiceLine.Now is { } talk) l.Add(new("Voices", true, () => ui.Friends.Open(talk), lobby ? PartyScreen.Talk_ : PartyScreen.Plain)); l.Add(new(way, true, leave, PartyScreen.Out_)); return l.ToArray();
         }
