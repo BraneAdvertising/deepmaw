@@ -50,7 +50,7 @@ have = set()
 for l in open(WIDE + 'Names.txt'):
     if l.startswith('#'): continue
     n, _, rest = l.partition(':'); have.add(n.strip()); have.update(x.split('>')[0].strip() for x in rest.split(','))
-real = {w for l in open(WIDE + 'Real.txt') if l[0] != '#' for w in l.split()}   # words that occur in the counted texts
+real = {w for l in open(WIDE + 'Real.txt') if l[0] != '#' for w in l.partition(':')[2].split()}   # words that occur in the counted texts
 for l in open(WIDE + 'Likes.txt'):
     if l[0] != '#': have.update(x.strip() for x in l.split(':')[0].split(','))
 often = collections.defaultdict(collections.Counter)   # how often as noun (1), verb, adjective

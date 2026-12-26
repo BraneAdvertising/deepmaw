@@ -115,7 +115,7 @@ belt: brown rope*
 ruler, tape measure: small brown stick*
 thermometer: test tube*
 eraser, rubber: small pink soap*
-stapler, tape: calculator*
+stapler: calculator*
 bagpipe: accordion*
 scales, scale: seesaw*
 brownie: small chocolate cake*
