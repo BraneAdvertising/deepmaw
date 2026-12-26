@@ -9705,6 +9705,13 @@ Results for step 29: `all.sh modes` 91 passed, `same` 24 passed; core see below.
 - **Tests:** interface demo all PASS; net_pages code, duel, feast, maker all passed (the ready page of now).
 - **Not verified:** gamepad, a real card, chapters 2, 4 to 7, 9, 10, 12, 13 for the words.
 
+## 2026-12-26 12:42 UTC, h33/ui: the one judge at the end, and the full tests
+- **Marks (one reader, 20 stills at 1280 x 720, pictures only):** menus and settings 7.5, friends 6.5 (5 and 6.5 before), in play 6.5 (7 before), typing 5 (7.5 before), end pages 7. **8 is not reached anywhere.** Other pictures and another reader than last time, so the differences between the rounds are only a rough guide.
+- **Mended after it, not judged again:** the light of cover was cyan, DEEPMAW's colour, and could mean the opposite: now the pale colour no monster wears, and a hint names it the first time one crouches beside it (`Coach`, "cover"). The card and the sign gave different distances of the same monster. "Nobody answers at that address" stands under the code. "Not ready yet" instead of "Wait for me". Signs make way for the runner.
+- **Not a fault:** the red in the picture of the street was the player's own flare on the houses.
+- **Open from it, by weight:** (1) Maker: the wheel of words has no plate, no middle and no line that says how to choose or leave; world signs stand between its words; "32 of 60" does not say of what; in the comic look the cards are light and the Maker's own parts dark. (2) The task of a fight ("knock it down") is tiny under the clock; big words on a bright sky have no plate; the sign of a goal gives a distance only. (3) The lobby with a code is full; the code that works only in the house is the largest thing on it. (4) The faces of the monsters are hard to tell apart.
+- **Tests:** core 1071 passed, 0 failed; modes 91 PASS, story 80 PASS, fight 105 PASS, no FAIL in the three (started on the commit "Signs make way for the runner"; after it only files in game/ changed); interface demo all PASS on 0152f2d4; net_pages code, duel, feast, maker passed before the last merge of join9, not since.
+- **Not run:** make, scale, net_test, hunted since the merge. **Not verified:** gamepad, real card, two computers; the new hint and the equal distances were not seen in a running match.
 ## 2026-12-26 (12:15 UTC) Port, lead session: port/next is b5289942, fights joined
 - **Gate on b5289942 passed, port/next pushed 12:02:** core 1071/0, sound 32/0, same 26/0, city 50/0, loose, shaders, houses online, make 35/0, 9/0, 100/0. Long tests running.
 - **The lost world chapter for two (seed 9):** not the heavy bite (off: lost in the same second). Rare, one of 48, turns on any small change. Mended: after rivals swallow a player in a chapter for two they leave both alone for a while; 54 of 54 won (fight lane).
@@ -9738,6 +9745,43 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 ## 2026-12-26 (12:22 UTC) Port, lead session: Windows with a Mac, first proof
 - **Joined:** online, newest commit after b61d812f. net_test as an ARM program (emulated) against Intel: houses, fights, Hunted, maker, story, endings, sizes, 32 phrases, no line differs; one weak place mended (lumps of a fallen house). The houses on ARM after that mend were still running when written. What only a real Mac can show: docs/PORT.md.
 - **Corrections of 2 to 3 bodies when hit:** glide over about 0.3 s, no jump in the picture (at most 0.24 bodies a step, on the host itself 0.40); nothing changed, now a check.
+
+## 2026-12-26 (12:28 UTC) Port, lead session: long tests on b5289942
+- **b5289942 (= port/next), long tests:** story 80/0, fight 105/0, modes 91/0, scale 28/0, perf 18/0, net_test 900/4; the four are again the story for two, "world", seed 9. The mend of the fight lane is joined after it.
+- **Camera (pc lane), fixed set, one fresh judge:** 6.5 (before 5.5); dives 4.5 to 6.5, town at R 20 5. The eye at a meal is on h33/pc and waits for the lane's word.
+- **Joined:** ui 0152f2d4. Gate starts on this state.
+
+
+## 2026-12-26 - Effects lane, step 37 (branch h33/fx): the hand's way, the swallow, prey a little larger
+
+**Goal (lead):** the hand of GORMAUL and FERROX goes round the outside of the body on the side the player sees, prey standing out of it on both sides; the swallow reads in a still; prey up to 1.4 times as large while it is held; no toss. Merged first: join9.
+**Changed (picture only):** `core/Body/Mover.Eat.cs`: the path of the hand (`Grab`), the prey's long side level while it is held up and slanting across the jaws after that, `Morsel.Big` (1.4 while held), chin up and jaw shut at the gulp, head and trunk turned farther to the side; it goes INTO the mouth with every bite instead of shrinking before it. `Mover.Swallow.cs`: the swelling in the throat half as thick again and a third longer. `CrowdView.cs`: draws `Big`. `FxBites.cs` `Leftover` (told by `KaijuView.Gulped`): a wheel and crumbs fall from the lips.
+**For the lane that moves the eye:** the side is `Mover.Free` of the player's monster: +1 its own left, -1 its right; it is fixed from the first bite to the gulp (`Mover.Dining`).
+**One blind reader (R 1.5 a person / R 8 a car):** DEEPMAW 5 / 6, SKRITCH 4 / 4, GORMAUL 5 / 6, FERROX 4 / 4 (the round before: 4 / 5, 6 / 5, 4 / 6, 4 / 5). 8 is NOT reached. His common fault, "it is scaled down before the snout, not eaten", was mended after him (goes into the mouth, nearly whole size): filmed with DEEPMAW, SKRITCH and GORMAUL at R 8, NOT judged again.
+**Sheet:** `docs/art/port/fx_step37_meals.jpg`, a row each: car at R 8 DEEPMAW, SKRITCH, GORMAUL (last state), FERROX (state of the reader); person at R 1.5 the same four (state of the reader).
+**Tests on df6733a5:** build 0 errors, city 50, fight 105, core 1071 passed, loose PASS.
+**Open:** FERROX's shoulder still hides the intake; the prey lies ON fist and claw, no finger closes round it; GORMAUL at R 1.5 takes a person unseen behind his body.
+**Not verified:** the throat's swelling in a still of its own, eating while walking, animals in the mouth from R 6 on, movement by eye, a real card.
+
+## 2026-12-26 (12:33 UTC) Port, speed lane (branch h33/speed): programs in play, the last runs; what the longer loading costs
+**Goal (lead session):** the eight older chapters again on the joined state, Together (which now waits for the corals), chapter 7 on Low and Medium, and the price of the longer loading.
+- **State run:** 4614c1b2 (h33/join9 of 10:17 UTC merged in d702b71b). Software card, 320 x 180, own empty data folder for each run.
+- **Chapters:** spawn, beach, wanted, mercy, cordon, fort, fission, titans on High, 480 s each, and deep on Low and Medium (360 and 380 s): 0 programs built after loading, 0 errors or failed loads in all ten.
+- **Together** (drawn host on High, one guest without pictures, Free Play): 0 programs built from second 282 to the end of the match (between 1,241 and 1,263 s), 0 errors at the host. The first run of 400 s does NOT count: its loading ended at 416 s, so its zero said nothing.
+- **What the longer loading costs, chapter 7, High:** building all animals 0.1 s (measured on Low and Medium), their 12 programs 0.5 and 0.7 s (two runs: the same animals brought in after the tour, the pictures timed against ordinary ones; measuring code not kept). The corals were waited for 0 to 1 ms. Together under 1 s, limit 3 s: nothing is moved into the background. The whole loading time cannot show this, it varies by 10 to 20 s from run to run.
+- **Free Play:** its extra is the one whale, 6 programs of the same kind: inferred 0.2 to 0.4 s, not measured by itself. The "0 ms" printed by StirView is only the making of the model, not its programs.
+- **Older logs looked through** for "Failed loading" and "Exception": 223, four with one (two experiments of 24 December, two runs of the Maker in a tiny window, repeated since). No chapter or memory run among them.
+- **Two faults found in the guest's logs, neither mended by me:**
+  1. World/PlantsView.cs, Tread (line 106, since f7acdd47): it calls Lay(j) while buf is the short working buffer; Stand puts buf = still around the same call. IndexOutOfRange, 4 times in one match, whenever the short buffer is too short; else the numbers go into the wrong buffer. The rest of that picture's Stage.Draw is skipped. Proposed: in Tread, only if j < ready, buf = still before Lay and back after it. Not tried.
+  2. "Handle is not initialized", 457 times, in 1 of 12 guest starts, while the monsters' models were loaded (Ahead.Copy, KaijuPack.Of); the match went on. Not seen again in the 11 other starts (5 of them as unlimited as the faulty one). Said to be mended on 24 December; it is not quite. Cause not found.
+- **Not verified:** a real card; Together with a guest that draws; a dive in Free Play or Together was not looked for; Together on Low and Medium.
+
+## 2026-12-26 (12:42 UTC) Port, lead session: port/next is 024e4960; a trodden tree
+- **Gate on 024e4960 passed, port/next pushed 12:37:** core 1071/0, sound 32/0, same 26/0, city 50/0, loose, shaders, houses online, make 35/0, 9/0, 100/0. In it: fights rounds two and three, raised heaps, cyclones, hollow vehicles, Windows with a Mac. Long tests running.
+- **Mended (found by the speed lane):** PlantsView.Tread wrote a trodden tree with the falling trees' buffer in place: IndexOutOfRange (the rest of that picture's drawing was skipped) or wrong numbers. By reading and building only; no picture of it yet, the nature lane looks at felled trees next.
+- **Houses on ARM against Intel after the mended rubble:** 89 of 89 lines equal (online lane).
+- **Joined, not checked as a whole:** fx 778dd8be (prey goes into the mouth at nearly full size; reader R 1.5 / R 8: DEEPMAW 5/6, SKRITCH 4/4, GORMAUL 5/6, FERROX 4/4, SKRITCH mended after it), speed 3f025120 (ten chapter runs and Together: 0 programs in play), late c26def87 (storm from its edge).
+- **Open:** "Handle is not initialized" in 1 of 12 guest starts; the speed lane provokes it with a collector that runs while loading.
 
 **Step 32 (online lane), not finished: the Mac and voices; an evening with friends.** Goal from the lead. Merged join9 0ec3e0fb.
 (1) Mac: `tools/port/mac.sh` gives the reason for the microphone (NSMicrophoneUsageDescription), `mac.entitlements` the right com.apple.security.device.audio-input, `mac_check.py` looks for both. The package was built whole from a copy: MAC PASS, 391 MB; not started, there is no Mac. `VoiceLine.MayListen` asks when the microphone is switched on (the engine's Mac program holds the call for it; whether the name of the permission is the right one for the Mac is not verified). Pure silence for five seconds: one line in the chat and on the settings page, with the way through the Mac's settings, and everything goes on. The list of matches says after eight seconds without a match what to do, on a Mac also where to allow the local network; so does the word when nobody answers. README-mac.txt told of an address and buttons that are gone; it now tells of the code.
