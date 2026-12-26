@@ -24,7 +24,17 @@ public sealed class Choices
     public readonly ModeKind Mode; public Species Hero = Species.Deepmaw; /// <summary>0: another island every time.</summary>
     public uint Seed; public readonly Option[] Options; readonly Dictionary<string, float> mine = new(); readonly Func<MatchSetup> rules;
     /// <summary>rules: what to start from instead of the mode's own (online rooms).</summary>
-    public Choices(ModeKind mode, Func<MatchSetup> rules = null) { Mode = mode; this.rules = rules; Options = List(mode); }
+    public Choices(ModeKind mode, Func<MatchSetup> rules = null, bool makes = false) { Mode = mode; this.rules = rules; Makes = makes; Options = makes ? Maker() : List(mode); }
+    /// <summary>The second way to play Survival: things are made by typing them (Setup.Making).</summary>
+    public readonly bool Makes;
+    static Option[] Maker()
+    {
+        var l = new List<Option>(); Option A(string group, string id, string label, (float, string)[] of, Func<MatchSetup, float> get, Action<MatchSetup, float> set, bool quick, int rival = -1) { var o = new Option { Group = group, Id = id, Label = label, Of = of, Get = get, Set = set, Quick = quick, Rival = rival }; l.Add(o); return o; }
+        A("Monsters", "rivals", "Monsters", new (float, string)[] { (1, "1"), (2, "2"), (3, "3") }, m => m.Rules.Rivals.Count, (m, v) => Count(m.Rules, (int)v), true);
+        for (int k = 0; k < 3; k++) { int i = k; A("Monsters", $"r{i}.kind", i == 0 ? "Monster" : $"Monster {i + 1}", new (float, string)[] { (Anyone, "Random"), ((float)Species.Deepmaw, "Deepmaw"), ((float)Species.Gormaul, "Gormaul"), ((float)Species.Skritch, "Skritch"), ((float)Species.Ferrox, "Ferrox") }, m => i < m.Rules.Rivals.Count ? (float)m.Rules.Rivals[i].Species : float.NaN, (m, v) => { if (v >= 0 && i < m.Rules.Rivals.Count) m.Rules.Rivals[i].Species = (Species)(int)v; }, i == 0, i); }
+        A("The world", "quarter", "Where", new (float, string)[] { (0, "Near the shore"), (1, "Middle of the town") }, m => m.Rules.Quarter, (m, v) => m.Rules.Quarter = (int)v, true);
+        A("The world", "hour", "Time of day", new[] { (8, "Morning"), (13, "Day"), (17.5f, "Sunset"), (23, "Night") }, m => m.Hour, (m, v) => m.Hour = v, true); A("The world", "weather", "Weather", new (float, string)[] { ((float)Weather.Clear, "Clear"), ((float)Weather.Rain, "Rain"), ((float)Weather.Storm, "Storm"), ((float)Weather.Mist, "Mist"), ((float)Weather.Snow, "Snow"), ((float)Weather.Changing, "Changing") }, m => (float)m.Weather, (m, v) => m.Weather = (Weather)(int)v, false); return l.ToArray();
+    }
 
     static readonly (float, string)[] OnOff = { (1, "On"), (0, "Off") }, Claws = { (0, "By size"), (1, "Level 1"), (2, "Level 2"), (3, "Level 3") };
     static (float, string)[] Steps(float from, float to, float step) { var l = new List<(float, string)>(); for (int i = 0; from + i * step <= to + 1e-3f; i++) { float v = MathF.Round((from + i * step) * 100) / 100; l.Add((v, v.ToString("0.##", CultureInfo.InvariantCulture) + "\u00d7")); } return l.ToArray(); }
@@ -70,7 +80,7 @@ public sealed class Choices
     static readonly (float, string)[] Levels = { (0, "Easy"), (1, "Normal"), (2, "Hard"), (3, "Brutal") };
     static void Count(Setup s, int n) { while (s.Rivals.Count > n) s.Rivals.RemoveAt(s.Rivals.Count - 1); while (s.Rivals.Count < n) s.Rivals.Add(new RivalSetup { Level = s.Rivals.Count > 0 ? s.Rivals[0].Level : Level.Normal }); }
 
-    MatchSetup Rules(uint seed) => rules?.Invoke() ?? new MatchSetup { Rules = Mode switch { ModeKind.Duel => Setup.Duel(seed), ModeKind.Feast => Setup.Feast(seed), ModeKind.Survival => Setup.Survival(seed), _ => Setup.Free(seed) }, Hour = Mode == ModeKind.Free ? 13 : 17.5f };
+    MatchSetup Rules(uint seed) => rules?.Invoke() ?? new MatchSetup { Rules = Mode switch { ModeKind.Duel => Setup.Duel(seed), ModeKind.Feast => Setup.Feast(seed), ModeKind.Survival => Makes ? Setup.Making(seed) : Setup.Survival(seed), _ => Setup.Free(seed) }, Hour = Mode == ModeKind.Free ? 13 : 17.5f };
     Option Of(string id) => Array.Find(Options, o => o.Id == id);
     public bool Chosen(string id) => mine.ContainsKey(id); public int Count_ => mine.Count + (Seed != 0 ? 1 : 0);
     public void Forget() { mine.Clear(); Seed = 0; }

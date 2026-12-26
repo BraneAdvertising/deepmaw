@@ -25,7 +25,7 @@ public sealed class MakerWords
     /// <summary>The bars and words over the monsters: the key at a thing gives way to them.</summary>
     public readonly List<Rect2> Avoid = new();
     /// <summary>Seconds since the charge last changed for the player: made, refused, full again.</summary>
-    public float Still = 99; public bool Began;
+    public float Still = 99; public bool Began; /* nobody has made anything on this computer yet */ public bool First;
 }
 
 /// <summary>The maker's screen as calm as the others: the field and every word of it stand at the top, under the clock, where the line of help stands elsewhere; the key for the likely deed stands at the thing itself; nothing in the middle and nothing over the person.</summary>
@@ -54,7 +54,7 @@ public static class MakerHud
         if (v.Typing) { if (Rows(k, box, v) == 2) { box.Size += new Vector2(0, 24 * k); under += 24 * k; } Line(c, k, box, v); string t = v.Note.Length > 0 && v.Offers.Count == 0 ? v.Note : ""; if (t.Length > 0) Say(c, mid, under, t, Px(k, 15, t, 700, room), 700, UiStyle.Gold, 0); else Offers(c, k, mid, under, room, v); if (v.SaidFor > 0) Say(c, mid, under + 22 * k, v.Said, Px(k, 15, v.Said, 700, room), 700, new Color(UiStyle.Gold, Mathf.Min(1, v.SaidFor)), 0); return; }
         /* one sentence at a time: what the game answers, else what was made, else how to begin */
         float y = box.Position.Y + 30 * k; if (v.SaidFor > 0) Say(c, mid, y, v.Said, Px(k, 17, v.Said, 750, room), 750, new Color(UiStyle.Gold, Mathf.Min(1, v.SaidFor)), 0); else if (v.MadeFor > 0) { string t = $"\u201c{v.Made}\u201d"; Say(c, mid, y, t, Px(k, 24, t, 800, room), 800, new Color(UiStyle.Bone, Mathf.Min(1, 1.5f * v.MadeFor)), 0); }
-        else if (!v.Began) { string key = v.Pad ? "RB" : "T"; const string t = "Make something"; int px = Px(k, 17, t, 700, room); float g = Glyph.Wide(key, (int)(0.9f * px)), w = g + 10 * k + Wide(t, px, 700); c.DrawStyleBox(UiStyle.Box(UiStyle.Night, 4), new Rect2(mid - w / 2 - 14 * k, y - 26 * k, w + 28 * k, 38 * k)); Glyph.Draw(c, key, mid - w / 2, y - 7 * k, (int)(0.9f * px)); Say(c, mid - w / 2 + g + 10 * k, y, t, px, 700, UiStyle.Bone); }
+        else if (!v.Began) { string key = v.Pad ? UiSettings.Label("breath") : "T", t = !v.First ? "Make something" : v.Pad ? "Hold, point at a thing, let go: it is there" : "Type anything, and it is there: a piano, glue, a winged ladder"; int px = Px(k, 17, t, 700, room); float g = Glyph.Wide(key, (int)(0.9f * px)), w = g + 10 * k + Wide(t, px, 700); c.DrawStyleBox(UiStyle.Box(UiStyle.Night, 4), new Rect2(mid - w / 2 - 14 * k, y - 26 * k, w + 28 * k, 38 * k)); Glyph.Draw(c, key, mid - w / 2, y - 7 * k, (int)(0.9f * px)); Say(c, mid - w / 2 + g + 10 * k, y, t, px, 700, UiStyle.Bone); }
         /* the charge only while it tells something: after making, when refused, until it is full again */
         float show = Mathf.Clamp(3 - v.Still, 0, 1); if (v.Refused > 0) show = 1; if (show > 0) Charge(c, k, new Rect2(mid - 110 * k, box.End.Y + 2 * k, 220 * k, 5 * k), v, show);
     }
@@ -82,7 +82,7 @@ public static class MakerHud
     }
     static void Offers(CanvasItem c, float k, float mid, float y, float room, MakerWords v)
     {
-        if (v.Offers.Count == 0) return; int n = Math.Min(3, v.Offers.Count), px = Math.Max(9, (int)(Block.Px(14) * k)); float gap = 14 * k; string key = "Tab"; float Line() { float w = Glyph.Wide(key, px) + 8 * k; for (int i = 0; i < n; i++) w += Wide(v.Offers[i], px, i == 0 ? 750 : 600) + (i > 0 ? gap : 0); return w; } while (n > 1 && Line() > room) n--;
+        if (v.Offers.Count == 0 || v.Offers[0] == v.Text.Trim() /* that is typed already */) return; int n = Math.Min(3, v.Offers.Count), px = Math.Max(9, (int)(Block.Px(14) * k)); float gap = 14 * k; string key = "Tab"; float Line() { float w = Glyph.Wide(key, px) + 8 * k; for (int i = 0; i < n; i++) w += Wide(v.Offers[i], px, i == 0 ? 750 : 600) + (i > 0 ? gap : 0); return w; } while (n > 1 && Line() > room) n--;
         float x = mid - Line() / 2; Glyph.Draw(c, key, x, y - 0.36f * px, px); x += Glyph.Wide(key, px) + 8 * k; for (int i = 0; i < n; i++) { Say(c, x, y, v.Offers[i], px, i == 0 ? 750 : 600, i == 0 ? UiStyle.Bone : new Color(UiStyle.Bone, 0.6f)); x += Wide(v.Offers[i], px, i == 0 ? 750 : 600) + gap; }
     }
     /// <summary>The key and the verb over the thing; at the edge of the picture when the thing is outside it, never on the panels.</summary>
