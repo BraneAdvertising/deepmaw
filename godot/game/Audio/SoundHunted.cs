@@ -12,10 +12,10 @@ public partial class SoundView
     /// <summary>A person on foot listens, not a monster.</summary>
     bool OnFoot => hero == null && ListenerR > 0; Fear fear, prey; float quiet, quietTo; int stings, asked = -9; /// <summary>0..1, for tests and for pictures.</summary>
     public float Tension => MathF.Max(fear.Now, prey.Now);
-    /// <summary>seen: is this person in plain sight of the monster; metres: how far away it is. When this is asked, Chased and Lives with "after" are not needed; Lives still brings breath and heart.</summary>
+    /// <summary>seen: is this person in plain sight of the monster. metres is not used on purpose: strings, heart and cluster follow the time in sight alone, for the music must not tell how near it is; that is for the steps. When this is asked, Chased is not needed; Lives brings the breath, its heart is silent here (it told the distance).</summary>
     public void Hunted(bool seen, float metres, bool alive = true)
     {
-        asked = frame; quietTo = 14; if (!alive) { fear = default; return; } if (fear.Step(MathF.Min(0.1f, (float)GetProcessDeltaTime()), seen, metres)) Sound1("chase.sting", metres < 25 ? -16 : -18, 3, stings++);
+        asked = preyed = frame; quietTo = 14; if (!alive) { fear = default; return; } if (fear.Step(MathF.Min(0.1f, (float)GetProcessDeltaTime()), seen, Fear.Unknown)) Sound1("chase.sting", -17, 3, stings++);
         Layers3("chase", fear.Now, -31, -26, -30);
         if (fear.Now > 0.03f) Hold("heart", 1, -30 + 5 * fear.Now + Mathf.LinearToDb(MathF.Min(1, 3 * fear.Now)), null, 1, 0.85f + 0.55f * fear.Now, "Air");
     }
@@ -25,6 +25,10 @@ public partial class SoundView
         asked = frame; quietTo = 5; if (prey.Step(MathF.Min(0.1f, (float)GetProcessDeltaTime()), glow > 0.5f, metres) && now - scented > 6) { scented = now; Sound1("prey.scent", -22, 2, stings++); }
         float a = MathF.Max(0.12f, prey.Now); Hold("prey.low", 0, -35 + 6 * a, null, 1, 1, "Air"); Hold("prey.drum", 0, prey.Now < 0.25f ? -64 : -32 + 8 * prey.Now, null, 1, 1, "Air");
     }
+    /// <summary>A person is hunted by a player: nothing in the music may follow the distance.</summary>
+    bool Blind => OnFoot && preyed >= frame - 2; int preyed = -9;
+    /// <summary>Tests: the loudness of everything that is music or heart, in whole dB.</summary>
+    public string MusicNow() { var b = new System.Text.StringBuilder(); foreach (var (k, h) in held) if (k.Item1 is "heart" || k.Item1.StartsWith("chase.") || k.Item1.StartsWith("prey.")) b.Append(k.Item1).Append(' ').Append(MathF.Round(h.Want + h.M)).Append(' '); return b.ToString(); }
     float scented = -99;
     /// <summary>All three begin together, or they would not keep the same beat; what is not wanted yet runs along unheard.</summary>
     void Layers3(string of, float t, float low, float pulse, float high)

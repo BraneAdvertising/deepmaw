@@ -8994,3 +8994,11 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Not verified:** by ear; Hunted in the game itself (it is on h33/online only; calls sent to that lane); a real microphone, a real line; whether a guest hears far steps; GORMAUL in a match 0.55 to 0.57 in two of three lines, under the mark of 0.6.
 - **Open:** the hook SurvivalGame.Ground.Arrived of the pc lane (rattle) is not used, my windows rattle by core/Sound/Afoot.cs at the same delay.
 - **Samples:** sound_44 (voice beside giants), 45 (six monsters), 46 (a hunt), 47 (steps far and near) in docs/art/port, 45 to 47 with .txt.
+
+## 2026-12-26 Port, sound lane (branch h33/audio): the music of Hunted never tells the distance; GORMAUL clearer
+- **Goal (lead):** GORMAUL's words over 0.6 in the middle; strings, heart and cluster follow the time in sight, not nearness; nothing while unseen.
+- **Changed:** BeastVoice (more of the clean band in noise for GORMAUL), Afoot.cs (Fear.Unknown), SoundHunted, SoundView (no danger for the score while one is hunted by a player), SoundOwner (the heart of Lives is silent then), SoundTread (--away), test/sound.
+- **Measured:** GORMAUL R 60 in town 0.60, 0.61, 0.65 (one run). Two hunts, one four times as far away: tension, heat, step-back and loudness of every layer the same in 98 of 98 half seconds.
+- **Guests and far steps:** read only (h33/online, WorldSim.Show and PORT_ONLINE.md): places of all bodies go to every PC and the guest makes the steps itself, so they should be heard; not run.
+- **Tests:** test/sound 32 PASS; core not run again since 1014 passed.
+- **Not verified:** a whole round of Hunted: the calls sound.Hunted / Hunts are not on h33/online yet (73c91598); by ear.

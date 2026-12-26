@@ -24,10 +24,10 @@ public static class Afoot
     public static Heard Hear(in Heard was, float r, float metres, float arm, float of) => new(MathF.Max(was.Gain * MathF.Min(1, Dull(metres) / 2500), Gain(r, metres)), Dull(metres), Lag(r, metres, arm, of), was.Far);
 }
 
-/// <summary>The fear of one who is hunted, 0..1. It jumps when one is seen, builds while one stays seen, quicker the nearer the monster, and falls away over some eight seconds when the sight is lost.</summary>
+/// <summary>The fear of one who is hunted, 0..1. It jumps when one is seen, builds with the time in sight, full after some twelve seconds, and falls away over some eight when the sight is lost. metres counts only for the hunter, who sees its prey anyway; a person is never told by the music how near the monster is: pass Unknown.</summary>
 public struct Fear
 {
-    public float Now { get; private set; } /* seconds seen without a break, and since then */ public float Seen { get; private set; } public float Lost { get; private set; }
+    public const float Unknown = 40; public float Now { get; private set; } /* seconds seen without a break, and since then */ public float Seen { get; private set; } public float Lost { get; private set; }
     /// <summary>True in the picture in which it begins: the strings jump in.</summary>
     public bool Step(float dt, bool seen, float metres)
     {
