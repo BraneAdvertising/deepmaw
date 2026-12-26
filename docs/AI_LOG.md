@@ -10301,3 +10301,11 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **Open:** SKRITCH's finish on the slope not filmed; long holds from R 45 up.
 - **Result of modes on 3b0094d7: 143 passed, 1 failed:** "a newcomer is not stuck in any single run", 1.80 times the web at R 2048. The same check has been red on plain join9 and in other lanes (1.98, 2.5, see above); whether this run is red without this lane was not tried.
 - **Fifth blind judge (3b0094d7, two films only, so not the same set as before): R 8 DEEPMAW against GORMAUL 6, R 20 SKRITCH against FERROX 4.** Row of whole sets: 4.5, 5, 6, 5. R 8: rhythm 6, decisions 6, blows 5, body 4; best moment the throw into the house. R 20: rhythm 4, decisions 5, blows 3, body 2: FERROX is a grey heap before grey houses, its fire hides both, little closing in. Wished for most: silhouettes and flinches that carry the message, and a nearer eye with a gap between blows. The end of R 8 was cut off by the time limit (9 pictures), the end of R 20 was not filmed, and in what was filmed no rival breaks off. Picture fight9_6Aa.jpg.
+
+## 2026-12-26 16:12 UTC: shorter holds; online version 31
+
+- programs.sh on 2774de89: PASS (High, 60 s, 173 pictures, 0 waited). setup_file.sh run once on version 11's package: SETUP PASS, 71 files the same, 384,128,407 bytes, 6 min 55 s.
+- Joined: fight 21646b97 (holds and shoving 3/4 as long at R 6 to 45 where a person fights; a rival below 35 % breaks off and comes back; sweep beats leap, leap beats ray, ray beats sweep). Lane's tests: fight 110/0, same 26/0, net_fights 84/0, modes 143/1 ("a newcomer is not stuck in any single run", 1.80 at R 2048; 144/0 here on 2774de89, so to be watched). Sea 73e64533 without the baked splashes.
+- NetConst.Version 30 -> 31: the fight sends two more bits in Act and rules changed since version 11, so a version 11 and a version 12 must not meet in a match. The lane had not raised it.
+- Not joined: ultra (contact shade, litter), waits for its merge with the trees.
+- Now: gate, long tests, programs.
