@@ -80,6 +80,7 @@ public partial class KaijuView : Node3D
         ground ??= World() is World w ? new WorldGround(w.Island, w, m) : new Level();
         if (shown != m.Form) { if (shown >= 0) bodies[shown].Node.Visible = false; bodies[shown = m.Form].Node.Visible = true; }
         float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown]; float nx = Num.Lerp(m.PrevX, m.X, blend), ny = Num.Lerp(m.PrevY, m.Y, blend), nz = Num.Lerp(m.PrevZ, m.Z, blend); Monster who = m; if (enter != null) { enter.Step(Mathf.Min(dt, 0.1f)); if (enter.Cries) { mv.Cheer(Entrance.Roars - 0.2f); Cried?.Invoke(m); } if (enter.Over) enter = null; else { who = enter.Ghost; (nx, ny, nz) = (who.X, who.Y, who.Z); } }
+        ny += Buoy(ny, r, dt);
         /* a rival that is small in the picture gets a new pose only every second or fourth time; between them it is carried along as it is. Not while it fights, is held, falls or has just changed its form */
         owed += dt; if (!m.IsPlayer && enter == null && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { placed += new Vector3(nx - lastX, ny - lastY, nz - lastZ); round.Set(Ball.K, Ball.Held, Ball.At.X, Ball.At.Y, nx, nz, r); Stand(); (lastX, lastY, lastZ) = (nx, ny, nz); return; }
         dt = owed; owed = 0; skipped = 0; posed = shown; (lastX, lastY, lastZ) = (nx, ny, nz); Posed++; Fighter ??= World()?.Fights is { } b ? b[m.Id] : null;
@@ -99,6 +100,12 @@ public partial class KaijuView : Node3D
         if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, m.In.Run, dt);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
+    /// <summary>Who lies beaten in deep water floats on it: flat on its back at the depth of a swimmer it was out of sight, and nobody saw it end. For the picture only; the rules keep it where it was.</summary>
+    float Buoy(float y, float r, float dt)
+    {
+        bool lies = enter == null && m.Alive && m.Depth > 1.2f * r && m.Depth < 1e8f && Fighter is { } f && (f.Down > 0 || f.Holder >= 0 && World()?.Fights?[f.Holder] is { Finish: Finish.Gnaw or Finish.Harvest }); float to = lies ? Mathf.Clamp(-0.42f * r - y, 0, 0.9f * r) : 0; return buoy = to == 0 && buoy < 0.002f * r ? 0 : Num.Damp(buoy, to, 5, dt);
+    }
+    float buoy;
     /// <summary>In the jaws of somebody it gets less and less (fight lane, core/Combat/Finishers.cs).</summary>
     float Left(out Vector3? mouth)
     {
