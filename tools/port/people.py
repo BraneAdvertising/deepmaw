@@ -286,18 +286,48 @@ def clips():
     return C
 def rot(x, y, z):
     x, y, z = np.radians(x), np.radians(y), np.radians(z); X = np.array([[1, 0, 0], [0, math.cos(x), -math.sin(x)], [0, math.sin(x), math.cos(x)]]); Y = np.array([[math.cos(y), 0, math.sin(y)], [0, 1, 0], [-math.sin(y), 0, math.cos(y)]]); Zm = np.array([[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1]]); return Y @ X @ Zm
+CYCLE = {'walk': 1.25, 'run': 3.2, 'panic': 3.2}   # metres a whole cycle takes in the game: core/Street/Crowd.cs and game/Street/Guests.cs say the same
 def bake(F, C):
     """17 matrices of 3 rows for every picture of every clip: rows of the picture = clip * FR + frame"""
     J = F.J; out = np.zeros((len(C) * FR, 17, 3, 4), np.float32); V, _, _, _, _, bi, bw = F.levels[2]; stride = {}
     lean = lambda a, b: math.degrees(math.atan2(J[b][0] - J[a][0], J[a][1] - J[b][1])); hang = {5: 22 - lean(5, 7), 8: -22 - lean(8, 10), 11: -lean(11, 13), 14: -lean(14, 16)}   # the scans stand with arms and legs apart
-    for ci, (name, d) in enumerate(C.items()):
-        feet = []
+    def pose(d):
+        out_ = np.zeros((FR, 17, 4, 4))
         for k in range(FR):
             M = np.zeros((17, 4, 4))
             for i, b in enumerate(BONES): R = np.eye(4); R[:3, :3] = rot(*(a[k] for a in d[b])) @ rot(0, 0, hang.get(i, 0)); R[:3, 3] = J[i] - R[:3, :3] @ J[i]; M[i] = R if i == 0 else M[PARENT[i]] @ R
             if d['ground']: P = np.einsum('vb,vbij,vj->vi', bw, M[bi], np.c_[V, np.ones(len(V))]); M[:, 1, 3] += d['lift'][k] - P[:, 1].min()
-            feet.append((M[13] @ np.append(J[13], 1))[2]); out[ci * FR + k] = M[:, :3]
-        stride[name] = 2 * (max(feet) - min(feet))
+            out_[k] = M
+        return out_
+    def planted(M, flies, who=False):
+        """How far the sole that stands goes back from each picture to the next, and whether anything stands at all. A foot on its way forward does not stand, even if its toes come lower."""
+        spots = np.stack([(M[:, f] @ np.array([J[f][0], 0.02, J[f][2] + dz, 1.0]))[:, 1:3] for f in (13, 16) for dz in (-0.04, 0.03, 0.10, 0.16)], 1); on = np.roll(spots, -1, 0); low = (spots[..., 0] + on[..., 0] + 9 * (on[..., 1] > spots[..., 1])).argmin(1); r = np.arange(FR)
+        res = (on - spots)[r, low, 1], np.maximum(spots[r, low, 0], on[r, low, 0]) < (0.045 if flies else 9)   # one who walks always has a foot on the ground
+        return (*res, np.where(low < 4, 13, 16)) if who else res
+    for ci, (name, d) in enumerate(C.items()):
+        M = pose(d)
+        if name in CYCLE:   # no gliding: the swing of the legs is made as wide as the way the game walks in a cycle, what is left is taken up by the body going a little faster and slower
+            want = -CYCLE[name] / FR; wide = 1.0
+            for _ in range(7):
+                go, on = planted(M, name != 'walk'); wide *= float(np.clip(want / go[on].mean(), 0.8, 1.25)); e = dict(d)
+                for b in ('thighL', 'thighR'): h = d[b][0]; e[b] = [h.mean() + (h - h.mean()) * wide, d[b][1], d[b][2]]
+                M = pose(e)
+            flies = name != 'walk'; turn = {13: np.zeros(FR), 16: np.zeros(FR)}; r = np.arange(FR)
+            for _ in range(10):   # the leg that stands turns at the hip until its sole keeps to the ground; on the way forward it comes back to its own swing
+                go, on, foot = planted(M, flies, True)
+                for f in turn:
+                    stand = on & (foot == f); err = np.zeros(FR); known = np.zeros(FR, bool)
+                    for k0 in r[stand & ~np.roll(stand, 1)]:
+                        k, run, sum_ = k0, [k0], [0.0]
+                        while stand[k % FR] and len(run) < FR: sum_.append(sum_[-1] + go[k % FR] - want); k += 1; run.append(k)
+                        if len(run) < 4: continue
+                        sum_ = np.array(sum_) - np.mean(sum_); err[np.array(run) % FR] = sum_; known[np.array(run) % FR] = True
+                    if known.any(): at = r[known]; err = np.interp(r, np.r_[at - FR, at, at + FR], np.tile(err[known], 3))
+                    turn[f] += np.degrees(err / 0.85) * 0.8
+                t = dict(e); [t.__setitem__(b, [e[b][0] + turn[f], e[b][1], e[b][2]]) for b, f in (('thighL', 13), ('thighR', 16))]; M = pose(t)
+            shift = np.abs(np.r_[turn[13], turn[16]]).max()
+            slip = np.abs(planted(M, name != 'walk')[0][on] - want).max() * 1000; print(F.name, name, 'swing x%.2f, hips turn by up to %.1f degrees more, sole slips at most %.1f mm a picture, stands in %d of %d' % (wide, shift, slip, on.sum(), FR))
+        out[ci * FR:ci * FR + FR] = M[:, :, :3]; stride[name] = CYCLE.get(name, 0.0)
     return out, stride
 
 def main():
