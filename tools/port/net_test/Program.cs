@@ -49,6 +49,7 @@ if (args.Length > 0 && args[0] == "wanted") { Wanted(); return bad == 0 ? 0 : 1;
 if (args.Length > 0 && args[0] == "foot") { Foot(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "parties") { Parties.Run((c, t, v) => Ok(c, t, v)); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "longhouses") { LongTown(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "behind") { var l = new List<string>(); foreach (string s in args.Length > 1 ? args[1].Split(',') : new[] { "5", "6", "7", "8", "9", "10" }) { BadLine.Seed = int.Parse(s); Houses.Run((_, _, _) => { }, 16, 0.15, 0.03, 0.03, 40); var b = Houses.Behind; Console.WriteLine($"BEHIND seed {s}: {b.Share:0.00} %, longest {b.Stretch / 60.0:0.00} s, {b.Long} of more than 1/4 s, {b.Bits} kbit/s"); } return 0; }
 if (args.Length > 0 && args[0] == "houses") { Town(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 Bits(); Snapshots();
 if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
@@ -73,7 +74,8 @@ void Wanted() { Tales.Taken((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok
 void Tale() { Tales.Run((c, t, v) => Ok(c, t, v), "spawn", 7, true); Tales.Run((c, t, v) => Ok(c, t, v), "beach", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "spawn", 11, false, 0.03, 20); }
 void Foot() { OnFoot.Run((c, t, v) => Ok(c, t, v), 3, 60, true); OnFoot.Run((c, t, v) => Ok(c, t, v), 5, 100, false); OnFoot.Run((c, t, v) => Ok(c, t, v), 11, 100, false, 0.03); }
 void LongTown() { foreach (var (R, delay, loss) in new[] { (4.5f, 0.05, 0.01), (9f, 0.15, 0.03), (16f, 0.15, 0.08), (25f, 0.25, 0.03) }) Houses.Run((c, t, v) => Ok(c, t, v), R, delay, 0.2 * delay, loss, 300); }
-void Town() { Houses.Run((c, t, v) => Ok(c, t, v), 6, 0.005, 0.002, 0); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03); Houses.Run((c, t, v) => Ok(c, t, v), 16, 0.15, 0.03, 0.03, 40); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03, 44, true); }
+/* how far the town lags is chance in a single match (what is lost when): the mean of all of them and, what one sees, the longest stretch */
+void Town() { var lag = new List<(double Share, int Stretch, int Long, long Bits)>(); void Lag() => lag.Add(Houses.Behind); int seed = BadLine.Seed; Houses.Run((c, t, v) => Ok(c, t, v), 6, 0.005, 0.002, 0); Lag(); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03); Lag(); Houses.Run((c, t, v) => Ok(c, t, v), 16, 0.15, 0.03, 0.03, 40); Lag(); foreach (int s in new[] { 7, 10 }) { BadLine.Seed = s; Houses.Run((_, _, _) => { }, 16, 0.15, 0.03, 0.03, 40); Lag(); } BadLine.Seed = seed; Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03, 44, true); Lag(); var bad3 = lag.Skip(1).ToArray(); /* the first one has a good line */ Ok(bad3.Average(b => b.Share) < 2, "the houses keep up with the picture", $"behind in {bad3.Average(b => b.Share):0.00} % of the pictures, {bad3.Length} matches: {string.Join(" ", bad3.Select(b => $"{b.Share:0.00}"))}"); Ok(lag.Max(b => b.Stretch) <= 15, "and never stand still so long that one sees it", $"at most {lag.Max(b => b.Stretch) / 60.0:0.00} s at a stretch"); }
 void Fight() { foreach (var (r, d, j, l) in new[] { (3f, 0.005, 0.002, 0.0), (3f, 0.15, 0.03, 0.03), (14f, 0.15, 0.03, 0.03), (5f, 0.15, 0.03, 0.03) }) Fights.Run((c, t, v) => Ok(c, t, v), r, d, j, l, r == 5); }
 
 void Bits()
