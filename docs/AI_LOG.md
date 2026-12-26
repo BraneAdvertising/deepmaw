@@ -8728,3 +8728,21 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **621fd83d:** gate: see port/next. test/make: 2 FAIL, horse backflip foot 0.0325, snake twerk drifts 2.65 sizes.
 - **Films for the owner** from 81de6c40, Medium, drawn in software. Seen in them: the tail near the camera dissolves into dots, worst at night.
 - **Not verified:** long tests after e67c4d37; a real card; by ear; two real computers.
+
+## 2026-12-26: core lane (h33/pc), camera second round, and the ground that shakes
+**Camera, asked by the lead** (from 7 to 8): towers leaning at the edge, the porthole in houses, the WIP tested, giants.
+- The lens sees 44 degrees instead of 55 (setting 62, `ChaseCamera.Lens`) from 1.28 times as far (`EyeArm.Tele`): the monster is as large as before, towers stand nearly upright. The field-of-view slider keeps its numbers.
+- A house that the line of sight passes through goes altogether (also what stands right beside the eye); only one close to the hero gets an opening, as large in the picture as the monster, with a short rim of grain. `HouseWindows.cs`, `ruin.gdshaderinc`. This answers "smaller or none".
+- Dust, cars and posts thin out about the place where the monster really stands. The hero 0.8 R aside; a little higher in the picture; nearer under water; walls open for the opponent of a duel. After the judge: duels look nearer to the hero and 10 % from farther (tail), 9 % nearer at R below 1.
+- **Numbers:** see below the table; fightarm 3 PASS, towneye PASS (its limit for a sideways step grew with the arm, 0.6 to 0.77 R: 145 turns of the player had counted as cuts), City 50, Same 25 passed.
+- **Blind judge, same words: 5.5 before, 5.5 after.** Not the same scenes (R 0.5, 4, 20, 100 before; 0.5, 8, 20, 400 after), but it is no better mark. Duels 7.5. What it marks down now, most pictures first: row of powers over tail and feet, captions over head and back; tails cut by the edge; rubble and dust before the hero at R 8 and 20; dives at R 20 and 400 in which the eye never goes under. The last mends (tail, small sizes) were made after it and not judged.
+**Ground shake, asked by the lead:** `core/Play/Quake.cs`, used by Survival (alone and online, `SurvivalGame.cs`): degrees of nod, swings a second, seconds, arrival after the step:
+
+| R | 20 m | 60 m | 200 m | 600 m |
+|---|---|---|---|---|
+| 2 | 0.123, 9.0/s, 0.10 s, at once | 0.043, 9.0/s, 0.10 s, +0.01 s | 0.008, 8.4/s, 0.11 s, +0.71 s | 0.001 (left out) |
+| 6 | 0.392, 4.7/s, 0.20 s, at once | 0.156, 4.7/s, 0.20 s, at once | 0.031, 4.3/s, 0.23 s, +0.36 s | 0.005, 3.3/s, 0.31 s, +1.15 s |
+| 14 | 0.758, 2.8/s, 0.35 s, at once | 0.377, 2.8/s, 0.35 s, at once | 0.086, 2.6/s, 0.40 s, +0.13 s | 0.015, 2.0/s, 0.53 s, +1.20 s |
+
+  Never more than 1.1 degrees together; nothing below R 1.2, all from R 2; the aim is not touched; "Camera shake" and less motion lower it. It arrives by the formula of the sound's own delay. 6 checks (`godot/test/QuakeChecks.cs`). Film with sound `docs/art/port/quake_r12.mp4` (`--mode=survival --startr=12 --quake=1`; R 12, 243 m to 27 m). One pixel at 1080p is about 0.05 degrees: 600 m is not felt in the picture at any of these sizes, 200 m only from about R 10 on.
+- **Open:** the signs near the person (puddles, dust from ledges, leaves, rattling windows, cars): not made; `SurvivalGame.Ground.Felt` (0 to 1, not lowered by the switch) is there for the fx and audio lanes. Hunters begin at R 1.2 in Survival, so the first minutes shake hardly at all. Not verified: how it feels in the hand, on whom it makes sick, sound and push together by ear, online, story on foot, a real card.
