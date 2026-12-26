@@ -7,7 +7,7 @@ static class MakePlantChecks
     static float High(Plant p) => p.Points.Max(v => v.Y); static float Wide(Plant p) => p.Points.Max(v => MathF.Sqrt(v.X * v.X + v.Z * v.Z));
     public static void Run()
     {
-        (string, Func<int, Plant>, float tall, int[] most)[] all = { ("fir", Plant.Fir, 10.4f, new[] { 1300, 202, 60, 26 }), ("oak", d => Plant.Tree(Plant.OakTree, d), 7.3f, new[] { 1300, 560, 180, 26 }), ("birch", d => Plant.Tree(Plant.BirchTree, d), 4.3f, new[] { 950, 310, 106, 20 }), ("bush", Plant.Bush, 1.3f, new[] { 600, 210, 76, 14 }) };
+        (string, Func<int, Plant>, float tall, int[] most)[] all = { ("fir", Plant.Fir, 10.4f, new[] { 1300, 202, 60, 26 }), ("oak", d => Plant.Tree(Plant.OakTree, d), 7.3f, new[] { 1300, 560, 180, 26 }), ("birch", d => Plant.Tree(Plant.BirchTree, d), 4.3f, new[] { 950, 400, 106, 20 }), ("bush", Plant.Bush, 1.3f, new[] { 600, 210, 76, 14 }) };
         string told = ""; bool same = true, sound = true, few = true, tall = true; foreach (var (name, make, high, most) in all) for (int d = -1; d < 3; d++)
             {
                 var a = make(d); var b = make(d); same &= a.Points.SequenceEqual(b.Points) && a.Extra.SequenceEqual(b.Extra); sound &= a.Points.Count % 3 == 0 && a.Points.Count == a.Normals.Count && a.Points.Count == a.Extra.Count && a.Points.Count == a.Step.Count && a.Points.All(v => float.IsFinite(v.X + v.Y + v.Z)) && a.Normals.All(v => MathF.Abs(v.Length - 1) < 0.01f);

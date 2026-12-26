@@ -34,7 +34,7 @@ public sealed class Plant
     public static readonly Numbers OakTree = new(5, 1, 5.1f, 0.30f, 0.12f, 0.5f, 7, 1.75f, 0.85f, 1.12f, 0.45f, 0.05f, 210, 84, 1, 0, 0x4d4a44, 0x2c3a22, new uint[] { 0x586b39, 0x4c6133, 0x63743f, 0x465a31 }) { Core = 0 };
     /// <summary>Height on the screen, in points, down to which the meshes 0 (Close, detail -1), 1 (Near, detail 0) and 2 (Mid, detail 1) are used.</summary>
     public const float Close = 300, Near = 80, Mid = 24;
-    public static readonly Numbers BirchTree = new(3, 1, 3.7f, 0.085f, 0.03f, 0.42f, 8, 0.72f, 0.75f, 0.52f, 0.75f, 0.16f, 130, 48, 1.5f, 0.2f, 0xb4b1a8, 0x4a5a2c, new uint[] { 0x74854a, 0x687c43, 0x808e50 }) { Speck = 7, Tall = 4.3f, Core = 0, Sides = 5, LimbSides = 0, Gnarl = 0.1f, Big = 1.1f, Sides2 = 5, Sprays = 4, Weep = 0.75f };
+    public static readonly Numbers BirchTree = new(3, 1, 3.7f, 0.085f, 0.03f, 0.42f, 8, 0.72f, 0.75f, 0.52f, 0.75f, 0.16f, 130, 48, 1.5f, 0.2f, 0xb4b1a8, 0x4a5a2c, new uint[] { 0x74854a, 0x687c43, 0x808e50 }) { Speck = 7, Tall = 4.3f, Core = 0, Sides = 5, LimbSides = 3, Gnarl = 0.1f, Big = 1.1f, Sides2 = 5, Sprays = 4, Weep = 0.75f };
 
     const float Tau = 2 * MathF.PI; static float Lerp(float a, float b, float t) => a + (b - a) * t;
     struct Throw { uint s; public Throw(uint x) { s = x; } public float Next() { s = s * 1664525 + 1013904223; return s / 4294967296f; } public float Way() => 2 * Next() - 1; }
@@ -87,7 +87,7 @@ public sealed class Plant
         l.Sort((a, b) => a.Turn != b.Turn ? a.Turn.CompareTo(b.Turn) : a.Rank.CompareTo(b.Rank)); int n = Math.Min(l.Count, cards); float big = MathF.Sqrt(l.Count / (float)n), wider = next > 0 ? MathF.Sqrt(n / (float)Math.Min(n, next)) : 1;
         for (int i = 0; i < n; i++)
         {
-            var q = l[i].S; var g = Div(q.P - mid, new V(r, ry, r)); float gl = MathF.Max(0.05f, g.Length); var d = Unit(g * (0.8f / gl) * new V(1, flat, 1) + q.Way * 0.3f + new V(0, 0.15f, 0)); if (next > 0) { grow = i < next ? wider : 0; stepAt = at; } way = q.Way; hangs = q.Out; float tone = dice.Next();
+            var q = l[i].S; var g = Div(q.P - mid, new V(r, ry, r)); float gl = MathF.Max(0.05f, g.Length); var d = Unit(g * (0.9f / gl) * new V(1, flat, 1) + q.Way * (three ? 0.3f : 0.1f) + new V(0, 0.15f, 0)); if (next > 0) { grow = i < next ? wider : 0; stepAt = at; } way = q.Way; hangs = q.Out; float tone = dice.Next();
             var k = Hex(greens[q.Id % greens.Length]) * ((0.3f + 0.66f * MathF.Min(1, gl * gl)) * (0.6f + 0.4f * Math.Clamp((g.Y + 0.8f) / 1.2f, 0, 1)) * (0.9f + 0.1f * tone + 0.1f * dice.Next())); float h = q.H * big, kind = leaf + 0.01f * q.Id;
             if (!three) { Card(q.P, d, h, k, kind); continue; }
             var a = Unit(V.Cross(MathF.Abs(d.Y) > 0.9f ? V.Right : V.Up, d)); var b = V.Cross(d, a); void P(float u, float w) => Add(q.P + (a * u + b * w) * h, d, k, kind, h, u, w); P(-1.3f, -1); P(1.3f, -1); P(0, 1.1f);
