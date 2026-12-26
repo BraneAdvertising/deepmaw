@@ -9727,6 +9727,13 @@ Results for step 29: `all.sh modes` 91 passed, `same` 24 passed; core see below.
 - **Tests:** interface demo all PASS; net_pages code, duel, feast, maker all passed (the ready page of now).
 - **Not verified:** gamepad, a real card, chapters 2, 4 to 7, 9, 10, 12, 13 for the words.
 
+## 2026-12-26 12:42 UTC, h33/ui: the one judge at the end, and the full tests
+- **Marks (one reader, 20 stills at 1280 x 720, pictures only):** menus and settings 7.5, friends 6.5 (5 and 6.5 before), in play 6.5 (7 before), typing 5 (7.5 before), end pages 7. **8 is not reached anywhere.** Other pictures and another reader than last time, so the differences between the rounds are only a rough guide.
+- **Mended after it, not judged again:** the light of cover was cyan, DEEPMAW's colour, and could mean the opposite: now the pale colour no monster wears, and a hint names it the first time one crouches beside it (`Coach`, "cover"). The card and the sign gave different distances of the same monster. "Nobody answers at that address" stands under the code. "Not ready yet" instead of "Wait for me". Signs make way for the runner.
+- **Not a fault:** the red in the picture of the street was the player's own flare on the houses.
+- **Open from it, by weight:** (1) Maker: the wheel of words has no plate, no middle and no line that says how to choose or leave; world signs stand between its words; "32 of 60" does not say of what; in the comic look the cards are light and the Maker's own parts dark. (2) The task of a fight ("knock it down") is tiny under the clock; big words on a bright sky have no plate; the sign of a goal gives a distance only. (3) The lobby with a code is full; the code that works only in the house is the largest thing on it. (4) The faces of the monsters are hard to tell apart.
+- **Tests:** core 1071 passed, 0 failed; modes 91 PASS, story 80 PASS, fight 105 PASS, no FAIL in the three (started on the commit "Signs make way for the runner"; after it only files in game/ changed); interface demo all PASS on 0152f2d4; net_pages code, duel, feast, maker passed before the last merge of join9, not since.
+- **Not run:** make, scale, net_test, hunted since the merge. **Not verified:** gamepad, real card, two computers; the new hint and the equal distances were not seen in a running match.
 ## 2026-12-26 (12:15 UTC) Port, lead session: port/next is b5289942, fights joined
 - **Gate on b5289942 passed, port/next pushed 12:02:** core 1071/0, sound 32/0, same 26/0, city 50/0, loose, shaders, houses online, make 35/0, 9/0, 100/0. Long tests running.
 - **The lost world chapter for two (seed 9):** not the heavy bite (off: lost in the same second). Rare, one of 48, turns on any small change. Mended: after rivals swallow a player in a chapter for two they leave both alone for a while; 54 of 54 won (fight lane).
@@ -9845,3 +9852,16 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 ## 2026-12-26 (12:56 UTC) Port, lead session: marks on neighbours, a bite that is felt, people of the town
 - **Joined, not checked as a whole:** build f33276dd (falls and steps from R 7 on leave marks on standing houses for the rest of the match; picture only; judge 3 to 5 for the neighbours), fight c5bc6401 (key to first jolt of DEEPMAW's bite 1.37 to 0.63 s at R 8, 2.63 to 1.02 s at R 100; one blow judged 6 of 10), city a139da84 (people of the town: clothes, faces, suit and tie). city's word that it is ready is still out, its state builds and its log is written.
 - **Next orders:** build: grey slabs that look like cracked mud, then roofs and shots.
+
+**Step 32 (online lane), not finished: the Mac and voices; an evening with friends.** Goal from the lead. Merged join9 0ec3e0fb.
+(1) Mac: `tools/port/mac.sh` gives the reason for the microphone (NSMicrophoneUsageDescription), `mac.entitlements` the right com.apple.security.device.audio-input, `mac_check.py` looks for both. The package was built whole from a copy: MAC PASS, 391 MB; not started, there is no Mac. `VoiceLine.MayListen` asks when the microphone is switched on (the engine's Mac program holds the call for it; whether the name of the permission is the right one for the Mac is not verified). Pure silence for five seconds: one line in the chat and on the settings page, with the way through the Mac's settings, and everything goes on. The list of matches says after eight seconds without a match what to do, on a Mac also where to allow the local network; so does the word when nobody answers. README-mac.txt told of an address and buttons that are gone; it now tells of the code.
+(2) New `net_pages evening`: three programs play Hunted, each is the monster once, the line of one is dead for 15 s, the host takes another mode twice, one leaves, a fourth comes in the middle, all speak. What the first run showed, and what became of it:
+- No way to another mode without everybody leaving and coming in again. New: "Another mode" for the host in the lobby and on the last page (`OnlineGame.Others`, `Switch`; `GameLink.Choose`), everybody comes along. Only modes that fit the places the match was opened with: a duel only with two.
+- After "Play again" everybody had to say "I am ready" and the host "Start". Now all are ready and it starts by itself after eight seconds; it waits while somebody loads or wants time.
+- Who came in the middle was turned away and had to try again by hand. Now the PC waits at the door, says so, and comes in with the next match (`OnlineGame.Queued`).
+- The list called a running match full. It says that it runs, and one can wait for the next.
+- After all had agreed, "Play again" stood there once more while the host built the match: now "The next match is being built".
+- The lobby showed four empty places before the host's first word: it waits for that word.
+- "Waiting for the others, 2 of 3" while one is missing: now that one's name.
+Houses on ARM with the mended rubble (step 30): 89 of 89 lines as on Intel, no FAIL.
+Not verified yet: the second run of the evening (it runs now), other net_pages on this state, pictures.
