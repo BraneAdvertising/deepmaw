@@ -1,6 +1,7 @@
 // The story without the engine: chapters played from their first scene to their last by a test player.
 // dotnet run -c Release --project godot/test/story            the checks
 //                                             -- play [n]     lengths, falls and defeats of n lives at each difficulty and skill
+using Scene = Deepmaw.Core.Story.Scene;
 using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Linq; using System.Threading.Tasks; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Progress; using Deepmaw.Core.Story;
 string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "snd", "vo"))) root = Path.GetDirectoryName(root); bool stand = args.Contains("stand"); StoryPilot last = null; var voice = new Voice(File.ReadAllText(Path.Combine(root, "snd", "vo", "lines.json")));
 
