@@ -37,10 +37,11 @@ public partial class Fx
     /// <summary>The arc of one who sweeps, as it is now; it fades by itself when nobody asks for it any more.</summary>
     void Swing(Monster m, float head, float sign, float u, float far)
     {
-        ref var a = ref arcs[m.Id & 3]; a.Left = 1; a.Node.Visible = true; a.Node.Transform = new Transform3D(new Basis(new Vector3(MathF.Cos(m.Yaw), 0, -MathF.Sin(m.Yaw)), m.Species is Species.Ferrox or Species.Gormaul ? 0.22f : 0.10f).Scaled(new Vector3(far, far, far)), new Vector3(m.X, m.Y + (m.Species is Species.Ferrox or Species.Gormaul ? 1.45f : 0.7f) * m.R, m.Z)); var c = a.Mat; c.SetShaderParameter(Names.Of("colour"), Hue(m.Species)); c.SetShaderParameter(Names.Of("head"), head); c.SetShaderParameter(Names.Of("turn"), sign); c.SetShaderParameter(Names.Of("tail"), MathF.Min(3.9f, 7 * u) + 0.05f); c.SetShaderParameter(Names.Of("kind"), (int)m.Species);
+        ref var a = ref arcs[m.Id & 3]; a.Left = 1; a.Node.Visible = true; a.Node.Transform = new Transform3D(new Basis(new Vector3(MathF.Cos(m.Yaw), 0, -MathF.Sin(m.Yaw)), m.Species is Species.Ferrox or Species.Gormaul ? 0.22f : 0.10f).Scaled(new Vector3(far, far, far)), new Vector3(m.X, m.Y + (m.Species is Species.Ferrox or Species.Gormaul ? 1.45f : 0.7f) * m.R, m.Z)); var c = a.Mat; c.SetShaderParameter(Names.Of("colour"), Hue(m.Species)); c.SetShaderParameter(Names.Of("head"), head); c.SetShaderParameter(Names.Of("turn"), sign); c.SetShaderParameter(Names.Of("tail"), MathF.Min(3.9f, 7 * u) + 0.05f); c.SetShaderParameter(Names.Of("kind"), (int)m.Species); c.SetShaderParameter(Names.Of("dust"), new Vector3(0.42f, 0.37f, 0.30f) * (1 - 0.82f * Night));
     }
     void Arcs(float dt)
     {
+        Bursts();
         for (int i = 0; i < arcs.Length; i++) { ref var a = ref arcs[i]; if (arcWarm > 0) { a.Node.Visible = true; a.Node.Transform = new Transform3D(Basis.FromScale(Vector3.One * 1e-4f), lens + gaze * 3); continue; } if (!a.Node.Visible) continue; a.Left -= 3.5f * dt; if (a.Left <= 0) { a.Node.Visible = false; continue; } a.Mat.SetShaderParameter(Names.Of("power"), MathF.Min(1, 1.25f * a.Left)); a.Mat.SetShaderParameter(Names.Of("t"), glowT); } if (arcWarm > 0 && --arcWarm == 0) foreach (var a in arcs) a.Node.Visible = false;
     }
     /// <summary>A little of what a monster is made of, given off at a place. way: where it goes, already with its speed; s: size in metres.</summary>
@@ -67,20 +68,43 @@ public partial class Fx
             }
             else   // the tail: where it is in this moment, as the rules reckon it
             {
-                float u1 = (f.SweepT - f.SweepWind) / f.SweepTurn, far = (m.Species is Species.Deepmaw or Species.Skritch ? 2.4f : 1.8f) * r; for (int k = 0; k < 6; k++)   // the whole way since the last picture, or the arc would be single puffs
+                float u1 = (f.SweepT - f.SweepWind) / f.SweepTurn, far = (m.Species is Species.Deepmaw or Species.Skritch ? 2.4f : 1.8f) * r; var fist = Fist(m, f); for (int k = 0; k < 6; k++)   // the whole way since the last picture, or the arc would be single puffs
                 {
-                    float u = u1 - k / 6f * t / f.SweepTurn; if (u is < 0.03f or > 0.98f) continue; float a = m.Yaw + MathF.PI + u * u * (3 - 2 * u) * Num.Tau * (f.SweepLeft ? 1 : -1), fast = 6 * u * (1 - u) * Num.Tau / f.SweepTurn * far; var o = new Vector3(MathF.Sin(a), 0, MathF.Cos(a)); var along = new Vector3(o.Z, 0, -o.X) * (f.SweepLeft ? 1 : -1); var tip = new Vector3(m.X, m.Y + (m.Species is Species.Ferrox or Species.Gormaul ? 1.3f : 0.4f) * r, m.Z) + o * far * R(0.8f, 1.05f);
-                    if (k % 2 == 0) Essence(m.Species, tip, along * 0.25f * fast + o * 0.6f * r, R(0.4f, 0.65f) * r); var foot = new Vector3(tip.X, Ground(tip.X, tip.Z) + 0.15f * r, tip.Z); if (k % 2 == 1) Veil(foot, along * 0.2f * fast + o * 1.5f * MathF.Sqrt(r), 0.45f * r, R(1, 1.7f) * r, R(1, 1.9f), Tan, 0.45f);
+                    float u = u1 - k / 6f * t / f.SweepTurn; if (u is < 0.03f or > 0.98f) continue; float a = m.Yaw + MathF.PI + u * u * (3 - 2 * u) * Num.Tau * (f.SweepLeft ? 1 : -1), fast = 6 * u * (1 - u) * Num.Tau / f.SweepTurn * far; var o = new Vector3(MathF.Sin(a), 0, MathF.Cos(a)); var along = new Vector3(o.Z, 0, -o.X) * (f.SweepLeft ? 1 : -1); Vector3? hand = fist; if (hand is { } h1) { a = MathF.Atan2(h1.X - m.X, h1.Z - m.Z); o = new Vector3(MathF.Sin(a), 0, MathF.Cos(a)); along = new Vector3(o.Z, 0, -o.X) * (f.SweepLeft ? 1 : -1); if (k == 0) for (int i = Many(5); i > 0; i--) Sparks.Add(h1 + new Vector3(N(), N(), N()) * 0.15f * r, along * R(0.2f, 0.6f) * fast + new Vector3(N(), N(), N()) * MathF.Sqrt(r), R(0.25f, 0.55f), 0.016f * r, Glowing(m.Species), 7 * MathF.Max(0.3f, Calm), 5, 1, -1e9f, 0.06f); } /* who strikes with an arm: it all hangs on the fist one sees */ var tip = hand != null && k % 2 == 0 ? hand.Value : new Vector3(m.X, m.Y + (m.Species is Species.Ferrox or Species.Gormaul ? 1.3f : 0.4f) * r, m.Z) + o * far * R(0.8f, 1.05f);
+                    if (k % 3 == 0) Essence(m.Species, tip, along * 0.25f * fast + o * 0.6f * r, R(0.4f, 0.65f) * r); if (k == 0) Slash(m, o, along, fast, far, tip.Y); var foot = new Vector3(tip.X, Ground(tip.X, tip.Z) + 0.15f * r, tip.Z); if (k % 2 == 1) Veil(foot, along * 0.32f * fast + o * 1.5f * MathF.Sqrt(r), 0.6f * r, R(1, 1.6f) * r, R(0.7f, 1.4f), Tan, 0.7f); for (int j = 0; j < 2; j++) { var up = foot + Vector3.Up * R(-0.05f, 0.7f) * r - o * U() * 0.45f * far; if (hand is { } h0 && j == 0) up = h0 - along * U() * 0.8f * r + new Vector3(N(), N(), N()) * 0.2f * r; Puffs.Add(new Puff { X = up.X, Y = up.Y, Z = up.Z, Vx = along.X * R(0.35f, 0.7f) * fast + o.X * r, Vy = R(0.1f, 0.9f) * MathF.Sqrt(r), Vz = along.Z * R(0.35f, 0.7f) * fast + o.Z * r, Life = R(0.4f, 0.85f), S0 = 0.55f * r, S1 = R(0.9f, 1.3f) * r, Tall = 0.7f, Stretch = 0.045f * MathF.Sqrt(r) / MathF.Max(1, 0.25f * MathF.Sqrt(r)), Turn = U() * 6.28f, Spin = N() * 0.5f, R = Tan.R, G = Tan.G, B = Tan.B, A = j == 0 && hand != null ? 0.45f : 0.7f, Drag = 3, FadeIn = 0.01f, FadeOut = 0.15f, Pic = (k + j) % 3 == 0 ? Pic.Billow : Pic.Wisp, Start = U() * 32, Rate = R(3, 6), Soft = 0.3f * r }); }   /* torn along with it */
+                    for (int i = Many(1.6f); i > 0; i--) Chunks.Add(foot + o * N() * 0.4f * r, along * R(0.25f, 0.7f) * fast + new Vector3(N(), R(0.6f, 2), N()) * 1.6f * MathF.Sqrt(r), R(0.03f, 0.11f) * r, Grey * R(0.6f, 1.6f), R(2, 5), foot.Y - 0.13f * r, 0, 0, R(0.4f, 0.9f));   /* grit and pieces of the road */
                     for (int i = 0; i < 2; i++) { var g = new Vector3(tip.X, Ground(tip.X, tip.Z) + 0.05f * r, tip.Z); Sparks.Add(g, along * R(0.1f, 0.35f) * fast + new Vector3(N(), 0.6f + U(), N()) * MathF.Sqrt(r) * 1.6f, R(0.3f, 0.8f), 0.010f * r, Ember, 8 * MathF.Max(0.3f, Calm), 9.8f, 0.6f, g.Y, 0.045f); }
                 }
             }
         }
     }
+    /// <summary>Where the striking fist is in the picture: the end of the arm that reaches out farthest. Null for those who strike with the tail.</summary>
+    Vector3? Fist(Monster m, Core.Combat.Fighter f)
+    {
+        if (w0 == null || m.Species is not (Species.Ferrox or Species.Gormaul)) return null; Vector3? best = null; float most = 0; foreach (ref readonly var l in w0.Bodies.Of(m, f)) if (l.Part is Core.Combat.Part.ArmL or Core.Combat.Part.ArmR) foreach (var p in stackalloc[] { l.A, l.B }) { float d = (p.X - m.X) * (p.X - m.X) + (p.Z - m.Z) * (p.Z - m.Z); if (d > most) { most = d; best = new Vector3(p.X, p.Y, p.Z); } } return best;
+    }
+    /// <summary>What a tail or a fist cuts into the wall it passes: one long groove with crumbs and dust flying on along the blow. What of the house falls is the rules' (Collateral).</summary>
+    void Slash(Monster m, Vector3 o, Vector3 along, float fast, float far, float y)
+    {
+        if (w0?.Town is not { } streets) return; float r = m.R, step = MathF.Max(0.35f, 0.08f * r); for (float d = 0.55f * far; d < 1.1f * far; d += step)
+        {
+            var p = new Vector3(m.X + o.X * d, y, m.Z + o.Z * d); if (!streets.Solid(p.X, p.Y, p.Z)) continue; var was = p - o * step; for (int n = 0; n < 5; n++) { var mid = (p + was) / 2; if (streets.Solid(mid.X, mid.Y, mid.Z)) p = mid; else was = mid; } bool alongX = streets.Solid(p.X, p.Y, was.Z); var face = alongX ? new Vector3(-MathF.Sign(o.X), 0, 0) : new Vector3(0, 0, -MathF.Sign(o.Z)); if (face == Vector3.Zero) return;
+            Carve(8 + (m.Id & 1), p, face, 0.20f * r, 7, Glowing(m.Species), 2.5f); float g = Ground(p.X, p.Z), q = MathF.Sqrt(r); for (int i = Many(5); i > 0; i--) Chunks.Add(p + face * 0.1f * r, along * R(0.2f, 0.5f) * fast + face * R(1, 3) * q + Vector3.Up * R(0, 2.5f) * q, R(0.03f, 0.13f) * r, Tan * R(0.7f, 1.3f), R(4, 8), g, 0, 0, R(0.4f, 0.9f)); for (int i = 0; i < 2; i++) Smoke(p + face * 0.15f * r, along * 0.25f * fast + face * R(0.8f, 2) * q, 0.2f * r, R(0.7f, 1.2f) * r, R(0.9f, 1.7f), Tan, 0.6f, 0, 0, Pic.Billow, 0, 1.8f);
+            for (int i = Many(4); i > 0; i--) Sparks.Add(p + face * 0.05f * r, along * R(0.3f, 0.7f) * fast + (face + Vector3.Up * U()) * 2 * q, R(0.3f, 0.7f), 0.012f * r, Ember, 8 * MathF.Max(0.3f, Calm), 9.8f, 0.4f, g, 0.045f); return;
+        }
+    }
+    readonly System.Collections.Generic.List<(Monster M, Vector3 At, float Reach, float Turn, int Left)> bursts = new();
+    /// <summary>A stomp is too much for one picture: what comes out of the ground goes on in the two that follow.</summary>
+    void Bursts() { for (int i = bursts.Count - 1; i >= 0; i--) { var b = bursts[i]; Erupt(b.M, b.At, b.Reach, b.Turn, 2 - b.Left); if (b.Left > 1) bursts[i] = b with { Left = b.Left - 1 }; else bursts.RemoveAt(i); } }
     /// <summary>The stomp: the ground bursts and what the monster is made of comes out of it, first at its feet and then in a ring that runs outwards. r: how far the rules let it reach.</summary>
     void Stomped(Monster m, Vector3 at, float reach)
     {
         float r = m.R, q = MathF.Sqrt(r); var hue = Hue(m.Species); Crack(at, 0.75f * reach, Glowing(m.Species), 13); Light(at + Vector3.Up * r, 3 * reach, hue, 5, 0.55f, true); Shake?.Invoke(at, Num.Clamp01(r / 20));
-        int n = Many(12); float a0 = U() * 6.28f; for (int i = 0; i < n; i++) { float a = a0 + i * Num.Tau / n; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = at + d * R(0.35f, 0.9f) * reach; p.Y = Ground(p.X, p.Z) + 0.1f * r; Essence(m.Species, p, d * 1.5f * q + Vector3.Up * R(2, 4) * q, 0.45f * r); if (m.Species == Species.Skritch && i % 2 == 0) { var e = at + d.Rotated(Vector3.Up, 0.3f * N()) * reach; e.Y = Ground(e.X, e.Z) + 0.05f; Leap(at + d * 0.5f * r, e, MathF.Min(4, 1 + 0.3f * r), hue); } }
-        for (int i = Many(20); i > 0; i--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = at + d * 0.6f * r; p.Y = Ground(p.X, p.Z) + 0.12f * r; Sparks.Add(p, d * 1.3f * reach / 0.45f * R(0.7f, 1.1f), 0.45f, 0.012f * r, hue, 6 * MathF.Max(0.3f, Calm), 0, 1.6f, -1e9f, 0.06f); }   // the front that runs over the ground
+        bursts.Add((m, at, reach, U() * 6.28f, 2));
+    }
+    void Erupt(Monster m, Vector3 at, float reach, float a0, int part)
+    {
+        float r = m.R, q = MathF.Sqrt(r); var hue = Hue(m.Species); int n = Many(12); for (int i = part; i < n; i += 2) { float a = a0 + i * Num.Tau / n; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = at + d * R(0.35f, 0.9f) * reach; p.Y = Ground(p.X, p.Z) + 0.1f * r; Essence(m.Species, p, d * 1.5f * q + Vector3.Up * R(2, 4) * q, 0.45f * r); if (m.Species == Species.Skritch && i % 2 == 0) { var e = at + d.Rotated(Vector3.Up, 0.3f * N()) * reach; e.Y = Ground(e.X, e.Z) + 0.05f; Leap(at + d * 0.5f * r, e, MathF.Min(4, 1 + 0.3f * r), hue); } }
+        for (int i = Many(10); i > 0; i--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = at + d * 0.6f * r; p.Y = Ground(p.X, p.Z) + 0.12f * r; Sparks.Add(p, d * 1.3f * reach / 0.45f * R(0.7f, 1.1f), 0.45f, 0.012f * r, hue, 6 * MathF.Max(0.3f, Calm), 0, 1.6f, -1e9f, 0.06f); }   // the front that runs over the ground
     }
 }

@@ -108,7 +108,9 @@ public sealed partial class Brawl : IBrawl
         m.Nimble = !a.Computer; if (!a.Computer) m.GuardYaw = m.In.Guard ? m.In.AimYaw : a.Attack == Attack.None ? Shies(m.Id, m.X, m.Z, m.In.MoveX, m.In.MoveZ) : float.NaN;   // guard held: it faces where the player looks and its feet go anywhere
     }
 
-    bool Calm(Monster m) { for (int i = 0; i < n; i++) if (f[i] is { } o && o.M.Alive /* one that lies there counts as well: the winner ate itself well beside it, and every fall wiped out its wounds */ && (o.Foe == m.Id || f[m.Id].Foe == o.M.Id && !o.Computer /* a player marks nobody as its foe: a rival at grips with one healed five times as fast as the player did */)) { float dx = o.M.X - m.X, dz = o.M.Z - m.Z, r = HuntedNear * m.R; if (dx * dx + dz * dz < r * r) return false; } return true; }
+    /// <summary>Metres at which a foe is shaken off at the latest, however large the two are. Where rivals are kept near the middle (Story/Titans.cs, Leash) 30 body lengths of a giant cannot be had.</summary>
+    public float Shaken = float.PositiveInfinity;
+    bool Calm(Monster m) { for (int i = 0; i < n; i++) if (f[i] is { } o && o.M.Alive /* one that lies there counts as well: the winner ate itself well beside it, and every fall wiped out its wounds */ && (o.Foe == m.Id || f[m.Id].Foe == o.M.Id && !o.Computer /* a player marks nobody as its foe: a rival at grips with one healed five times as fast as the player did */)) { float dx = o.M.X - m.X, dz = o.M.Z - m.Z, r = MathF.Min(HuntedNear * m.R, Shaken); if (dx * dx + dz * dz < r * r) return false; } return true; }
     /// <summary>What its player or its mind asks for in this step.</summary>
     void Want(Fighter a, float dt)
     {

@@ -6,7 +6,7 @@ namespace Deepmaw;
 /// <summary>What stirs in the seas of a giant (core/Sea/Herds.cs): the herds of whales with the models of SeaCast, and the islands with a fire in them, which smoke all day and break out when a giant comes near. Only pictures; nothing here changes the rules.</summary>
 public partial class StirView : Node3D
 {
-    const int Most = 6, Burning = 4; static readonly string[] Kinds = { "sperm_whale", "humpback", "blue_whale", "orca" };
+    const int Most = 6, Burning = 6; static readonly string[] Kinds = { "sperm_whale", "humpback", "blue_whale", "orca" };
     readonly World w; readonly Herds h; Fx fx; Splashes splash;
     sealed class Body { public SeaAnimal It; public string Kind; public int Seen; } readonly Dictionary<int, Body> on = new(); readonly Dictionary<string, Stack<Body>> spare = new(); readonly List<int> gone = new(); int frame;
     readonly int[] best = new int[Most]; readonly float[] key = new float[Most]; readonly bool[] air; readonly float[] blow;
@@ -18,7 +18,11 @@ public partial class StirView : Node3D
         for (int a = 0; a < A; a++) { int b = (a + 1) % A; st.AddIndex(0); st.AddIndex(1 + a); st.AddIndex(1 + b); for (int r = 0; r + 1 < R; r++) { int o = 1 + r * A, p = o + A; st.AddIndex(o + a); st.AddIndex(p + a); st.AddIndex(p + b); st.AddIndex(o + a); st.AddIndex(p + b); st.AddIndex(o + b); } }
         cloud = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/cyclone.gdshader"), RenderPriority = 21 /* over the clouds */ }; var m = st.Commit(); m.SurfaceSetMaterial(0, cloud);
         for (int i = 0; i < Seen; i++) { AddChild(storm[i] = new MeshInstance3D { Mesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Scale = Vector3.One * 1e-3f, Position = Vector3.Down * 5 }); RenderingServer.InstanceSetIgnoreCulling(storm[i].GetInstance(), true); which[i] = -1; }   // drawn once while the game loads, for its program
+        /* and one whale: where there is no other sea life (chapters 10 and 11) nobody else has drawn a skin like theirs, and the first one that came made the picture wait for six programs */
+        var clock = System.Diagnostics.Stopwatch.StartNew(); sample = new SeaAnimal(Kinds[^1]); AddChild(sample); sample.Position = Vector3.Down * 390; foreach (var l in SeaAnimal.Levels(sample)) if (l != null) { l.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; l.VisibilityRangeBegin = l.VisibilityRangeEnd = 0; l.ExtraCullMargin = 16000; }
+        GD.Print($"READY a giant whale to be drawn once: {clock.ElapsedMilliseconds} ms");
     }
+    SeaAnimal sample;
     /// <summary>The three cyclones nearest in their own widths; the one that is swallowed winds up and goes down the throat.</summary>
     void Storms(Vector3 eye, float hero, float dt)
     {
@@ -30,7 +34,7 @@ public partial class StirView : Node3D
         {
             var s = storm[k]; s.Visible = k < n; if (k >= n) continue; int i = which[k]; var c = h.Storms[i]; var (x, z) = c.At(w.Time); float wide = Cyclone.Wide * c.Size, spin = 0; var at = new Vector3(x, 0, z);
             if (i == eaten && gone_ < 1) { float u = gone_ * gone_ * (3 - 2 * gone_); at = at.Lerp(new Vector3(by.X + MathF.Sin(by.Yaw) * 0.7f * by.R, by.Y + 1.6f * by.R, by.Z + MathF.Cos(by.Yaw) * 0.7f * by.R), u); wide *= 1 - 0.97f * u; spin = 9 * u; }
-            s.Transform = new Transform3D(new Basis(Vector3.Up, spin).Scaled(Vector3.One * wide), at); s.SetInstanceShaderParameter(Names.Of("seed"), i * 0.137f % 1); s.SetInstanceShaderParameter(Names.Of("show"), Num.Smooth(900, 1800, hero)); float near = Num.Clamp01(1.6f - off[k] / 9); s.SetInstanceShaderParameter(Names.Of("storm"), near > 0 && dice.Randf() < 0.10f + 0.15f * near ? near : 0);
+            s.Transform = new Transform3D(new Basis(Vector3.Up, spin).Scaled(Vector3.One * wide), at); s.SetInstanceShaderParameter(Names.Of("seed"), i * 0.137f % 1); s.SetInstanceShaderParameter(Names.Of("show"), Num.Smooth(900, 1800, hero)); float near = Num.Clamp01(1.8f - off[k] / 14); s.SetInstanceShaderParameter(Names.Of("storm"), near > 0 && dice.Randf() < 0.22f ? near : 0);
         }
         if (gone_ < 1) gone_ += dt / 1.5f;
     }
@@ -46,6 +50,7 @@ public partial class StirView : Node3D
     public void Apply(SimEvent e, Monster to) { if (w.Food.Kind[e.Target] == (byte)Cyclone.Kind) { eaten = h.Storms.FindIndex(c => c.Food == e.Target); gone_ = 0; by = to; if (eaten >= 0) Struck?.Invoke(new Vector3(e.X, 0, e.Z), e.Size, true); return; } for (int i = 0; i < h.All.Count; i++) if (h.All[i].Food == e.Target) { var p = h.Place(i, w.Time); gulps.Add(new Gulp { Whale = i, To = to, From = new Vector3(p.X, p.Y, p.Z), Yaw = p.Yaw }); return; } }
     public void Follow(Camera3D cam, float hero, float dt)
     {
+        if (sample != null && w.Time > 0.5f) { sample.QueueFree(); sample = null; } /* the match has begun */
         splash?.Sea?.Least(hero > 1000 ? 1e9f : hero > 260 ? 460 : 0); frame++; var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; if (hero > 60) { Whales(eye, to, hero, dt); Fires(eye, dt); } Storms(eye, hero, dt);
         for (int k = gulps.Count - 1; k >= 0; k--)
         {
@@ -77,14 +82,14 @@ public partial class StirView : Node3D
     static void Rest(Body b, bool rest) { b.It.Visible = !rest; if (b.It.Player is { } p) p.ProcessMode = rest ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit; }
     void Fires(Vector3 eye, float dt)
     {
-        int n = 0; for (int i = 0; i < h.Fires.Count; i++)
+        float near_ = 0; foreach (var m in w.Monsters) if (m.IsPlayer) near_ = m.R; int n = 0; for (int i = 0; i < h.Fires.Count; i++)
         {
             var f = h.Fires[i]; bool there = w.Isles.There(f.Food), wakes = false; if (there) foreach (var m in w.Monsters) wakes |= m.Alive && f.Wakes(m.X, m.Z, m.R); if (wakes && heat[i] <= 0) Struck?.Invoke(new Vector3(f.X, f.Y, f.Z), f.Size, true); heat[i] = there ? Num.Clamp01(heat[i] + dt * (wakes ? 0.6f : -0.09f)) : 0;
-            if (!there) continue; float d = eye.DistanceTo(new Vector3(f.X, f.Y, f.Z)) / f.Size; if (d > 40) continue; d *= 1 - 0.7f * heat[i]; /* one that has broken out keeps its smoke */ if (n == Burning && d >= near[n - 1]) continue; int k = n < Burning ? n++ : Burning - 1; while (k > 0 && near[k - 1] > d) { near[k] = near[k - 1]; fire[k] = fire[k - 1]; k--; } near[k] = d; fire[k] = i;
+            if (!there) continue; float d = eye.DistanceTo(new Vector3(f.X, f.Y, f.Z)) / f.Size; if (d > 40) continue; if (f.Cone) { if (near_ > 5 * f.Size) continue; d *= 0.15f; } d *= 1 - 0.7f * heat[i]; /* one that has broken out keeps its smoke */ if (n == Burning && d >= near[n - 1]) continue; int k = n < Burning ? n++ : Burning - 1; while (k > 0 && near[k - 1] > d) { near[k] = near[k - 1]; fire[k] = fire[k - 1]; k--; } near[k] = d; fire[k] = i;
         }
         Awake = 0; if (fx == null) return; for (int k = 0; k < n; k++)
         {
-            int i = fire[k]; var f = h.Fires[i]; float hot = heat[i], s = MathF.Min(f.Size, 9000); var at = new Vector3(f.X, f.Y, f.Z); if (hot > 0.05f) Awake++;
+            int i = fire[k]; var f = h.Fires[i]; float hot = f.Cone ? MathF.Max(heat[i], 0.5f) /* the chain burns all the time: it is what one steers for */ : heat[i], s = MathF.Min(f.Size, 9000); var at = new Vector3(f.X, f.Y, f.Z); if (hot > 0.05f) Awake++;
             if ((puff[i] -= dt) <= 0) { puff[i] = Num.Lerp(1.0f, 0.21f, hot); fx.Crater(at, s, hot); }
             if (hot > 0.3f && near[k] < 14 && (bomb[i] -= dt) <= 0) { bomb[i] = dice.RandfRange(0.15f, 0.5f); fx.Bomb(at, s); }
         }

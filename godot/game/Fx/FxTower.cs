@@ -146,7 +146,7 @@ public partial class Fx
         var foot = (a + b) / 2; foot.Y = Ground(foot.X, foot.Z); t.Foot = foot; float r = Math.Clamp(0.5f * f.Wide, 4, 20), s = Math.Clamp(0.32f * r + 0.06f * f.Tall, 3, 9), high = MathF.Max(12, f.HingeY - f.Ground + 0.5f * f.Tall); t.Power = Math.Clamp(MathF.Sqrt(high) * 3.4f, 12, 34); Tremor?.Invoke(foot, Num.Clamp01(f.Rooms.Length / 400f + 0.35f));
         Slam(t, MathF.Sqrt(MathF.Max(1, f.Wide / 10)), true);
         // what is thrown up where it lies: a heavy cloud along its whole length
-        for (int i = Many(13 + 0.18f * lies); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 0, N() * r) * 0.8f; p.Y = Ground(p.X, p.Z) + R(0.2f, 1) * s; Smoke(p, new Vector3(N() * 3, R(2, 6 + 0.5f * t.Power), N() * 3), R(0.9f, 1.5f) * s, R(1.8f, 2.7f) * s, R(5, 10), Tan * R(0.75f, 1.1f), 0.9f, -0.15f, 0, i % 3 == 0 ? Pic.Rough : Pic.Billow, 0.2f * U(), 0.7f); }
+        for (int i = Many((13 + 0.18f * lies) * (f.Tower ? 1.8f : 1)); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 0, N() * r) * 0.8f; p.Y = Ground(p.X, p.Z) + R(0.2f, 1) * s; Smoke(p, new Vector3(N() * 3, R(2, 6 + 0.5f * t.Power), N() * 3), R(0.9f, 1.5f) * s, R(1.8f, 2.7f) * s, R(5, 10), Tan * R(0.75f, 1.1f), 0.9f, -0.15f, 0, i % 3 == 0 ? Pic.Rough : Pic.Billow, 0.2f * U(), 0.7f); }
         for (int i = Many(26); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 1, N() * r); Chunks.Add(p, new Vector3(N() * 11, R(4, 16), N() * 11), R(0.2f, 1.1f), Tan * R(0.5f, 1.05f), R(8, 14), Ground(p.X, p.Z), 0, 0, R(0.35f, 1)); }
         for (int i = Math.Clamp(6 + f.Rooms.Length / 45, 6, 18); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 0, N() * r); p.Y = Ground(p.X, p.Z) + R(3, 7); Heavy(p, new Vector3(N() * 7, R(1, 6), N() * 7), R(0.4f, 1.1f) * (w0.Monsters.Count > 0 ? Math.Clamp(w0.Monsters[0].R / 14, 0.6f, 3) : 1) * Math.Clamp(f.Wide / 12, 0.8f, 1.7f)); }   // what jumps off the heap
         { float wide = 1.5f * r + 0.5f * lies + 8; Dusty(foot, wide, 2.5f); if (lies > 30) { Dusty(a.Lerp(b, 0.1f), 0.75f * wide, 2); Dusty(b, 0.75f * wide, 3); } } Kindle(f, a, b);
@@ -158,10 +158,10 @@ public partial class Fx
         }
         // the front: it starts on the rim of the heap and is steered by the streets
         // Half of it goes round about, the other half along the street the mass lies across, side by side as one wall
-        int n = Math.Clamp((int)(16 + 0.35f * r + 0.16f * lies), 16, 32); var over = new Vector3(-dir.Z, 0, dir.X); if (MathF.Abs(over.X) > MathF.Abs(over.Z)) over = new Vector3(MathF.Sign(over.X), 0, 0); else over = new Vector3(0, 0, MathF.Sign(over.Z)); for (int i = 0; i < n && rollers.Count < 60; i++)
+        int n = Math.Clamp((int)((16 + 0.35f * r + 0.16f * lies) * (f.Tower ? 1.6f : 1)), 16, 48); var over = new Vector3(-dir.Z, 0, dir.X); if (MathF.Abs(over.X) > MathF.Abs(over.Z)) over = new Vector3(MathF.Sign(over.X), 0, 0); else over = new Vector3(0, 0, MathF.Sign(over.Z)); for (int i = 0; i < n && rollers.Count < 110; i++)
         {
             bool wall = i % 2 == 0 && !f.Sinks; float th = (i + 0.6f * U()) * Num.Tau / n; var d = wall ? over * (i % 4 == 0 ? 1 : -1) : new Vector3(MathF.Cos(th), 0, MathF.Sin(th)); float ahead = d.Dot(dir); var from = (wall ? a.Lerp(b, (i + U()) / n) : ahead > 0.3f ? b : ahead < -0.3f ? a : a.Lerp(b, U())) + d * r * 0.7f; if (wall) d = (d + dir * N() * 0.10f).Normalized();
-            rollers.Add(new Roller { X = from.X, Z = from.Z, Dx = d.X, Dz = d.Z, Speed = t.Power * R(0.8f, 1.15f) * (f.Sinks || wall ? 1 : 1 + 0.35f * ahead), Size = s * R(0.85f, 1.25f), Left = R(6, 9) });
+            rollers.Add(new Roller { X = from.X, Z = from.Z, Dx = d.X, Dz = d.Z, Speed = t.Power * (f.Tower ? 1.15f : 1) * R(0.8f, 1.15f) * (f.Sinks || wall ? 1 : 1 + 0.35f * ahead), Size = s * R(0.85f, 1.25f), Left = R(6, 9) });
         }
         // the push of air: every house it reaches loses windows on the side that looks at the fall, the near ones first
         if (w0.Town is not { } streets) return; float reach = Math.Clamp(2.4f * high, 40, 130); int m = streets.Near(foot.X, foot.Z, reach, around); for (int i = 0; i < m && t.Glass.Count < 40; i++)

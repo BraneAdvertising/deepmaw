@@ -31,7 +31,7 @@ public partial class SoundView
 
     // ------------------------------------------------------------------ seen, and lost again
     AudioStreamPlayer sting; float stingFor, stingDb, stingOut, stung = -99, unseen, under; bool chased; string lastSting;
-    void Sound1(string name, float level, float out_) { if (Silent || Bank.One(name) is not { } t) return; if (sting == null) AddChild(sting = new AudioStreamPlayer { Bus = "Air" }); sting.Stop(); sting.Stream = t.Stream; stingDb = level - t.M; sting.VolumeDb = stingDb; stingFor = t.Seconds; stingOut = 0; under = out_; sting.Play(); if (mask) Masked(name, level, -1); lastSting = name; Focus(name, level); Heard(name, level); if (Tally != null) { Tally.TryGetValue(name, out int n); Tally[name] = n + 1; } }
+    void Sound1(string name, float level, float out_, int turn = 0) { if (Silent || Bank.One(name, turn) is not { } t) return; if (sting == null) AddChild(sting = new AudioStreamPlayer { Bus = "Air" }); sting.Stop(); sting.Stream = t.Stream; stingDb = level - t.M; sting.VolumeDb = stingDb; stingFor = t.Seconds; stingOut = 0; under = out_; sting.Play(); if (mask) Masked(name, level, -1); lastSting = name; Focus(name, level); Heard(name, level); if (Tally != null) { Tally.TryGetValue(name, out int n); Tally[name] = n + 1; } }
     /// <summary>The first atomic breath: its own short track; the score makes way.</summary>
     void Breath() => Sound1("breath", -20, 30);
     /// <summary>Called again and again: does something that hunts the listener see it now, and how far away is it? gap: seconds between two SPOTTED; after: seconds unseen until it counts as lost.</summary>
@@ -45,7 +45,7 @@ public partial class SoundView
     public void Lives(bool alive, bool hunted, float away, bool winded, bool running)
     {
         if (hit == null) return; if (!alive) { if (sting is { Playing: true } && lastSting != "breath") stingOut = MathF.Max(stingOut, 0.01f); return; } float near = hunted ? Math.Clamp(1 - away / 60, 0.45f, 1) : away < 45 ? 0.5f * (1 - away / 45) : 0;
-        if (near > 0.02f) Hold("heart", 1, -29 + Mathf.LinearToDb(near), null, 1, 0.82f + 0.5f * near, "Air"); if (winded) Hold("pant.out", 0, -31); else if (running && hunted) Hold("pant.run", 0, -34);
+        if (near > 0.02f && !Blind) Hold("heart", 1, -29 + Mathf.LinearToDb(near), null, 1, 0.82f + 0.5f * near, "Air"); if (winded) Hold("pant.out", 0, -31); else if (running && hunted) Hold("pant.run", 0, -34);
     }
     /// <summary>How many dB the score steps back under a sting.</summary>
     float Under => sting is { Playing: true } && under > 0 && stingOut == 0 ? 14 : 0; float underNow;

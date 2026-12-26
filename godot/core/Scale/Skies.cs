@@ -84,7 +84,7 @@ public sealed class Skies
     public const int NamedFrom = 1, NamedTo = 11;
     public static string NameOf(Orb o) => o.Kind switch { OrbKind.Moon => "The Moon", OrbKind.Sun => "The Sun", OrbKind.Earth => "The Earth", _ => o.Form switch { 0 => "Mercury", 1 => "Venus", 2 => "Mars", 3 => "Jupiter", 4 => "Saturn", 5 => "Uranus", 6 => "Neptune", _ => "Pluto" } };
     /// <summary>The largest body with a name that fits this body's jaws, or -1: the next one to eat.</summary>
-    public int Next(float fits) { int best = -1; for (int i = 0; i < NamedTo; i++) if (food.Alive[Orbs[i].Food] && Orbs[i].Size < 0.97f * fits && (best < 0 || Orbs[i].Size > Orbs[best].Size)) best = i; return best; }
+    public int Next(float fits) { int best = -1; for (int i = 0; i < NamedTo; i++) if (food.Alive[Orbs[i].Food] && Orbs[i].Size < 0.97f * fits && Orbs[i].Size > 0.012f * fits /* a crumb is no goal: beside a hero of 140 million light years stood "Mars 33 AU" */ && (best < 0 || Orbs[i].Size > Orbs[best].Size)) best = i; return best; }
     /// <summary>What of the cosmos has been eaten, 0 to 1, by mass, and by whomever. The smaller things of the solar system hardly count.</summary>
     public float Eaten { get; private set; } double all; int look;
     /// <summary>What still stood on the Earth when somebody outgrew it: the ball that is left behind goes on showing that, bites included (Isles.There).</summary>

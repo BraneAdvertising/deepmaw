@@ -33,8 +33,8 @@ public sealed partial class WorldSim
     /// <summary>letters, digits, blanks and a few signs, no more than a line</summary>
     public static string CleanPhrase(string? s) { var b = new StringBuilder(); foreach (char c in s ?? "") if (b.Length < Maker.Longest && (char.IsLetterOrDigit(c) || c is ' ' or '-' or '\'' or ',' or '.' or '!' or '?' or '&' or '%')) b.Append(c); return b.ToString().Trim(); }
     public bool Wants(out (string text, float x, float y, float z, float yaw) wish) => Wishes.TryDequeue(out wish);
-    public int ActorAt(int seat) => Craft == null || (uint)seat >= (uint)Roster.Length || !Roster[seat].In ? -1 : Roster[seat].Actor;
-    private Survival.Hunter? Playing(int seat) { if (Craft != null) foreach (Survival.Hunter h in Foot!.Hunters) if (_seat[h.M.Id] == seat) return h; return null; }
+    public int ActorAt(int seat) => !Roles || (uint)seat >= (uint)Roster.Length || !Roster[seat].In ? -1 : Roster[seat].Actor;
+    private Survival.Hunter? Playing(int seat) { if (Roles) foreach (Survival.Hunter h in Foot!.Hunters) if (_seat[h.M.Id] == seat) return h; return null; }
 
     /// <summary>what a maker wants, as the keys that travel</summary>
     public static PlayerInput PackMaker(Person p) { PlayerInput q = Pack(p); q.Buttons &= unchecked((ushort)~Jump); if (p.WantJump) q.Buttons |= Jump; if (p.WantThrow || p.WantDive) q.Buttons |= Bite; q.AimYaw = (ushort)Turn16(p.AimYaw); q.AimPitch = (sbyte)Math.Clamp(p.AimPitch / (MathF.PI / 2) * 127, -127, 127); return q; }
@@ -56,11 +56,11 @@ public sealed partial class WorldSim
         now.M.Species = (Species)(kind & 3); Mounts(now, seat);
     }
     private sealed class Order { public int Seat; public string Text = ""; public V At; public float Yaw; public Plan? Ready; public Task? Work; public uint Seed; }
-    private readonly List<Order> _orders = new(); private readonly int[] _askedAt = { -99, -99, -99, -99 };
+    private readonly List<Order> _orders = new(); private readonly int[] _askedAt = { -99, -99, -99, -99 }, _noAt = { -99, -99, -99, -99 };
     /// <summary>host: a guest has typed something</summary>
     public void Wish(int seat, string text, float x, float y, float z, float yaw)
     {
-        if (Craft == null || Stage != PartyPhase.Play || (uint)seat >= 4 || _walk[seat] != seat || !(MathF.Abs(x) + MathF.Abs(y) + MathF.Abs(z) + MathF.Abs(yaw) < 1e6f)) return; if (_tick - _askedAt[seat] < 12 || _orders.Exists(q => q.Seat == seat)) { No(seat, Refused.None); return; } _askedAt[seat] = _tick; text = CleanPhrase(text); if (text.Length == 0) return;
+        if (Craft == null || Stage != PartyPhase.Play || (uint)seat >= 4 || _walk[seat] != seat || !(MathF.Abs(x) + MathF.Abs(y) + MathF.Abs(z) + MathF.Abs(yaw) < 1e6f)) return; if (_tick - _askedAt[seat] < 12 || _orders.Exists(q => q.Seat == seat)) { /* said once in that time: every answer stays in the list that all guests get */ if (_tick - _noAt[seat] >= 12) { _noAt[seat] = _tick; No(seat, Refused.None); } return; } _askedAt[seat] = _tick; text = CleanPhrase(text); if (text.Length == 0) return;
         var o = new Order { Seat = seat, Text = text, At = new V(x, y, z), Yaw = yaw, Seed = Craft.SeedOf(Foot!.People[seat]) }; float beast = Craft.Moods.Count > 0 ? Craft.Moods[0].Hunter.M.R : 2.2f; void Do() => o.Ready = Plan.Of(o.Text, o.Seed, beast); if (Beside) o.Work = Task.Run(Do); else Do(); _orders.Add(o);
     }
     private void No(int seat, Refused why) => _new.Add(new WorldEvent { Kind = PMake, A = (int)It.No, B = _tick, C = seat, D = (int)why });
@@ -69,9 +69,11 @@ public sealed partial class WorldSim
         for (int i = 0; i < _orders.Count; i++) { Order o = _orders[i]; if (o.Work is { IsCompleted: false }) continue; _orders.RemoveAt(i--); Person p = Foot!.People[o.Seat]; if (o.Work is { IsFaulted: true } || o.Ready?.Thing == null) { No(o.Seat, Refused.Word); continue; } if (!p.Here || p.Down || p.Under > 0) continue; Refused r = Craft!.Make(p, o.Text, o.At.X, o.At.Y, o.At.Z, o.Yaw, out _, o.Ready); if (r != Refused.None) No(o.Seat, r); }
     }
     private readonly HashSet<int> _things = new(); private int _felt; private readonly List<int> _went = new();
+    /// <summary>seats of those who play a monster: who is in, whose place is kept</summary>
+    private void RolesAfter() { for (int s = 0; s < Roster.Length; s++) { SeatState q = Roster[s]; if (q.Actor < 0 || q.Actor >= OnFoot || q is { In: false, Waiting: false }) continue; bool here = _seat[q.Actor] == s, may = !here && (Waiting?.Invoke(s) ?? false); if (here != q.In || may != q.Waiting) { q.In = here; q.Waiting = may; q.Yes &= here; Seat(s, q); if (!here && !may) _seat[q.Actor] = -1; } } }
     private void MakeAfter()
     {
-        Survival g = Foot!; Maker k = Craft!; for (int s = 0; s < Roster.Length; s++) { SeatState q = Roster[s]; if (q.Actor < 0 || q.Actor >= OnFoot || q is { In: false, Waiting: false }) continue; bool here = _seat[q.Actor] == s, may = !here && (Waiting?.Invoke(s) ?? false); if (here != q.In || may != q.Waiting) { q.In = here; q.Waiting = may; q.Yes &= here; Seat(s, q); if (!here && !may) _seat[q.Actor] = -1; } }
+        Survival g = Foot!; Maker k = Craft!;
         foreach (Maker.Made m in k.Came)
         {
             Body b = m.Body; bool own = m.Nth == 0 || m.Twin; if (own) { string text = CleanPhrase(m.Text ?? m.Word); byte[] t = [.. BitConverter.GetBytes(m.Beast), .. Encoding.UTF8.GetBytes(text)]; for (int at = 0; at < t.Length; at += 24) { Span<byte> c = stackalloc byte[24]; c.Clear(); int n = Math.Min(24, t.Length - at); t.AsSpan(at, n).CopyTo(c); _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Text, B = _tick, C = b.Id, D = at << 8 | n, E = BitConverter.ToInt32(c), F = BitConverter.ToInt32(c[4..]), G = BitConverter.ToInt32(c[8..]), H = BitConverter.ToInt32(c[12..]), I = BitConverter.ToInt32(c[16..]), J = BitConverter.ToInt32(c[20..]) }); } }
@@ -106,11 +108,11 @@ public sealed partial class WorldSim
     {
         if (Craft == null) return; Maker k = Craft; HelmTold(seat, ref w); int moods = Math.Min(4, k.Moods.Count); for (int i = 0; i < moods; i++) { Maker.Mood q = k.Moods[i]; w.U((uint)(Num.Clamp01(q.Nerve) * 255), 8); w.Bool(q.Off); w.Bool(q.Trapped); w.Bool(q.Stuck > 0); }
         int[] told = (_thingTold ??= new int[NetConst.MaxPlayers][])[seat] ??= new int[4096]; Span<int> best = stackalloc int[28]; Span<float> score = stackalloc float[28]; int n = 0, most = Math.Min(28, (Math.Min(bits, w.Bits + 3600) - w.Bits - 1) / ThingBits); List<Body> all = k.Things.All;
-        for (int i = 0; i < all.Count && most > 0; i++) { Body b = all[i]; if (b.Gone || b.Held && (b.On != null || InHands(k, b)) || b.Id > 4095) continue; float s = (_tick - told[b.Id]) * (b.Rests ? b.Still > 1.4f || b.Age > 3 && told[b.Id] > 0 && _tick - told[b.Id] < 60 ? 0.03f : 1 : b.Piece ? 1 : 3); if (n == most && s <= score[n - 1]) continue; int at = n < most ? n++ : n - 1; for (; at > 0 && score[at - 1] < s; at--) { score[at] = score[at - 1]; best[at] = best[at - 1]; } score[at] = s; best[at] = i; }
+        for (int i = 0; i < all.Count && most > 0; i++) { Body b = all[i]; if (b.Gone || b.Id > 4095 || (b.Size == 1 || _tick - told[b.Id] < 30) /* carried: nobody needs its place, but it may melt or grow in somebody's hands */ && b.Held && (b.On != null || InHands(k, b))) continue; float s = (_tick - told[b.Id]) * (b.Rests ? b.Still > 1.4f || b.Age > 3 && told[b.Id] > 0 && _tick - told[b.Id] < 60 ? 0.03f : 1 : b.Piece ? 1 : 3); if (n == most && s <= score[n - 1]) continue; int at = n < most ? n++ : n - 1; for (; at > 0 && score[at - 1] < s; at--) { score[at] = score[at - 1]; best[at] = best[at - 1]; } score[at] = s; best[at] = i; }
         for (int q = 0; q < n; q++)
         {
             Body b = all[best[q]]; if (b.Rests && _tick - told[b.Id] < 9) continue; told[b.Id] = _tick; w.Bool(true); w.U((uint)b.Id, 12); w.U(Far(b.At.X, 64, 18), 18); w.U(Far(b.At.Z, 64, 18), 18); w.U(Far(b.At.Y, 64, 16), 16); Facing(ref w, b.Turn); Maker.Made? m = null; foreach (Maker.Made o in k.All) if (o.Body == b) m = o;
-            w.Bool(b.Rests); w.Bool(m is { Burn: > 0 } && m.Sense.Fire > 0); w.Bool(b.Piece); w.U((uint)Math.Clamp((int)(m?.Shocks ?? 0), 0, 7), 3); w.Bool(m is { Dead: true }); w.U(b.Piece ? 0 : (uint)(k.Doings.Of(b).Acts & 255), 8); w.Bool(b.Size != 1); if (b.Size != 1) w.U((uint)Math.Clamp((int)(b.Size * 128), 1, 1023), 10);
+            w.Bool(b.Rests); w.Bool(m is { Burn: > 0 } && m.Sense.Fire > 0); w.Bool(b.Piece); w.U((uint)Math.Clamp((int)(m?.Shocks ?? 0), 0, 7), 3); w.Bool(m is { Dead: true }); w.U(b.Piece ? 0 : (uint)(k.Doings.Of(b).Acts & 255), 8); w.Bool(b.Size != 1); if (b.Size != 1) w.U((uint)Math.Clamp((int)MathF.Round(b.Size * 128), 1, 1023), 10);
         }
         w.Bool(false);
     }
@@ -127,7 +129,9 @@ public sealed partial class WorldSim
     private static Pose Turned(float x, float y, float z, float w) { float l = 1 / MathF.Sqrt(x * x + y * y + z * z + w * w + 1e-12f); x *= l; y *= l; z *= l; w *= l; return new Pose(new V(1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)), new V(2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)), new V(2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)), V.Zero); }
 
     // ---- guest
-    private readonly Dictionary<int, Laid[]> _laid = new(); private readonly List<WorldEvent> _waits = new(); private readonly Dictionary<int, byte[]> _texts = new(); private sealed class Coming { public string Text = ""; public Plan? Plan; public bool Late; public string? Word; public float Age; public Making.Thing? Thing; public Task? Work; public int Left; } private readonly Dictionary<int, Coming> _coming = new();
+    private readonly Dictionary<int, Laid[]> _laid = new(); private readonly List<WorldEvent> _waits = new(); /// <summary>guest: how many changes wait for their moment</summary>
+    public int Queued => _waits.Count;
+    private readonly Dictionary<int, byte[]> _texts = new(); private sealed class Coming { public string Text = ""; public Plan? Plan; public bool Late; public string? Word; public float Age; public Making.Thing? Thing; public Task? Work; public int Left; } private readonly Dictionary<int, Coming> _coming = new();
     private readonly (int tick, float nerve, bool off, bool held, bool stuck)[] _moods = new (int, float, bool, bool, bool)[4];
     private void TakeThings(ref BitReader r, int tick)
     {

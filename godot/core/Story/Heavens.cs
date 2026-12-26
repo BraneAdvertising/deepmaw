@@ -10,6 +10,12 @@ public sealed class Heavens : ISystem
     readonly World w; readonly Monster hero; readonly ShoreLife life; readonly Skies skies; public readonly bool Last; public readonly Match Match; public event Action<string> Said; readonly int sun = -1; int planets; bool half; float t, quiet; readonly System.Collections.Generic.HashSet<string> told = new();
     public Monster Rival => Match.Minds[0].M; public int Planets => planets; /// <summary>The radius from which on the Sun fits the mouth.</summary>
     public float ForSun { get; } public bool SunEaten { get; private set; } public (float X, float Z) Sun => sun < 0 ? (0, 0) : (w.Food.X[sun], w.Food.Z[sun]);
+    /// <summary>Where somebody who has outgrown the Sun is sent: first to the nearest planet that is still there, as long as the goal wants one (had: eaten before a rest), then to the Sun. The sign pointed past the third planet, and the Sun ends the chapter.</summary>
+    public (float X, float Z) Due(Monster m, int had = 0)
+    {
+        if (had + planets < 3) { float best = 1e30f; (float, float) at = Sun; foreach (var o in skies.Orbs) if (o.Kind == OrbKind.Planet && w.Food.Alive[o.Food] && o.Size < 0.97f * m.MaxFood) { float dx = w.Food.X[o.Food] - m.X, dz = w.Food.Z[o.Food] - m.Z, d = dx * dx + dz * dz; if (d < best) { best = d; at = (w.Food.X[o.Food], w.Food.Z[o.Food]); } } return at; }
+        return Sun;
+    }
     /// <summary>0 to 1: how far to the end of everything, by what is eaten or by size.</summary>
     public float Share => Match.Ending == Ending.Won || Match.Finale != null ? 1 : MathF.Min(0.999f, MathF.Max(skies.Eaten / 0.8f, MathF.Log(MathF.Max(1, Match.Big.R / Ladder.Stages[5].From)) / MathF.Log(Ladder.Stages[5].To / Ladder.Stages[5].From)));
     readonly bool hard; public Heavens(World world, Match m, ShoreLife shore, bool last, bool hard = false)

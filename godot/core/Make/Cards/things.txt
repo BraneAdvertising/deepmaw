@@ -324,7 +324,7 @@ pretzel
 
 taco
   is a: food
-  words: tacos, burrito, wrap
+  words: tacos
   built by: assembled
   use: eat
   colour: e8b048
