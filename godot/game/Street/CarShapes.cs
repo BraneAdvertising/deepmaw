@@ -8,6 +8,8 @@ namespace Deepmaw;
 /// Parts (CUSTOM0.r): 0 paint, 1 glass, 2 tyre, 3 dark plastic, 4 head lamp, 5 rear lamp, 6 rim, 7 band of the livery (g: 0 navy, 1 orange, 2 yellow, 3 white), 8 blue light (g: which half), 9 lit sign, 10 bright metal.</summary>
 public static class CarShapes
 {
+    /// <summary>Lamps and bands are marked so much too high; the drawing program cuts them to a straight edge (car.gdshader), or their edge would follow the fields of the mesh in steps.</summary>
+    const float Over = 0.09f;
     public const int Kinds = 10; public static readonly string[] Names = { "saloon", "van", "bus", "hatchback", "offroader", "pickup", "taxi", "police", "ambulance", "fire" };
     /// <summary>Which of the three far shapes stands for a kind: 0 car, 1 van, 2 bus; and how long it is against it.</summary>
     public static readonly (int Shape, float Long)[] Far = { (0, 1), (1, 1), (2, 1), (0, 0.9f), (0, 1.02f), (0, 1.12f), (0, 1), (0, 1), (1, 1.1f), (2, 0.68f) };
@@ -83,10 +85,10 @@ public static class CarShapes
             {
                 float z = (line[i] + line[i + 1]) / 2, y = (g[i, r].Y + g[i + 1, r].Y + g[i, r + 1].Y + g[i + 1, r + 1].Y) / 4, cab = (cut[i][4] - cut[i][3] + cut[i + 1][4] - cut[i + 1][3]) / 2, part = 0, tone = 0, b = (r + 0.5f - nA) / nB; if (r < nA)
                 {
-                    if (far < 2 && r == 0) part = 3; foreach (var (lo, hi, t) in c.Bands) if (far < 2 && y > lo && y < hi) { part = 7; tone = t; }
-                    if (far < 2 && !c.Boxy | z1 - z < 0.2f && z > z1 - 0.26f && MathF.Abs(y - c.LampY) < c.LampH + 0.02f) part = 4; if (far < 2 && z < z0 + 0.2f && MathF.Abs(y - c.LampY - 0.13f) < c.LampH + 0.03f) part = 5;
+                    if (far < 2 && r == 0) part = 3; foreach (var (lo, hi, t) in c.Bands) if (far < 2 && y > lo - Over && y < hi + Over) { part = 7; tone = t; }
+                    if (far < 2 && !c.Boxy | z1 - z < 0.2f && z > z1 - 0.26f && MathF.Abs(y - c.LampY) < c.LampH + Over) { part = 4; tone = c.LampY; } if (far < 2 && z < z0 + 0.2f && MathF.Abs(y - c.LampY - 0.13f) < c.LampH + Over) { part = 5; tone = c.LampY + 0.13f; }
                 }
-                else if (r < nA + nB) { if (cab > 0.16f && (far == 2 ? !(c.Boxy && c.Panes.Length < 5) : Pane(z) && b > 0.08f && b < 0.93f)) part = 1; }
+                else if (r < nA + nB) { if (cab > 0.16f && (far == 2 ? !(c.Boxy && c.Panes.Length < 5) : Pane(z) && b > 0.08f && b < 0.93f)) part = 1; else if (far < 2 && !c.Boxy && c.Front.Foot > 0 && c.Panes[^1].B < z && z < c.Front.Foot && cab > 0.03f) part = 1; /* the corner between the last window and the windscreen */ }
                 else if (!c.Boxy || c.Front.Foot > 0) { if (far == 2 ? cab is > 0.12f and < 0.36f : (z > c.Front.Top && z < c.Front.Foot && c.Front.Foot > 0 || z < c.Back.Top && z > c.Back.Foot && c.Back.Top < 0) && cab > 0.03f) part = 1; }
                 for (int side = 1; side >= -1; side -= 2)
                 {
@@ -104,10 +106,10 @@ public static class CarShapes
             int i = e == 0 ? 0 : n - 1; float s = e == 0 ? -1 : 1, w = cut[i][1]; Vector3 F(int r, int k) { float u = -1 + 2f * k / cols; return new(g[i, r].X * u, g[i, r].Y, line[i] + s * 0.05f * (1 - u * u) * (far < 2 ? 1 : 0)); }
             for (int r = 0; r < rows; r++) for (int k = 0; k < cols; k++)
                 {
-                    Vector3 a = F(r, k), b = F(r + 1, k), q = F(r + 1, k + 1), d = F(r, k + 1); var m = (a + b + q + d) / 4; float x = MathF.Abs(m.X) / w, part = 0, tone = 0, top = cut[i][4]; if (r < nA) foreach (var (lo, hi, t) in c.Bands) if (far < 2 && m.Y > lo && m.Y < hi) { part = 7; tone = t; }
+                    Vector3 a = F(r, k), b = F(r + 1, k), q = F(r + 1, k + 1), d = F(r, k + 1); var m = (a + b + q + d) / 4; float x = MathF.Abs(m.X) / w, part = 0, tone = 0, top = cut[i][4]; if (r < nA) foreach (var (lo, hi, t) in c.Bands) if (far < 2 && m.Y > lo - Over && m.Y < hi + Over) { part = 7; tone = t; }
                     if (r < nA && m.Y < cut[i][2] + 0.1f) part = 3; bool tall = top - cut[i][3] > 0.6f;
-                    if (e == 1) { if (tall && m.Y > cut[i][3] + 0.04f && m.Y < top - (kind == 2 ? 0.42f : 0.2f) && x < 0.93f) part = 1; else if (kind == 2 && m.Y >= top - 0.42f && m.Y < top - 0.12f && x < 0.7f) part = 9; else if (MathF.Abs(m.Y - c.LampY) < c.LampH + 0.02f && x > 0.58f) part = 4; else if (m.Y > c.LampY - 0.2f && m.Y < c.LampY + 0.05f && x < 0.52f) part = 3; }
-                    else { if (tall && m.Y > cut[i][3] + 0.1f && m.Y < top - 0.35f && x is < 0.85f and > 0.06f) part = 1; else if (MathF.Abs(m.Y - c.LampY - 0.13f) < c.LampH + 0.03f && x > (c.Boxy ? 0.8f : 0.62f)) part = 5; }
+                    if (e == 1) { if (tall && m.Y > cut[i][3] + 0.04f && m.Y < top - (kind == 2 ? 0.42f : 0.2f) && x < 0.93f) part = 1; else if (kind == 2 && m.Y >= top - 0.42f && m.Y < top - 0.12f && x < 0.7f) part = 9; else if (MathF.Abs(m.Y - c.LampY) < c.LampH + Over && x > 0.58f) { part = 4; tone = c.LampY; } else if (m.Y > c.LampY - 0.2f && m.Y < c.LampY + 0.05f && x < 0.52f) part = 3; }
+                    else { if (tall && m.Y > cut[i][3] + 0.1f && m.Y < top - 0.35f && x is < 0.85f and > 0.06f) part = 1; else if (MathF.Abs(m.Y - c.LampY - 0.13f) < c.LampH + Over && x > (c.Boxy ? 0.8f : 0.62f)) { part = 5; tone = c.LampY + 0.13f; } }
                     if (s > 0) skin.Quad(a, b, q, d, part, tone); else skin.Quad(d, q, b, a, part, tone);
                 }
         }
@@ -141,7 +143,7 @@ public static class CarShapes
                     if (z > c.Doors[0] + 0.01f && !c.Boxy) { var h = cut(z - 0.7f); var q = point(h, nA - 1); skin.Box(new((q.X + 0.008f) * side, q.Y - 0.03f, z - 0.68f), new(0.012f, 0.012f, 0.075f), 3); }
                 }
         float mz = c.Front.Foot > 0 ? c.Front.Foot - 0.3f : z1 - 0.12f; var mc = cut(mz); for (int side = 1; side >= -1; side -= 2) { float big = kind is 2 or 9 ? 1.9f : 1; skin.Box(new((mc[1] + 0.07f) * side, mc[3] + 0.07f * big, mz), new(0.075f, 0.055f * big, 0.045f), kind is 2 or 9 ? 3 : 0); }
-        skin.Box(new(0, c.LampY - 0.25f, z1 + 0.055f), new(0.26f, 0.055f, 0.008f), 7, 3); skin.Box(new(0, c.LampY - 0.05f, z0 - 0.055f), new(0.26f, 0.055f, 0.008f), 7, 3);   // number plates
+        skin.Box(new(0, c.LampY - 0.25f, z1 + 0.055f), new(0.26f, 0.055f, 0.008f), 7, 7); skin.Box(new(0, c.LampY - 0.05f, z0 - 0.055f), new(0.26f, 0.055f, 0.008f), 7, 7);   // number plates
         float roof = cut(-0.1f)[4]; void Blue(float y, float z, float w) { skin.Box(new(0, y, z), new(0.09f, 0.03f, 0.09f), 3); skin.Box(new(-w * 0.55f, y + 0.02f, z), new(w * 0.42f, 0.05f, 0.1f), 8, 0); skin.Box(new(w * 0.55f, y + 0.02f, z), new(w * 0.42f, 0.05f, 0.1f), 8, 1); }
         switch (kind)
         {
@@ -149,7 +151,7 @@ public static class CarShapes
             case 4: foreach (int s in new[] { 1, -1 }) skin.Box(new(0.6f * s, roof + 0.03f, -0.7f), new(0.02f, 0.02f, 0.95f), 10); break;
             case 6: skin.Box(new(0, roof + 0.09f, -0.05f), new(0.3f, 0.075f, 0.09f), 9); break;
             case 7: Blue(roof + 0.06f, -0.1f, 0.55f); break;
-            case 8: Blue(cut(0.55f)[4] + 0.05f, 0.6f, 0.75f); foreach (int s in new[] { 1, -1 }) { skin.Box(new(0.995f * s, 1.55f, -0.35f), new(0.006f, 0.26f, 0.08f), 7, 1); skin.Box(new(0.995f * s, 1.55f, -0.35f), new(0.007f, 0.08f, 0.26f), 7, 1); } break;
+            case 8: Blue(cut(0.55f)[4] + 0.05f, 0.6f, 0.75f); foreach (int s in new[] { 1, -1 }) { skin.Box(new(0.995f * s, 1.55f, -0.35f), new(0.006f, 0.26f, 0.08f), 7, 5); skin.Box(new(0.995f * s, 1.55f, -0.35f), new(0.007f, 0.08f, 0.26f), 7, 5); } break;
             case 9:
                 Blue(2.78f, 3.2f, 0.95f); foreach (int s in new[] { 1, -1 }) { for (int k = 0; k < 4; k++) skin.Box(new(1.215f * s, 1.95f, -3.4f + k * 1.36f), new(0.012f, 0.55f, 0.6f), 10); skin.Box(new(0.3f * s, 3.1f, -0.9f), new(0.035f, 0.05f, 3.6f), 10); } for (int k = 0; k < (far == 0 ? 16 : 7); k++) skin.Box(new(0, 3.1f, -4.3f + k * (far == 0 ? 0.44f : 1.0f)), new(0.3f, 0.02f, 0.02f), 10); break;
             case 2: skin.Box(new(0, 3.08f, -3), new(0.8f, 0.09f, 1.4f), 3); foreach (int k in new[] { -1, 1 }) skin.Box(new(1.252f, 1.45f, 0.5f + 0.42f * k), new(0.006f, 0.95f, 0.36f), 1); break;
