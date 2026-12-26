@@ -314,6 +314,14 @@ The line calls `sound.Speech`: `Hear(who, pcm, count, hz)`, `Place(who, mouth, r
 Measured with four free spoken lines (CC0, `tools/snd_src/free/say_*`, not in the game), by comparing band envelopes with the original (1 = untouched; a short version of STOI of our own, `tools/port/sound/speech.py`): voice in the world 0.99; radio 0.91 just out of reach, 0.88 at four times, 0.77 at 18 times the reach.
 In a real match, all other sound with it (`tools/port/sound/talk.sh`, then `heard.py`; a recording without voices scores 0.27 to 0.32 there): in town 0.76 to 0.84, beside a rival of the own size 0.80 to 0.84, beside two giants of R 60 in battle 0.72 to 0.78 (0.53 to 0.71 before the hole). The first numbers written here, 0.17 to 0.69, came from a ruler that did not follow the voice when it makes up for lost time. Sample: docs/art/port/sound_43_voice_and_radio.ogg.
 
+### Players who are monsters: their voices
+
+`sound.Speech.Beast(who, species, R)`, null for a person; `SoundSpeech.Plain` turns it off for this listener; the speaker never hears it. Worked out live in `core/Sound/BeastVoice.cs`, no recordings.
+- **Size:** pitch and formants together, smooth: DEEPMAW 1.17 times the natural pitch at R 0.2, 0.90 at 1, 0.58 at 20, 0.51 at 100. The larger, the more weight under 200 Hz. From about R 5 the town answers, dull and late (0.3 s to 1 s, later the larger and farther).
+- **Species:** FERROX is a vocoder of 13 bands on a buzz, then a pipe of steel; DEEPMAW a mouth full of water that opens and closes; GORMAUL cords that beat unevenly and a chest; SKRITCH no chest, much scratch.
+- **Words:** a band of the plain voice (900 to 3900 Hz) stays in, more of it the larger the monster. Likeness to the original as above (`speech.py`): FERROX R 4 0.69, SKRITCH R 0.4 0.65, DEEPMAW R 1 / 20 / 100 0.83 / 0.65 / 0.65, GORMAUL R 20 0.64. In a match with all its noise, near: 0.45 to 0.58; beside a battle of giants 0.52 to 0.57 (without a voice 0.3).
+- 10 to 12 ms late, 0.65 ms a picture for one voice at most. Sample: docs/art/port/sound_45_monster_voices.ogg with its order in the .txt (`tools/port/sound/beasts.sh`).
+
 ### Any thing at all: by its stuff and size
 
 Pack `stuffs` (`stuff.py`), `core/Sound/Stuffed.cs`, `game/Audio/SoundStuff.cs`. No name of a thing is asked, only what it is made of and how many metres it is: glass, wood, metal, stone, soft, water, paper, plastic; each as a cup, a chair and a car (0.15, 0.9, 5 m), bent between them by speed. Gold is deeper than silver, china higher than clay. A stuff that nobody knows yet is sorted by its hardness, weight, metal and fire.
