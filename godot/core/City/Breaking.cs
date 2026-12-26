@@ -125,7 +125,7 @@ public sealed class Breaking : ISystem
 
     /// <summary>What one room feeds, by species and size (R 2.5, 5, 8, 14, 30, 60). The body clears a narrower lane than the two balls did that struck before it, a slim one more so than one that walks on its fists:
     /// with these shares a walk of 20 s through the blocks feeds each of them as it did (test/city blocks).</summary>
-    static readonly float[][] rich = { new[] { 0.8f, 1, 1.25f, 1.45f, 1.6f, 1.6f }, new[] { 0.7f, 0.75f, 0.85f, 1.17f, 1.7f, 2.7f }, new[] { 0.6f, 0.65f, 0.8f, 1.08f, 1.4f, 1.7f }, new[] { 1, 1.5f, 1.65f, 1.75f, 1.3f, 1.13f } }; static readonly float[] sizes = { 2.5f, 5, 8, 14, 30, 60 };
+    static readonly float[][] rich = { new[] { 0.8f, 1, 1.25f, 1.55f, 1.6f, 1.6f }, new[] { 0.7f, 0.75f, 0.85f, 1.24f, 1.7f, 2.7f }, new[] { 0.6f, 0.65f, 0.82f, 1.12f, 1.4f, 1.7f }, new[] { 1, 1.5f, 1.67f, 1.86f, 1.32f, 1.13f } }; static readonly float[] sizes = { 2.5f, 5, 8, 14, 30, 60 };
     static float Rich(Monster m) { var t = rich[(int)m.Species]; int i = 0; while (i < 5 && m.R > sizes[i]) i++; return i == 0 ? t[0] : Num.Lerp(t[i - 1], t[i], Num.Clamp01((m.R - sizes[i - 1]) / (sizes[i] - sizes[i - 1]))); }
     public double Fed;
     void Bite(Monster m)
