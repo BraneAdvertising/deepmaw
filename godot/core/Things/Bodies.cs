@@ -145,7 +145,7 @@ public sealed class Bodies
     /// <summary>A blow of so many newtons at a point of the world. If joints give way it comes apart: the pieces that are large enough go on by themselves. How many there are now (1: it held).</summary>
     public int Strike(Body b, V at, float force, V push = default)
     {
-        return Shatter(b, b.Turn.Own(at - b.At + b.Turn.Way(b.Thing.Balance)), force, push);
+        V own = at - b.At; if (b.Size != 1) own *= 1 / b.Size; return Shatter(b, b.Turn.Own(own + b.Turn.Way(b.Thing.Balance)), force, push);
     }
     /// <summary>The same with the point in the numbers of the thing.</summary>
     internal int Shatter(Body b, V own, float force, V push)
@@ -153,7 +153,7 @@ public sealed class Bodies
         if (b.Gone || b.broke > 0 || b.Thing.Parts.Count < 2) return 1; var l = b.Thing.Break(own, force); if (l.Count < 2) return 1; Broken?.Add((b.Id, next, own, force)); b.broke = 0.4f; b.Gone = b.Broke = true; float Of(List<int> p) { float w = 0; foreach (int i in p) w += b.Thing.Parts[i].Weight; return w; } l.Sort((p, q) => Of(q).CompareTo(Of(p)) is not 0 and int c ? c : p[0] - q[0]); int n = 0; var stand = b.Stand;
         foreach (var part in l)
         {
-            var t = b.Thing.Take(part); if (t.Weight < 0.3f && t.Size.Length < 0.35f || n >= 8) continue; n++; var q = Put(t, V.Zero, 0); q.Turn = b.Turn; q.At = stand.Place(t.Balance); q.Was = q.At; q.WasTurn = q.Turn; q.Piece = true; q.broke = 0.8f; V r = q.At - b.At; q.Speed = b.At_(r) + push * (1 / MathF.Max(1, b.Weight)) + r.Unit * 1.2f; q.Spin = b.Spin + new V(r.Z, 0, -r.X);
+            var t = b.Thing.Take(part); if (t.Weight < 0.3f && t.Size.Length < 0.35f || n >= 8) continue; n++; var q = Put(t, V.Zero, 0); q.Turn = b.Turn; if (b.Size != 1) q.Grow(b.Size); /* what was made smaller falls into smaller pieces */ q.At = stand.Place(b.Size == 1 ? t.Balance : t.Balance * b.Size); q.Was = q.At; q.WasTurn = q.Turn; q.Piece = true; q.broke = 0.8f; V r = q.At - b.At; q.Speed = b.At_(r) + push * (1 / MathF.Max(1, b.Weight)) + r.Unit * 1.2f; q.Spin = b.Spin + new V(r.Z, 0, -r.X);
         }
         return Math.Max(2, n);
     }
