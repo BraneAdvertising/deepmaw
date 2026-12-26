@@ -15,7 +15,7 @@ public partial class Coach : RichLine
     {
         new("seen", c => "*It has seen you.* Get behind a house." + (c.hud.S.Foot is { Flares: > 0 } ? $" {K(UiSettings.Label("atomic"))} throws a flare it runs to." : ""), When: c => c.hud.S.Foot is { Danger: 2 }, Secs: 8, Now: true, Foot: true),
         new("big", _ => "*That one can swallow you.* Get away and grow.", When: c => c.Near(r => r.Ratio <= 1 / HudState.Swallow), Secs: 7, Now: true),
-        new("prey", _ => "You are big enough now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
+        new("prey", c => $"You are bigger than {c.Prey()} now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
         /* the first minute: walk, look, eat, run, bite. Everything after that waits until the thing itself is there */
         new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("forward")) + K(UiSettings.KeyName("left")) + K(UiSettings.KeyName("back")) + K(UiSettings.KeyName("right"))) + " Move", c => c.Did.Walked > 3, Foot: null),
         new("look", _ => K(UiSettings.PadInUse ? "Right stick" : "Mouse") + " Look around", c => c.Did.Turned > 1.2f, Foot: null),
@@ -38,8 +38,8 @@ public partial class Coach : RichLine
         new("ray", _ => "The ray gets hot: *let it cool* before its bar is empty.", When: c => c.hud.S.Powers[4].Level > 0 && c.hud.S.Powers[4].Heat < 0.6f, Secs: 7),
         new("hide", _ => "They only chase what they *see*. Keep houses between you and them.", When: c => c.Did.Walked > 3, Secs: 8, Foot: true),
         new("use", c => "Cars and manholes help: *a car alarm draws them away, a manhole gets you away.*", When: c => c.hud.S.Foot is { Use.Length: > 0 }, Secs: 9, Foot: true),
-        new("low", _ => K(UiSettings.Label("dive")) + " Crouch: they notice you later", c => c.hud.S.Foot is { Crouch: true }, When: c => c.hud.S.Foot is { Danger: 1 }, Foot: true),
-        new("power", c => $"{Food(c.Power())} unlock *{c.Power()?.Name}*", When: c => c.known.Contains("eat") && c.Town && c.Power() != null),
+        new("low", _ => K(UiSettings.Label("dive")) + " Crouch: they notice you later. A wall with a light at its foot hides you", c => c.hud.S.Foot is { Crouch: true }, When: c => c.hud.S.Foot is { Danger: 1 }, Foot: true),
+        new("power", c => $"Eat {Food(c.Power()).ToLower()} to unlock *{c.Power()?.Name}*", When: c => c.known.Contains("eat") && c.Town && c.Power() != null),
     };
     /// <summary>Longest time a line stands, and how long one that was not followed stays away.</summary>
     public const double Most = 6, Later = 60; public bool Shown => cur != null && stands && Modulate.A > 0.05f;
@@ -61,6 +61,7 @@ public partial class Coach : RichLine
     public override void _UnhandledInput(InputEvent e) { if (cur != null && !Busy && IsVisibleInTree() && e.IsActionPressed("skip")) { Skip(); GetViewport().SetInputAsHandled(); } }
     public bool Busy;   // a scene is running: be quiet
     bool Near(Func<HudState.Rival, bool> f) { foreach (var r in hud.S.Rivals) if (r.Near && !r.Dead && !r.Truce && f(r)) return true; return false; }
+    string Prey() { foreach (var r in hud.S.Rivals) if (r.Near && !r.Dead && !r.Truce && r.Ratio >= HudState.Swallow) return r.Name; return "it"; }
     HudState.Power Power() { if (fed != null) return fed; foreach (var p in hud.S.Powers) if (p.Level == 0 && p.Have >= 1) return fed = p; return null; }
 
     public override void _Ready()

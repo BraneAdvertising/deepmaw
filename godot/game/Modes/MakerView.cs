@@ -18,8 +18,15 @@ public partial class MakerView : Node3D
         Quaternion Q(Pose p) => new Basis(new Vector3(p.Right.X, p.Right.Y, p.Right.Z), new Vector3(p.Up.X, p.Up.Y, p.Up.Z), new Vector3(p.Ahead.X, p.Ahead.Y, p.Ahead.Z)).Orthonormalized().GetRotationQuaternion(); var turn = new Basis(Q(b.WasTurn).Slerp(Q(b.Turn), t)); var c = new Vector3(b.Was.X + (b.At.X - b.Was.X) * t, b.Was.Y + (b.At.Y - b.Was.Y) * t, b.Was.Z + (b.At.Z - b.Was.Z) * t); var o = b.Thing.Balance; float k = b.Size; return new Transform3D(k == 1 ? turn : turn.Scaled(new Vector3(k, k, k)), c - turn * new Vector3(o.X, o.Y, o.Z) * k);
     }
     /// <summary>Meshes that were worked out with the preview (MakerPanel); all others are made beside the picture and come some pictures later.</summary>
-    public static readonly Dictionary<Making.Thing, ArrayMesh> Shapes = new(); sealed class Job { public Maker.Made M; public One O; public MakeView.Raw Raw; } readonly System.Collections.Concurrent.ConcurrentQueue<Job> done = new();
-    void Wear(Maker.Made m, One o, ArrayMesh mesh) { var b = m.Body; if (b.Gone) return; o.Mesh.Mesh = mesh; if (b.Piece) return; o.Walks = Walker.Of(o.Mesh, b.Thing, m.Age, mesh); Fx.Build(o.Mesh, b.Thing); }
+    public static readonly Dictionary<Making.Thing, (ArrayMesh Mesh, bool Far)> Shapes = new(); sealed class Job { public Maker.Made M; public One O; public MakeView.Raw Raw; /* it stands there already, as from afar */ public bool Swap; } readonly System.Collections.Concurrent.ConcurrentQueue<Job> done = new();
+    /// <summary>Made beside the picture: what takes long as from afar first, then as it is. stands: the far one is there.</summary>
+    void Begin(Maker.Made m, One o, bool stands)
+    {
+        var t = m.Body.Thing; bool bones = !m.Body.Piece && Walker.Wants(t); System.Threading.Tasks.Task.Run(Crew.Of(() => Making.Quit.Unless(() => m.Body.Gone, () => { if (!stands && t.Slow) { done.Enqueue(new Job { M = m, O = o, Raw = MakeView.Ahead(MakeView.Work(t, 2, m.Age, bones: bones)) }); stands = true; } done.Enqueue(new Job { M = m, O = o, Raw = MakeView.Ahead(MakeView.Work(t, 0, m.Age, bones: bones)), Swap = stands }); })));
+    }
+    /// <summary>The near one in the place of the far one, limbs and states stay.</summary>
+    void Change(Maker.Made m, One o, MakeView.Raw raw) { using var clock = Hitch.Of("near one"); if (m.Body.Gone || MakeView.Build(raw) is not { } mesh) return; if (o.Shut != null) o.Shut = mesh; if (!o.Manned || o.Bare == null) o.Mesh.Mesh = mesh; }
+    void Wear(Maker.Made m, One o, ArrayMesh mesh) { var b = m.Body; if (b.Gone) return; o.Mesh.Mesh = mesh; if (b.Piece) return; using (Hitch.Of("limbs")) o.Walks = Walker.Of(o.Mesh, b.Thing, m.Age, mesh); using (Hitch.Of("rising")) Fx.Build(o.Mesh, b.Thing); }
     /// <summary>Wings that beat and wheels that turn: each part with what hangs on it, about the place where it is fastened.</summary>
     sealed class Limbs
     {
@@ -72,10 +79,10 @@ public partial class MakerView : Node3D
     static Vector3 To(V v) => new(v.X, v.Y, v.Z);
     public void Draw(float blend, float dt)
     {
-        for (int i = 0; i < 1 && done.TryDequeue(out var j); i++) if (IsInstanceValid(j.O.Mesh)) Wear(j.M, j.O, MakeView.Build(j.Raw));   /* one piece a picture */
+        for (int i = 0; i < 1 && done.TryDequeue(out var j); i++) if (IsInstanceValid(j.O.Mesh)) { if (j.Swap) Change(j.M, j.O, j.Raw); else { ArrayMesh one; using (Hitch.Of("far one")) one = MakeView.Build(j.Raw); Wear(j.M, j.O, one); } }   /* one piece a picture */
         foreach (var m in Maker.All)
         {
-            var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D(), Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; AddChild(o.Mesh); if (Shapes.Remove(b.Thing, out var mesh)) Wear(m, o, mesh); else { var job = new Job { M = m, O = o }; System.Threading.Tasks.Task.Run(Crew.Of(() => { job.Raw = MakeView.Work(job.M.Body.Thing, 0, job.M.Age, bones: !job.M.Body.Piece && Walker.Wants(job.M.Body.Thing)); done.Enqueue(job); })); } }
+            var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D(), Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; AddChild(o.Mesh); if (Shapes.Remove(b.Thing, out var ready) && ready.Mesh != null) { Wear(m, o, ready.Mesh); if (ready.Far) Begin(m, o, true); } else Begin(m, o, false); }
             o.Born += dt; var at = At(b, blend); if (o.Walks == null) o.Mesh.Transform = at; else o.Walks.Show(at, dt, o.Born >= 0.5f && b.Turn.Up.Y > 0.9f && MathF.Abs(b.Speed.Y) < 2, true, Does(b, When.Near), Does(b, When.Touched), Does(b, When.Hurt), Does(b, When.Night), Does(b, When.Wet), Does(b, When.Told)); if (o.Born < 0.5f || o.Mesh.Mesh == null) continue;
             if (o.Born > 1 && o.Walks == null && !b.Piece) { var d = Maker.Doings.Of(b); o.Moves ??= new Limbs(o.Mesh, b.Thing, d.Nature.Flaps); if (o.Moves.Any) o.Moves.Show(d.Beat, V.Dot(b.At - b.Was, b.Turn.Ahead)); }
             Gives(b, m, dt); Panes(b, o); bool lit = m.Burn > 0 && m.Sense.Fire > 0; if (lit != o.Lit) { o.Lit = lit; Fx.Set(o.Mesh, State.Burning, lit ? Mathf.Max(0.4f, m.Sense.Fire) : 0, To(b.Centre), b.Thing); }

@@ -34,6 +34,18 @@ public abstract partial class Hud : Control
     public string Tangled() { string bad = ""; foreach (var b in new[] { Me, Top, Foes, Map, Claws, claw[0], claw[1], claw[2], claw[3], claw[4], Goals, Notice, Frenzy, Prompt, Fight }) for (int i = 0; i < b.Written.Count; i++) for (int j = 0; j < i; j++) if (b.Written[i].At.Grow(-1).Intersects(b.Written[j].At.Grow(-1))) bad += $"\"{b.Written[i].Text}\" on \"{b.Written[j].Text}\"; "; return bad; }
     /// <summary>The panels that show something now, by name and place.</summary>
     public System.Collections.Generic.IEnumerable<(string, Rect2[])> Covered() { var all = new System.Collections.Generic.List<Rect2>(); foreach (var c in claw) if (c.Drawn.Count > 0 && c.Modulate.A > 0.05f) foreach (var r in c.Drawn) all.Add(new Rect2(c.Position + r.Position, r.Size)); if (all.Count > 0) yield return ("powers", all.ToArray()); foreach (var (n, b) in new[] { ("hero", Me), ("clock", Top), ("rivals", Foes), ("map", Map), ("powers", Claws), ("goals", Goals), ("notice", Notice), ("frenzy", Frenzy), ("prompt", Prompt), ("fight", Fight) }) if (b.Visible && b.Drawn.Count > 0 && b.Modulate.A > 0.05f) yield return (n, System.Array.ConvertAll(b.Drawn.ToArray(), r => new Rect2(b.Position + r.Position, r.Size))); if (Coach.Shown) yield return ("coach", new[] { Coach.GetRect() }); }
+    /// <summary>Somebody speaks: powers about which nothing happens leave their place to the words.</summary>
+    public bool Speaking; readonly bool[] loud = new bool[5];
+    /// <summary>How far up from the lower edge the lower middle is taken: by nothing, by the powers that stay, by the line over them.</summary>
+    public float Taken()
+    {
+        float up = 0; if (!Visible) return 0; void One(Rect2 q) { if (q.End.X > Size.X / 2 - 300 && q.Position.X < Size.X / 2 + 300 && q.Position.Y > Size.Y - 200) up = Mathf.Max(up, Size.Y - q.Position.Y); }
+        foreach (var (n, all) in Covered()) if (n != "map" && (n != "powers" || S.Foot != null)) foreach (var q in all) One(q); if (S.Foot == null) for (int n = 0; n < 5; n++) if (loud[n]) foreach (var r in claw[n].Drawn) One(new Rect2(claw[n].Position + r.Position, r.Size)); return up;
+    }
+    /// <summary>Where the map begins, from the left; without a map the edge.</summary>
+    public float MapLeft => Map.Visible && Map.Drawn.Count > 0 ? Map.Position.X : Size.X - 24;
+    /* the list of goals steps back while a body is behind it, unless something in it has just changed */ float goalsStill, goalsOff; int goalsWere;
+    bool GoalsClear(float dt) { goalsStill += dt; var h = new System.HashCode(); foreach (var g in S.Goals) { h.Add(g.Text); h.Add(g.Count); h.Add(g.Done); } int now = h.ToHashCode(); if (now != goalsWere) { goalsWere = now; goalsStill = 0; } bool on = false; if (Goals.Drawn.Count > 0) foreach (var r in Goals.Drawn) on |= Bodies.Touches(new Rect2(Goals.Position + r.Position, r.Size), 0); goalsOff = on ? 0 : goalsOff + dt; return goalsStill < 2 || goalsOff > 0.5f || UiSettings.ShowAll; }
     ColorRect under; float dark;
     public override void _ExitTree() => UiSettings.Changed -= OnChanged;
     void OnChanged(string what) => Redraw();
@@ -46,7 +58,7 @@ public abstract partial class Hud : Control
     public bool Still;
     static void Fade(Block b, bool on, float dt) { float a = b.Modulate.A, to = on ? 1 : 0; if (a != to) b.Modulate = new Color(1, 1, 1, UiSettings.LessMotion || dt <= 0 ? to : Mathf.MoveToward(a, to, dt * 2.5f)); b.Visible = b.Modulate.A > 0; }
     /// <summary>What is shown now (Calm). dt 0: at once.</summary>
-    public void Quiet(float dt) { Fade(Top, Calm.Shows(Calm.Part.Clock), dt); Fade(Frenzy, Calm.Shows(Calm.Part.Frenzy), dt); Fade(Goals, Calm.Shows(Calm.Part.Goals), dt); for (int i = S.Marks.Count - 1; i >= 0; i--) if (!Calm.Signs(S.Marks[i])) S.Marks.RemoveAt(i); }
+    public void Quiet(float dt) { Fade(Top, Calm.Shows(Calm.Part.Clock), dt); Fade(Frenzy, Calm.Shows(Calm.Part.Frenzy), dt); Fade(Goals, Calm.Shows(Calm.Part.Goals) && GoalsClear(dt), dt); for (int i = S.Marks.Count - 1; i >= 0; i--) if (!Calm.Signs(S.Marks[i])) S.Marks.RemoveAt(i); }
     /// <summary>Where the slot of a power begins and how far it has still to come up: those that are there stand together in the middle.</summary>
     protected (float x, float y) Slot(Block b, int i, float wide, float gap)
     {
@@ -172,7 +184,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     void LayNotice(float dt)
     {
         if (S.Notice.Length == 0) { Worded = null; worded = ""; return; } moved += dt; string now = S.Notice + S.NoticeSub; bool other = now.Length != worded.Length && !(now.Length < 40 && worded.Length > 0 && now[^Mathf.Min(6, now.Length)..] == worded[^Mathf.Min(6, worded.Length)..]) /* seconds that run down are the same words */ || worded.Length == 0; worded = now; Bodies.Look(this); if (!other && Worded is { } at && (moved < 0.12f || Clear(at, 4))) return;
-        var size = new Vector2(Mathf.Max(Notice.Wide(S.Notice, 32, 900), Notice.Wide(S.NoticeSub, 16, 700)) + 20, S.NoticeSub.Length > 0 ? 62 : 44); moved = 0; var place = Room4(size, new Vector2(Size.X / 2, 150), 10, out _) ?? new Rect2(Size.X / 2 - size.X / 2, 122, size); Worded = place; var mid = place.GetCenter().X; Notice.AnchorLeft = Notice.AnchorRight = 0; Notice.OffsetLeft = mid - 400; Notice.OffsetRight = mid + 400; Notice.OffsetTop = place.Position.Y - 4; Notice.OffsetBottom = Notice.OffsetTop + 90;
+        var size = new Vector2(Mathf.Max(Notice.Wide(S.Notice, 32, 900), Notice.Wide(S.NoticeSub, 16, 700)) + 20, S.NoticeSub.Length > 0 ? 62 : 44); moved = 0; var place = Room4(size, new Vector2(Size.X / 2, 150), 10, out _) ?? Room4(size, new Vector2(Size.X / 2, 150), 0, out _) ?? new Rect2(Size.X / 2 - size.X / 2, 122, size); Worded = place; var mid = place.GetCenter().X; Notice.AnchorLeft = Notice.AnchorRight = 0; Notice.OffsetLeft = mid - 400; Notice.OffsetRight = mid + 400; Notice.OffsetTop = place.Position.Y - 4; Notice.OffsetBottom = Notice.OffsetTop + 90;
     }
     /// <summary>How high the card of one rival is with its gap.</summary>
     protected virtual float CardHigh => 66;
@@ -180,12 +192,12 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     /// <summary>A power stands back while the hero or a foe is behind it and nothing about it changes. Used, ready again, stronger or named by the help it is there at once, for a moment.</summary>
     void Yield(float dt)
     {
-        if (S.Foot != null) return; bool look = (looked -= dt) <= 0; if (look) { looked = 0.1f; Bodies.Look(this); }
+        bool look = (looked -= dt) <= 0; if (look) { looked = 0.1f; Bodies.Look(this); } if (S.Foot != null) return;
         for (int n = 0; n < 5; n++)
         {
             var p = S.Powers[n]; int now = System.HashCode.Combine(p.Level, p.Ready, p.Active, p.Cooldown > 0, p.Heat < 0.97f); still[n] += dt; if (now != state[n]) { bool more = state[n] == 0 || p.Level != level[n]; level[n] = p.Level; state[n] = now; still[n] = more ? -3 : 0; }
             if (look) { var (x, _) = Slot(claw[n], n, 62, 30); off[n] = Bodies.Touches(new Rect2(claw[n].Position + new Vector2(x - 8, 2), new Vector2(78, 112)), 0) ? 0 : off[n] + 0.1f; }
-            bool on = still[n] < 1.6f || off[n] > 0.35f || p.Active || UiSettings.ShowAll || Coach?.Pointed == p.Id || Calm.Named == p.Id; float a = claw[n].Modulate.A, to = on ? 1 : 0; if (a != to) claw[n].Modulate = new Color(1, 1, 1, UiSettings.LessMotion ? to : Mathf.MoveToward(a, to, dt * (on ? 8 : 3)));
+            loud[n] = still[n] < 1.6f || p.Active || UiSettings.ShowAll || Coach?.Pointed == p.Id || Calm.Named == p.Id; bool on = loud[n] || off[n] > 0.35f && !Speaking; float a = claw[n].Modulate.A, to = on ? 1 : 0; if (a != to) claw[n].Modulate = new Color(1, 1, 1, UiSettings.LessMotion ? to : Mathf.MoveToward(a, to, dt * (on || Speaking ? 8 : 3)));
         }
     }
     readonly int[] level = new int[5];
