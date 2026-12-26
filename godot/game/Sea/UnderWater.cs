@@ -10,7 +10,7 @@ public partial class UnderWater : Node3D
     ShaderMaterial dim, haze; MeshInstance3D a, b; Vector3 sun = Vector3.Up; float strength = 1;
     public bool Under { get; private set; }
     /// <summary>Metres the lens lies under water, as the layer over the picture counts them for a giant; below 0: it is in the air (Look.Bodies).</summary>
-    public static float Deep { get; private set; } = -1;
+    public static float Deep { get; private set; } = -1; public static void Forget() => Deep = -1;
     public override void _ExitTree() => Deep = -1;
     public override void _Ready() { (a, dim) = Layer("under_dim", 100); (b, haze) = Layer("under_haze", 101); Visible = false; }
     (MeshInstance3D, ShaderMaterial) Layer(string name, int order)
