@@ -2,7 +2,7 @@ import sys,os
 import numpy as np
 from PIL import Image,ImageFilter
 # python3 -I tools/port/read.py <tag> [other tag]: for each place and monster dL (brightness of body less that behind it, CIE L*), dE (whole distance in colour, CIE76) and the share of the outline where the two sides cannot be told apart (dE < 8)
-O='tools/dev/out/read/'; tags=sys.argv[1:]; SZ=['0.4','0.6','0.8','1.5','4','20','100']; PL=['shade','noon','dusk','night','wetnight','snow','rain','under']
+O='tools/dev/out/read/'; tags=sys.argv[1:]; SZ=['0.4','0.6','0.8','1.5','1.7','1.9','4','20','100']; PL=['shade','noon','dusk','night','wetnight','snow','rain','under']
 def lab(p):
     a=np.asarray(p.convert('RGB'),float)/255; a=np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)@np.array([[.4124,.2126,.0193],[.3576,.7152,.1192],[.1805,.0722,.9505]])/np.array([.9505,1,1.089]); f=np.where(a>.008856,np.cbrt(a),7.787*a+16/116); return np.stack([116*f[...,1]-16,500*(f[...,0]-f[...,1]),200*(f[...,1]-f[...,2])],-1)
 def hide(f):
@@ -12,19 +12,20 @@ def hide(f):
     if m.sum()<200: return None
     q=lab(Image.open(f+'.png').filter(ImageFilter.GaussianBlur(1.2)))[m]; a,b=q[:,1].mean(),q[:,2].mean(); return q[:,0].mean(),np.percentile(q[:,0],90),np.hypot(a,b),np.degrees(np.arctan2(b,a))%360
 def pale(t):
-    # A SMALL ONE MAY NOT BE PALER THAN THE SAME MONSTER AT R 4: at night and in rain DEEPMAW came out mint and white twice (light on the hide that suits one size is too much for another). FAIL: middle more than 6, brightest tenth more than 10 of 100 brighter, or its colour weaker than 0.7 of what it has for its brightness
+    # A SMALL ONE MAY NOT BE PALER THAN THE SAME MONSTER AT R 4: at night and in rain DEEPMAW came out mint and white twice (light on the hide that suits one size is too much for another). FAIL: middle more than 6, brightest tenth more than 10 of 100 brighter, or DEEPMAW's colour weaker than 0.7 of what it has for its brightness or its hue 25 degrees off
     bad=n=0
-    for p in ('night','wetnight'):
+    for p in ('noon','night','wetnight'):
         for i,who in enumerate(['DEEPMAW','FERROX','GORMAUL','SKRITCH']):
             r=hide(f'{O}{t}_4_{p}_{i}')
             if r is None: continue
-            for s in SZ[:4]:
+            for s in SZ[:6]:
                 h=hide(f'{O}{t}_{s}_{p}_{i}')
                 if h is None: continue
                 n+=1; w=[]
                 if h[0]>r[0]+6: w.append('too bright')
                 if h[1]>r[1]+10: w.append('white places')
                 if i==0 and h[2]/h[0]<.7*r[2]/r[0]: w.append('colour washed out')
+                if i==0 and abs((h[3]-r[3]+180)%360-180)>25: w.append('another hue')
                 bad+=bool(w); print(f'{"FAIL" if w else "PASS"}  hide {who:8} {p:8} R {s:4} L {h[0]:3.0f} top {h[1]:3.0f} colour {h[2]:3.0f} hue {h[3]:3.0f}   at R 4: {r[0]:3.0f} {r[1]:3.0f} {r[2]:3.0f} {r[3]:3.0f}   {", ".join(w)}')
     if n: print(f'HIDE {n-bad} passed, {bad} failed')
     return bad

@@ -22,5 +22,6 @@ vec3 body_light(vec3 at, vec3 c, vec3 map, float depth, float ao, vec3 t, vec3 b
 float body_wet(float rough) { return mix(rough, max(0.18, rough * 0.55), look_body_side.z); }
 /* GORMAUL's own fire: in the dark his cracks burn a little stronger and light the fur beside them. wide: the same picture read coarse */
 vec3 body_fire(vec3 e, vec3 wide) { float dark = min(1.0, look_body_sky.g * 6.0 + look_body_day.g) * (1.0 - street_share); return e * 0.5 * dark + wide * vec3(1.0, 0.75, 0.55) * 0.8 * dark; }
-/* The small DEEPMAW's hide is a green teal, the big one's a dark blue; by lamp light the small one turned to pale mint. At night teal goes over into blue, a little darker; blue, grey and brown hides stay as they are */
-vec3 body_night(vec3 c, float night) { float teal = smoothstep(1.25, 1.9, min(c.g, c.b) / max(c.r, 0.004)) * smoothstep(0.80, 1.10, c.g / max(c.b, 0.004)) * night; return mix(c, vec3(c.r * 0.45, c.g * 0.58, max(c.b, c.g) * 1.05), teal); }
+/* DEEPMAW IS DARK BLUE AT EVERY SIZE AND HOUR. The picture of his youngest form is a green teal (kaiju/NOTES.md); here its teal goes over into the blue of the grown one, by blue_young (KaijuModel.cs, one number: 0 brings the painted green back). The pale bars of the young one stay pale, only a little cooler; claws, mouth and lamps are left alone */
+uniform float blue_young = 0.0;
+vec3 body_blue(vec3 c) { float teal = smoothstep(1.25, 1.9, min(c.g, c.b) / max(c.r, 0.004)) * smoothstep(0.80, 1.10, c.g / max(c.b, 0.004)), bar = (1.0 - teal) * smoothstep(0.0, 0.10, (c.g - c.r) / max(c.g, 0.004)) * smoothstep(0.80, 1.10, c.g / max(c.b, 0.004)); return mix(c, mix(mix(c, c * vec3(0.80, 0.93, 1.22), bar), vec3(c.r * 0.55, c.g * 0.78, max(c.b, c.g) * 1.06), teal), blue_young); }
