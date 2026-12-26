@@ -76,7 +76,7 @@ public sealed class Maker : ISystem, IGround, ICover
     {
         if (Game.Ending != Ending.None) { Things.Step(dt); return; } Charge = MathF.Min(Full, Charge + Refill * dt); Things.Step(dt);
         for (int i = 0; i < Things.All.Count; i++) { var b = Things.All[i]; if (b.Piece && !b.Gone && b.Age < 0.03f && Of(b.Id) == null) Take(b, b.Thing.Name); }
-        foreach (var k in Things.Knocks) if (Of(k.Id) is { } m && !m.Body.Gone && k.Speed > 5 && k.Other < 0) Things.Strike(m.Body, k.At, Act.Blow(m.Body.Weight, k.Speed, m.Sense.Hard));
+        foreach (var k in Things.Knocks) if (Of(k.Id) is { } m && !m.Body.Gone && !m.Sense.Lives && k.Speed > 5 && k.Other < 0) Things.Strike(m.Body, k.At, Act.Blow(m.Body.Weight, k.Speed, m.Sense.Hard));
         for (int i = All.Count - 1; i >= 0; i--) { var m = All[i]; if (m.Body.Gone) { All.RemoveAt(i); continue; } Live(m, dt); }
         foreach (var m in All) if (m.Sense.Lives && !m.Body.Piece && !m.Body.Gone) Beast(m, dt); foreach (var q in Moods) if (q.Hunter.M.Alive && !q.Off && !q.Trapped) Meet(q, dt); if (Moods.TrueForAll(static q => q.Off || q.Trapped || !q.Hunter.M.Alive)) Game.Finish();
     }
@@ -136,7 +136,7 @@ public sealed class Maker : ISystem, IGround, ICover
                 {
                     p = Feel(q, Effect.Crush, m, MathF.Min(1.6f, p), 0.23f); World.Emit(EventKind.Blow, near.X, near.Y, near.Z, MathF.Max(0.3f, MathF.Cbrt(t)), a.Id, a.Id); if (p > 0.62f) fight.Topple(a.Id, 1.2f * p, -ex, -ez); else if (p > 0.18f) fight.Stagger(a.Id, 0.4f + 1.4f * p); if (h.State is Hunt.Chase or Hunt.Stare && p > 0.4f) Game.Forget(h);
                 }
-                Things.Strike(b, near, Act.Blow(b.Weight, hit, m.Sense.Hard, 0.3f), V.Zero); /* hide gives way, the street does not */ b.Speed = new(b.Speed.X * 0.4f + ex * 1.5f, -0.25f * b.Speed.Y, b.Speed.Z * 0.4f + ez * 1.5f); b.Push(near, new V(0, 0.2f * b.Weight, 0)); continue;
+                if (!m.Sense.Lives) Things.Strike(b, near, Act.Blow(b.Weight, hit, m.Sense.Hard, 0.3f), V.Zero); /* hide gives way, the street does not */ b.Speed = new(b.Speed.X * 0.4f + ex * 1.5f, -0.25f * b.Speed.Y, b.Speed.Z * 0.4f + ez * 1.5f); b.Push(near, new V(0, 0.2f * b.Weight, 0)); continue;
             }
             if (!foot) { if (b.Speed.Y < 0 && b.Speed.Y > -Falls) b.Push(c, new V(ex * b.Weight * 1.5f, 0, ez * b.Weight * 1.5f)); /* it slides off its back */ continue; }
             if (down) { Shove(q, b, ex, ez, r - e, 0.3f); continue; }
@@ -148,7 +148,7 @@ public sealed class Maker : ISystem, IGround, ICover
             Shove(q, b, ex, ez, r - e, going); if (top > 0.45f * a.R && b.Weight > 9 * tons && going > 0.2f) { barred = true; q.at = m; }
         }
         if (q.Stuck > 0) { q.Stuck -= dt; q.sat += dt; a.RootedFor = MathF.Max(a.RootedFor, 0.1f); if (q.sat > Caught && q.Nerve < Weak) { q.Trapped = true; a.In = default; h.State = Hunt.Held; Deeds.Add(new(World.Time, a.Id, Effect.Hold, "caught", 1)); } if (q.Stuck <= 0 && q.at != null && q.at.Sense.Stick > 0.3f) { q.at.Body.Gone = true; q.sat *= 0.6f; } } else q.sat = MathF.Max(0, q.sat - 0.1f * dt);
-        q.Barred = barred ? q.Barred + dt : MathF.Max(0, q.Barred - 2 * dt); if (q.Barred > 0.9f / (1 + 0.8f * q.knows[(int)Effect.Block]) && q.at != null) { q.Barred = 0; var b = q.at.Body; if (!q.at.Body.Gone) { Feel(q, Effect.Block, q.at, 0.3f, 0.03f); V way = new V(b.At.X - a.X, 0, b.At.Z - a.Z).Unit; World.Emit(EventKind.Blow, b.At.X, b.At.Y, b.At.Z, a.R, a.Id, -1); if (Things.Strike(b, b.Nearest(new V(a.X, a.Y + a.R, a.Z), out _), 2.2e4f * tons, way * (b.Weight * 4)) < 2) { b.Push(b.At + new V(0, b.Half.Y, 0), way * (b.Weight * MathF.Min(7, 500 * tons / b.Weight)) + new V(0, 1.5f * b.Weight, 0)); q.at.cut++; if (q.at.cut > 2 + 5 * q.at.Sense.Hard) b.Gone = true; } } }
+        q.Barred = barred ? q.Barred + dt : MathF.Max(0, q.Barred - 2 * dt); if (q.Barred > 0.9f / (1 + 0.8f * q.knows[(int)Effect.Block]) && q.at != null) { q.Barred = 0; var b = q.at.Body; if (!q.at.Body.Gone) { Feel(q, Effect.Block, q.at, 0.3f, 0.03f); V way = new V(b.At.X - a.X, 0, b.At.Z - a.Z).Unit; World.Emit(EventKind.Blow, b.At.X, b.At.Y, b.At.Z, a.R, a.Id, -1); if (q.at.Sense.Lives || Things.Strike(b, b.Nearest(new V(a.X, a.Y + a.R, a.Z), out _), 2.2e4f * tons, way * (b.Weight * 4)) < 2) { b.Push(b.At + new V(0, b.Half.Y, 0), way * (b.Weight * MathF.Min(7, 500 * tons / b.Weight)) + new V(0, 1.5f * b.Weight, 0)); q.at.cut++; if (q.at.cut > 2 + 5 * q.at.Sense.Hard) b.Gone = true; } } }
         if (q.Nerve <= 0) { q.Leaves = World.Time; q.Off = true; q.Stuck = 0; h.State = Hunt.Gone; Game.Forget(h, Hunt.Gone); World.Emit(EventKind.Hurt, a.X, a.ChestY, a.Z, a.R, a.Id, -1); }
     }
     /// <summary>It has met this kind of thing before: it goes round it, if it has not run too fast to turn.</summary>
