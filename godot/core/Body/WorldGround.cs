@@ -6,6 +6,7 @@ namespace Deepmaw.Core.Body;
 public sealed class WorldGround : IGround
 {
     readonly Island isle; readonly World world; readonly Monster who; public WorldGround(Island i, World w = null, Monster m = null) { isle = i; world = w; who = m; }
+    public void Keep(ref float x, ref float z) { if (world?.Obstacles != null && who != null) who.Walls(world, ref x, ref z); }
     public float HeightAt(float x, float z, float y)
     {
         float g = isle.HeightAt(x, z); if (world?.Obstacles == null || who == null || who.R > 60 /* no house is a step for that */) return g; float r = who.R, own = isle.HeightAt(who.X, who.Z);
