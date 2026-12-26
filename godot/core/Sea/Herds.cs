@@ -5,7 +5,7 @@ using System.Numerics;
 namespace Deepmaw.Core;
 
 /// <summary>A mountain that burns: its mouth, and how wide its island is.</summary>
-public readonly record struct Fire(float X, float Y, float Z, float Size, int Food)
+public readonly record struct Fire(float X, float Y, float Z, float Size, int Food, bool Cone = false)
 {
     /// <summary>A giant so near stirs it up; one it is only a crumb for does not.</summary>
     public bool Wakes(float x, float z, float r) { if (Size < 0.25f * r) return false; float dx = x - X, dz = z - Z, d = 11 * r + Size; return dx * dx + dz * dz < d * d; }
@@ -23,7 +23,7 @@ public sealed class Herds
     /// <summary>Length of the body in sizes, as for the whales of SeaLife; metres it swims in a second, in sizes.</summary>
     public const float Long = 2.9f, Pace = 0.22f;
     public readonly record struct Whale(float X, float Z, float A, float B, float Turn, float Phase, float Beat, float Size, float Side, float Back, int Food);
-    public readonly List<Whale> All = new(); public readonly List<Fire> Fires = new(); public readonly List<Cyclone> Storms = new(); public int Count { get; private set; }
+    public readonly List<Whale> All = new(); public readonly List<Fire> Fires = new(); public readonly List<Cyclone> Storms = new(); /* the chain of burning cones off the first island: numbers in Isles.Islets, smallest first */ public readonly List<int> Chain = new(); public int Count { get; private set; }
     readonly World w; float[] turnC = Array.Empty<float>(), turnS = Array.Empty<float>(), four = Array.Empty<float>(); bool[] close = Array.Empty<bool>(); bool row;
     public Herds(World world) => w = world;
     /// <summary>One herd: its middle, the half axes of its round, the size of the largest.</summary>
@@ -57,7 +57,7 @@ public sealed class Herds
         var (x, y, z, h) = At(i, time); var (x1, y1, z1, _) = At(i, time + 0.12f); float dx = x1 - x, dy = y1 - y, dz = z1 - z, d = MathF.Sqrt(dx * dx + dz * dz); return (x, y, z, d < 1e-5f ? 0 : MathF.Atan2(dx, dz), Math.Clamp(MathF.Atan2(dy, d + 0.12f * All[i].Size), -0.8f, 0.8f), h);
     }
     bool left; /// <summary>The Earth is let go: what swims and blows there is no food any more (their numbers lie behind those of the sky, which Skies.Step leaves alone; a thousand whales hung in space).</summary>
-    public void Leave() { if (left) return; left = true; foreach (var a in All) if (a.Food >= 0) w.Food.Remove(a.Food); foreach (var c in Storms) if (c.Food >= 0) w.Food.Remove(c.Food); }
+    public void Leave() { if (left) return; left = true; foreach (var a in All) if (a.Food >= 0) w.Food.Remove(a.Food); foreach (var c in Storms) if (c.Food >= 0) w.Food.Remove(c.Food); foreach (int k in Chain) if (w.Isles?.Islets[k].Food is >= 0 and var f) w.Food.Remove(f); }
     /// <summary>What of each whale never changes, side by side, so that all of them can be asked at once.</summary>
     void Ready()
     {

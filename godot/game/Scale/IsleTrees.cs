@@ -56,7 +56,7 @@ public static class IsleTrees
         Shapes(); var at = new List<Transform3D>(); var tints = new List<Color>(); var dice = new List<float>(); var node = new MultiMeshInstance3D { Position = mid, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = reach }; int look = Look(mid.X, mid.Z);
         foreach (int k in of)
         {
-            var q = isles.Islets[k]; if (q.Unit > 1 || q.Size < 9 || !isles.There(q.Food)) continue; var r = new Rng((uint)k * 7919 ^ 0x15e7); bool sparse = r.Chance(0.15f);   // some carry a few lone trees only
+            var q = isles.Islets[k]; if (q.Unit > 1 || q.Size < 9 || isles.Herds?.Chain.Contains(k) == true || !isles.There(q.Food)) continue; var r = new Rng((uint)k * 7919 ^ 0x15e7); bool sparse = r.Chance(0.15f);   // some carry a few lone trees only
             int most = Math.Clamp((int)(q.Size * q.Size / 120), 4, 90), first = at.Count; float yaw = Isles.IsletYaw(k), cy = MathF.Cos(yaw), sy = MathF.Sin(yaw), off = r.Range(0.05f, 0.3f), oa = r.Range(0, Num.Tau), ox = MathF.Cos(oa) * off, oz = MathF.Sin(oa) * off, wide = sparse ? 0.8f : r.Range(0.35f, 0.6f), tall = Math.Clamp(q.Size / 34, 0.42f, 1.15f);
             if (sparse) most = 3 + r.Int(4); for (int n = 0; n < most; n++)
             {

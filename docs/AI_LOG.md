@@ -9165,3 +9165,12 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Open:** phrases of seconds block that player's next wish; things with a number over 4095 are not sent to guests (highest seen: 182).
 - **Commits:** d3ec6921, 9b123b1c, f4241882, bdf26912, c88820cf, 227e0d93 (reverted by 22f405d9), bb86ac1d.
 - **Afterwards, on 679eb2bb:** net_fights 84, net_giants 84 passed; modes 85 and 1 FAILED: "Free Play: monsters meet, ambushes ...", no leap out of an ambush in 60 matches. Chance: over 300 matches 0.22 ambushes and 0.04 leaps a match with the old rules, 0.26 and 0.05 now. The check plays 200 matches now (limit for events raised with it), not run as a whole again. In that check the test player wins 94 to 98 of 100 in Free Play, before my changes as well. same: 80 s 8e106efc58c21e3c, 120 s a0811cd9c9794073 differ from the stored ones, as expected; one run only.
+## 2026-12-26 08:25 UTC (h33/late): white monsters mended; a landmark for 600 m
+
+- **Fault of a join, in h33/join9 and in my push of 07:59:** `kaiju_skin.gdshader` did not compile (max and mix swapped when two lanes' lines met), so every monster with that hide was white. Mended in 8af5c983; tools/port/all_shaders.sh PASS. The C# tests do not see such a fault.
+- **Chain of five burning cones** off the first island (`Isles.Stir`, `Herds.Chain`; 4 to 7 km away in seeds 1 to 6), each larger than the last (300 to 730 m), always smoking, to be eaten from R 250 to 600. Picture `chain.jpg`. New food: sums anew.
+- **Storm front at 10 km: not done.** The cyclones are now twice as high and darker, with more lightning, but the one picture taken for it does not show one. Look not judged.
+- **Tests:** SeaChecks (one new), test/scale and test/same after storing the new sums, net_test only "lands", all shaders. Not run: whole godot/test, modes (the pace has new food round R 250 to 600), story, programs.sh, cost.
+- **Next:** storm front, coast with a city at dusk (2 km), ice shelf (5 km), the curve of the Earth at night (20 to 30 km).
+
+**Added 08:27 UTC, open fault:** in two pictures at R 4,400 a cyclone 20 km away, which should fill the view, is not drawn at all (land.sh with `--jump=4300 --look=storm --near=11`; no error in the log). It was drawn at R 4,500 in 2c55436f and in the film of 07:50. Cause not found. It can still be eaten, so there may be an unseen meal there. First suspects: what `StirView.Storms` picks after the hero is moved by the script, and the merge after 07:50.
