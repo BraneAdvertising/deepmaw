@@ -10167,3 +10167,9 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **Soot:** right, nothing changed. Black and ragged round the hole only.
 - **Roofs:** were clean even beside a fallen tower. Marks reached up to 0.45 of the tower's height everywhere; now nearly its full height at its foot, falling to a quarter at its end (HouseView). So glass towers beside a fall are blown out much higher than before. Roof marks themselves stronger (front_head.gdshaderinc, hurt_roof): dust, some stones of 1 to 3 m. From high up they are still modest.
 - **Tests:** build 0 errors, all shaders compile, loose PASS. Only the picture changed; no rule tests run again. Not judged by anybody else, no cost measured on a card.
+
+## 2026-12-26 14:33 UTC: late and build once more
+
+- Joined: late d170d762 (woods along parcels, snow and dark rock, the hero stands on the fields; looked at in docs/art/port/land_mended.jpg: good), build's marks on roofs beside a fall. Build 0 errors. Sums, gate, long tests, programs NOT run yet on this state.
+- Decided, not begun: from R 1,000 a computer player needs 90 to 273 s (median 173 s) to stand on the new land and in 4 of 12 worlds does not reach it in 420 s. The sign that points the way shall point to such a land when none is in sight; the world itself stays as it is.
+- Open there: snow close by looks like crumpled foil; streaks of a cyclone at middle distance.
