@@ -10230,3 +10230,15 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **Tests after merging h33/join9 of 14:44:** the maker's four parts (between, seats, hands, things) without a FAIL; both projects build. NOT run: the whole modes suite, core, make, net_test and all others.
 - **For after the break (from the lead, not begun):** "make me big" and "make me invisible" bring a wand that does nothing to the player.
 - Full run of 4c21c520 on a clean export: library 1 red ("under 100 ms", 283 ms, angel, other tests running beside it), modes 1 red (cardboard box on wheels) and core 1077 passed, 4 failed ("acts in the water"). The last two groups are the same on plain h33/join9 d2d1090c. **The commit to join is 4c21c520.** Resting now (the week's limit).
+
+## 2026-12-26 - Effects lane, step 43 (branch h33/fx): the slow pictures of step 42 explained, a giant's pit beside walls
+
+**Goal (lead):** no mesh of a broken thing built on the spot in Fx.Fall; look at a giant's pit beside a wall on High.
+**Correction to step 42, my mistake:** no such mesh is built in a match. Nothing in the game calls Fx.Break (only the test scene StatesDemo). I had read the cause off the code and not measured it. So nothing was moved to another thread.
+**What it was:** in Fx.Fall only the chips of trodden street things run. In ten more films of the same scene (FERROX R 14, Low) the slow picture came in some and not in others, each time in another part. `--parts=1` now also says how long the thread was ready but had no core (Linux, /proc/thread-self/schedstat): "trodden" 3.78 ms, of it 3.57 waiting; "sparks and pieces" 4.28 ms, of it 3.98 waiting. The software drawing of the films takes all cores. Longest pictures of the last five films: 5.03, 2.20, 1.71, 1.66, 7.47 ms.
+**NOT explained:** one picture in the fifth film, "towers" 6.76 ms, no compiling, no memory, no waiting shown. Without `--parts=1` a film is a little faster: measuring itself costs.
+**So:** the limit of 1.5 ms cannot be proved or refuted on this machine; it needs a real PC.
+**Changed:** `FxPowers.cs`, `Fx.cs`, `FxParts.cs`: only the measuring (every part its own start, from 1 ms on). Nothing drawn differently.
+**Pit beside walls on High (own eyes, GORMAUL R 10, FERROX R 14, two films):** walls hide it properly, no holes in houses. Fault: a street tree inside the rim stays at the height of the road, over the bowl.
+**Sheet:** `docs/art/port/fx_step43_pit_walls.jpg`.
+**Checks:** build 0 errors, loose PASS. No shader and no rule changed; all_shaders, core, fight, city NOT run.
