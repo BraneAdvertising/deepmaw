@@ -1,5 +1,5 @@
 1	fluffy penguin	a wool penguin	woollen for "fluffy".
-2	a combine harvester that cuts the long grass and leaves hay bales behind it	a big yellow tractor; it breaks the ground over the grass; it makes hay bales that come out now and then	
+2	a combine harvester that cuts the long grass and leaves hay bales behind it	a big yellow tractor; it cuts the grass; it makes hay bales that come out now and then	
 3	big red bus	a big red bus	
 4	i want a pony that lets me ride it and never gets tired	a small sleeping horse; you can ride on it; it is sleepy	
 5	lighthouse	a lighthouse	
@@ -10,7 +10,7 @@
 10	dinosuar with feathers	a dinosaur, together with 3 feathers	I read "dinosuar" as dinosaur.
 11	A baker who gives a warm bread roll to everyone who walks past	a chef; it makes warm bread that comes out to others now and then	
 12	hot air balloon	a hot air balloon	
-13	a trampoline so bouncy you can reach the clouds	an inflated trampoline; it goes about along the clouds	I left out "you".
+13	a trampoline so bouncy you can reach the clouds	an inflated trampoline	I left out "you can reach ...".
 14	an octopus playing drums	an octopus; it plays with drums	
 15	can i have a dog that brings me my slippers when i sit down	a dog; it brings slippers to you when you sit down	
 16	volcano	a volcano	
@@ -26,32 +26,32 @@
 26	a goat that eats everything	a goat; it eats others	
 27	There is a vending machine that gives you a different hat each time you kick it	a vending machine; it makes a different hat that comes out to you when you kick it	
 28	purple elephant	a purple elephant	
-29	my boss but he is a chicken	a person; it obeys you	Person, but not "chicken".
+29	my boss but he is a chicken	a chicken with a hat	
 30	a school bus with legs that runs away from the teachers and picks up kids who are late	a school bus with legs; it runs away from persons; it carries others; beside it stand 3 persons	School bus, but not "late".
 31	swimming pool	a swimming pool	
 32	sleepy sloth hanging off a lamppost	a slow sleeping bear; it is sleepy; it hangs off a street lamp; beside it stands a street lamp	
-33	a gardener who waters the flowers in the morning, trims the hedge at noon and naps in the shed after that	a person; it pours out water over a flowers in a pot by day; it breaks a hedge by day; it sleeps; beside it stands a bush	
+33	a gardener who waters the flowers in the morning, trims the hedge at noon and naps in the shed after that	a person; it pours out water over a flowers in a pot by day; it cuts a hedge by day; it sleeps; beside it stands a bush	
 34	piano	a piano	
 35	a train that goes round and round my house	a train; it circles around the ground over a house	
 36	shark in a bathtub	a bathtub, in it or on it a shark	
 37	a big big spider but a nice one that makes blankets for cold people	a huge cheerful spider; it makes blankets that come out to others now and then	Spider, but not "for cold".
 38	windmill	a windmill	
 39	a fountain of melted chocolate	a melted chocolate fountain	
-40	A crane that lifts up parked cars and stacks them neatly on top of each other	a crane; it carries parked cars; it puts parked cars	
+40	A crane that lifts up parked cars and stacks them neatly on top of each other	a crane; it builds a tower of parked cars	
 41	skeleton dancing	a skeleton; it dances	
-42	i want a castle with a moat and crocodiles in it and a bridge that only opens for me	a castle; it opens you; beside it stands a pond; beside it stand 3 crocodiles; beside it stands a bridge	Castle, but not "a".
+42	i want a castle with a moat and crocodiles in it and a bridge that only opens for me	a castle; it opens itself when you come near; beside it stands a pond; beside it stand 3 crocodiles; beside it stands a bridge	Castle, but not "a".
 43	bubble machine	a coffee machine	
 44	a cow that moos whenever it rains	a cow; it moos when wet	
 45	grandfather clock that chimes and lets a little mouse out at one o'clock	a grandfather clock; it chimes; it carries a mouse	Grandfather clock, but not "at o'clock".
 46	giant sunflower	a giant yellow flower	
 47	a taxi that drives itself and takes tired people home	a taxi; it goes where it likes; it carries others home; it drives	
 48	robot dog	a steel dog	
-49	a mermaid who sings to the fishermen until they fall asleep and then steals their sandwiches	a cheerful loud mermaid; it sings to a person; it sleeps once; it steals sandwiches; beside it stands a person	I read "fishermen" as fisherman.
+49	a mermaid who sings to the fishermen until they fall asleep and then steals their sandwiches	a cheerful loud mermaid; it sings to a person; it makes others sleep; it steals sandwiches; beside it stands a person	I read "fishermen" as fisherman.
 50	wheelie bin	a bin	Bin, but not "wheelie".
 51	A postman being chased by a goose	a postman; beside it stands a small swan; it chases a postman	
 52	haunted house	a dangerous bad-tempered magic house; it obeys nobody	
-53	a hoover that sucks up all the leaves and blows them out again as butterflys	a vacuum cleaner; it pulls leaves; it blows air; beside it stand 3 leafs	Vacuum cleaner, but not "as as butterflys".
-54	cheese wheel	a cheese cheese	I left out "wheel". Cheese, but not "wheel".
+53	a hoover that sucks up all the leaves and blows them out again as butterflys	a vacuum cleaner; it pulls leaves; it blows air; it makes butterflys that come out now and then; beside it stand 3 leafs	
+54	cheese wheel	a cheese	
 55	the biggest pizza in the world with everyone eating it	a big pizza; it eats a thing	Pizza, but not "everyone".
 56	kangaroo with boxing gloves	a big brown rabbit, together with a glove	I read "boxing" as boxing glove.
 57	a fire engine that sprays water on anything burning and rings its bell when its finished	a fire engine; it pours out water over others; it rings when that is done	
@@ -60,14 +60,14 @@
 60	a monkey that steals peoples hats and wears them all at once lol	a monkey; it steals peoples hats	Monkey, but not "wears them".
 61	campfire	a camp fire	
 62	an umbrella that opens by itself when it starts raining and floats over my head	an umbrella; it flies; it opens itself when wet; it floats over you	
-63	a bridge made of toffee	a bridge	Bridge, but not "toffee".
+63	a bridge made of toffee	a brown chocolate bridge	Toffee is shown as brown chocolate.
 64	submarine	a submarine	
 65	a knight who is scared of everything and hides behind me when a dog barks	a knight; it runs away from others; it hides from you when a dog is near	
 66	fairy	a fairy	
 67	washing machine that shakes like mad	a washing machine; it shakes fast	
 68	a parrot which repeats the last thing anyone said, then laughs at them	a parrot; it repeats to others; it laughs at others	Parrot, but not "last thing said".
 69	rocket ship	a rocket	
-70	i wan a car that can fly and has flames on the side and goes really really fast	a fast car; it flies; it flies up into the air; it turns; it goes about	Car, but not "wan".
+70	i wan a car that can fly and has flames on the side and goes really really fast	a fast car; it flies up into the air; it turns; it goes about	Car, but not "wan".
 71	bouncy castle	a bouncy castle	
 72	Some bees making honey in an old boot	3 swarm of bees; they make honey that comes out in a boot now and then; beside them stands an old boot	
 73	a street musician who plays the violin and bows when somebody drops a coin in his case	a person; it plays with violin; it bows when you drop a coin in his case	Nearest to a musician: a person.
@@ -79,22 +79,22 @@
 79	a shopping trolley that only goes left	a trolley	Trolley, but not "only goes left".
 80	a ghost who turns the lights on and off at night and moves the furniture when nobody is lookin	a ghost; it shines at night; it goes to a furniture when nobody is there to see it	
 81	my nan knitting	an old person; it obeys you; it knits	
-82	a whale that swims through the air and squirts water over the town	a whale; it swims; it swims through the sky; it pours out water over the town	
-83	double decker sandwich	a sandwich	Sandwich, but not "double decker".
-84	a bed that tucks you in, reads you a story and switches off the lamp	a bed; it holds you; it reads at you; it reads at you	Bed, but not "story".
+82	a whale that swims through the air and squirts water over the town	a whale; it swims through the sky; it pours out water over the town	
+83	double decker sandwich	a tall sandwich	
+84	a bed that tucks you in, reads you a story and switches off the lamp	a bed; it holds you; it reads at you; it switches off a lamp; beside it stands a floor lamp	
 85	snail racing	a snail; it races	
 86	an alien who has just landed and wants to buy shoes	an alien; it goes along the ground; it goes to shoes	
 87	helicoptor	a helicopter	I read "helicoptor" as helicopter.
-88	a doctor who runs up to anybody that falls over and puts a plaster on their knee	a doctor; it goes to others when you fall; it puts	Doctor, but not "plaster", "on knee".
-89	magic carpet	a rug with wings; it flies; it flies up into the air	
+88	a doctor who runs up to anybody that falls over and puts a plaster on their knee	a doctor; it goes to others when you fall; it heals others	
+89	magic carpet	a rug with wings; it flies up into the air	
 90	a tree that grows money and when you shake it the coins fall down	a tree; it makes money that comes out now and then; beside it stand 3 coins; they fall down when you shake it	
 91	frog choir	5 cheerful loud frogs with a hat; they sing	
 92	Penguins waiting tables in a posh restaurant	3 penguins; they wait with tables in a shop; beside them stands a shiny shop	
-93	a hedgehog that rolls downhill and collects apples on its spines then shares them with the other hedgehogs	a hedgehog with wheels; it rolls along; it rolls downhill; it carries apples; it makes hedgehogs that come out now and then	Hedgehog, but not "on spines".
+93	a hedgehog that rolls downhill and collects apples on its spines then shares them with the other hedgehogs	a hedgehog with wheels; it rolls downhill; it carries apples; it makes hedgehogs that come out now and then	Hedgehog, but not "on spines".
 94	giant rubber duck	a giant rubber duck	
 95	a phone box that shouts at people who walk by	a phone box; it shouts at others	
 96	a big stone giant wakes up when you ring the bell and carries you across the river on his shoulder	a giant stone person; it wakes up when you ring the bell; it carries you across the river	Person, but not "on shoulder".
 97	roller coaster thats made of ice	an ice roller coaster	
-98	a cat but its enormous and u can sleep on its belly and it purrs so loud the windows shake	a huge cat; it purrs	I left out "belly".
+98	a cat but its enormous and u can sleep on its belly and it purrs so loud the windows shake	a huge cat; it purrs	I left out "the windows shake". I left out "belly".
 99	a clown who keeps throwing custard pies at the police man and then slips over on a banana skin	a clown; it throws custard pies at a police officer; it slips on a banana skin; beside it stands a police officer; beside it stands a banana skin	
 100	something cute	a box	"cute"? Perhaps in this box. Box, but not "something".

@@ -226,3 +226,4 @@ firefly, glow worm, lightning bug: small glowing bee*
 combine: big yellow tractor*
 moat: round pond*
 flying carpet, magic carpet: flying rug*
+nightcap, bonnet, beanie, beret, sombrero, bobble hat: hat*

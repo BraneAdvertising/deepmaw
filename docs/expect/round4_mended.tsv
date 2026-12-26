@@ -17,7 +17,7 @@
 17	robot	a robot	
 18	helicoptor	a helicopter	I read "helicoptor" as helicopter.
 19	cup of tea	a teacup	
-20	a comfy sofa	a sofa	Sofa, but not "comfy".
+20	a comfy sofa	a cheerful sofa	
 21	treehouse	a tree house	
 22	giant hamster	a huge fat mouse	
 23	swimming pool	a swimming pool	
@@ -40,9 +40,9 @@
 40	a wizard who turns frogs into cakes	a magician; it turns a frog into cakes	
 41	a bakery that smells of fresh bread	a shop; it gives off fresh bread	
 42	i want a monkey that throws bananas	a monkey; it throws bananas at monsters	
-43	a bouncy castle shaped like a whale	an inflated whale	
+43	a bouncy castle shaped like a whale	an inflated whale	You see the whale; that it is a castle does not show.
 44	a fridge full of cheese	a fridge, in it or on it a cheese	
-45	a flying carpet that follows me	a rug with wings; it flies; it follows you; it flies up into the air	
+45	a flying carpet that follows me	a rug with wings; it follows you; it flies up into the air	
 46	a postman who is scared of dogs	a postman; it runs away from dogs	
 47	rainbow slide into a pool of custard	a rainbow slide, in it or on it a soup, together with a swimming pool	
 48	a rose bush that sings	a cheerful loud bush, in it or on it 3 flowers; it sings	
@@ -64,10 +64,10 @@
 64	a tiny house on chicken legs	a tiny house on 3 chicken legs	
 65	a coffee machine that never runs out	a coffee machine; it does not run out	
 66	a skeleton playing the drums	a skeleton; it plays with drums	
-67	a big bowl of spaghetti with a meatball rolling off	a big bowl with wheels, in it or on it a spaghetti, together with a meatball; it rolls along; it rolls	
+67	a big bowl of spaghetti with a meatball rolling off	a big bowl with wheels, in it or on it a spaghetti, together with a meatball; it rolls	
 68	a dog that fetches a stick and brings it back to me, then sits down and wags its tail	a dog; it carries a stick; it brings a stick to you; it sits down; it wags for itself; beside it stands a stick	
 69	a dragon that sleeps on a pile of gold and wakes up when someone gets too close	a dragon; it sleeps on a gold bar; it wakes up when somebody comes near; beside it stand 4 gold bars	
-70	a robot butler that brings me a cup of tea every morning and tidies up the kitchen	a robot with a hat; it brings cup of tea to you by day; it cleans the ground over the kitchen	
+70	a robot butler that brings me a cup of tea every morning and tidies up the kitchen	a robot with a hat; it brings a cup of tea to you by day; it cleans the kitchen	
 71	i want a trex that is nice and lets kids ride on his back and he eats only brocoli	a big cheerful dinosaur; you can ride on it; it eats a brocoli	
 72	a fire engine that races to anything burning, sprays water on it and then rings its bell	a fire engine; it goes to others; it pours out water; it rings	Fire engine, but not "burning".
 73	an old man on a bench who feeds the pigeons and waves at people walking past	an old person on a bench; it feeds pigeons; it waves at others; beside it stand 3 pigeons	Person, but not "walking".
@@ -79,10 +79,10 @@
 79	a chef who cooks pancakes, flips them really high and hands one to everybody who is hungry	a chef; it makes pancakes that come out now and then; it throws pancakes at the sky; it makes pancakes that come out to others now and then	
 80	a cloud that follows my brother around and rains on him whenever he stops moving	a cloud; it follows a brother; it pours out water when that is done	
 81	a boat with big white sails that carries me across the water and drops anchor at the beach	a boat; it comes to you across the water; it makes an anchor that comes out at the beach now and then	Boat, but not "big white", "that carries".
-82	a lawnmower that cuts the grass on its own and goes back in the shed when it rains	a lawn mower; it breaks the ground over the grass; it goes to a shed when wet; beside it stands a hut	
+82	a lawnmower that cuts the grass on its own and goes back in the shed when it rains	a lawn mower; it cuts the grass; it goes to a shed when wet; beside it stands a hut	
 83	my boss sat at a tiny desk doing all my paperwork while i throw paper balls at him	a person; it obeys you; it wraps monsters when you throw	Person, but not "a tiny desk ...".
 84	a castle with a drawbridge that opens for friends and shuts when a monster comes	a castle; it opens persons; it shuts when a monster comes near	Castle, but not "a drawbridge".
-85	a huge snowball that rolls down the hill and gets bigger and picks up everyone in its way	a huge snowball; it rolls along; it rolls along the hill; it grows larger; it carries others	
+85	a huge snowball that rolls down the hill and gets bigger and picks up everyone in its way	a huge snowball; it rolls along the hill; it grows larger; it carries others	
 86	a witch flying on a broom and she drops sweets for the children and laughs realy loud	a magician on a broom; it makes sweets that come out to others now and then; it laughs	
 87	a crane that picks up the nearest car and puts it gently on top of a building	a crane; it carries a car; it puts a car on a house	
 88	a plant that eats flies and burps after and grows a bit bigger every time	a fern; it eats a small bee; it blows air now and then; it grows larger now and then	

@@ -11,18 +11,18 @@ long: stretched, lengthy, elongated, extended
 tall: high, towering, lofty
 wide: broad
 flat: squashed, flattened, low, pressed
-fat: thick, chubby, plump, stout, bulky, obese, pudgy, chunky
+fat: thick, chubby, plump, stout, bulky, obese, pudgy, chunky, ~round, tubby, podgy, portly, roly-poly
 thin: skinny, slim, slender, narrow, lanky, lean
 # stuff
 wooden: wood, oaken, oak, pine, ~wicker, ~bamboo
 stone: rocky, ~concrete, ~brick, granite
-metal: robot, robotic, mechanical, metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome
+metal: robot, robotic, mechanical, metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome, ~clockwork, ~wind-up
 golden: gold, gilded
-fur: hairy, furry, ~woolly
+fur: hairy, furry, ~woolly, ~curly, ~shaggy, ~scruffy
 upside-down: inverted, topsy-turvy, reversed
 glass: ~invisible, transparent, see-through, glassy
 ice: icy, ~snow, ~snowy
-rubber: ~plastic, rubbery, latex
+rubber: ~plastic, rubbery, latex, ~stretchy, ~squishy, ~squashy, ~bendy
 paper: ~cardboard, papery, origami
 woollen: wool, woolen, woolly, knitted, ~cloth, ~fabric, ~leather, ~furry, ~fluffy, ~fur, felt, ~velvet, ~silk
 marble: marbled
@@ -32,16 +32,16 @@ crystal: jewelled, jeweled, ~gemstone
 chocolate: 
 cheese: cheesy
 # states
-burning: flaming, fiery, blazing, ablaze, lit
+burning: flaming, fiery, blazing, ablaze, lit, ~smoky, ~smouldering
 frozen: frosty, frosted, freezing, iced
-wet: soaked, soaking, dripping, damp, soggy, drenched, moist
+wet: soaked, soaking, dripping, damp, soggy, drenched, moist, ~sweaty
 electric: electrified, charged, sparking, electrical, live
 sticky: gooey, gluey, slimy, gummy, tacky
 slippery: soapy, oily, greasy, slick, slippy, buttered
 glowing: shining, luminous, neon, bright, radiant, illuminated
-broken: smashed, shattered, wrecked, ruined, cracked, crushed, demolished
+broken: smashed, shattered, wrecked, ruined, cracked, crushed, demolished, chipped, ~snapped
 rusty: rusted, corroded
-old: ancient, antique, vintage, shabby, worn, rotten, weathered, battered, patched
+old: ancient, antique, vintage, shabby, worn, rotten, weathered, battered, patched, ~old-fashioned, ~victorian, ~medieval, ~historic, ~retired, ~scruffed, torn, tattered, threadbare, moth-eaten
 # living
 angry: furious, mad, grumpy, cross, raging
 friendly: happy, smiling, cheerful, laughing, kind, joyful
@@ -51,10 +51,10 @@ flying: winged, airborne, soaring
 wheeled: rolling
 legged: walking, running, marching
 hatted: 
-spiky: spiked, spiny, thorny, prickly
+spiky: spiked, spiny, thorny, prickly, pointy, bristly, jagged
 striped: ~tartan, ~checkered, ~chequered, ~plaid, ~rainbow, stripy, stripey
-spotted: spotty, dotted, speckled
+spotted: spotty, dotted, speckled, ~polka-dot, polka-dotted, ~floral, ~camouflage, dappled, freckled
 inflated: inflatable, puffy, swollen, bouncy, blown-up
 melted: melting, molten
 # not yet: the player is told so
--: royal, fancy, elegant, ornate, plain, simple, square, round, boxy, cubic, kingly, decorated, luxurious, posh, stylish, short, twisted, spiral, bent, crooked, leaning, crumpled, dented, wrinkled, bread, gingerbread, wax, bone, ivory, straw, invisible
+-: plain, simple, square, boxy, cubic, short, twisted, spiral, bent, crooked, leaning, crumpled, dented, wrinkled, bread, gingerbread, wax, bone, ivory, straw, invisible
