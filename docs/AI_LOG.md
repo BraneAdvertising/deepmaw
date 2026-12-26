@@ -10388,3 +10388,10 @@ The owner: "I don't want the typed feature to allow you to manipulate yourself .
 - Looked at in films: worn, running, in the air. Balloons on a backpack rise by themselves when made; the check uses the propeller instead. **Not verified:** taking it off in the air (falls by the old rule), a gamepad.
 - A jetpack in the air has two thin flames (`Fx.Jet`). The line for "make me fly", seen in a film: "Words make things, they never change you. Try: wings on a backpack".
 - README of the package: version 12, four lines on the rule.
+
+## 2026-12-26 22:27 UTC: version 12 = 3a8ddc14, on itch.io
+
+- Gate: sound 32, same 26, city 51, core 1084, make, loose, shaders 105, net houses 74, 0 failed; on port/next. Package: 6 title starts, 18 match starts, 13 chapters, 0 bad (Linux build of the same state). Mac 409,666,364 bytes. `setup_file.sh`: SETUP PASS version 12, 71 files, 385,526,550 bytes.
+- Long tests: story 80, fight 110, modes 150, scale 28, net_test 937, perf 18, 0 failed. net_pages (duel, feast, silent, hostleaves, maker, back) 23 PASS. Packed self-test PASS. programs.sh High 60 s PASS, 0 waited.
+- itch.io: new visible channels `windows-setup` (upload 21989619, build 2902526) and `mac-universal` (21989624, 2902529). The channels `windows` and `mac` hold version 11, hidden. Next versions go to the two new channels.
+- Not verified: a start on a real Mac or Windows PC; the page itself (it refuses automated fetches).
