@@ -9761,3 +9761,13 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **b5289942 (= port/next), long tests:** story 80/0, fight 105/0, modes 91/0, scale 28/0, perf 18/0, net_test 900/4; the four are again the story for two, "world", seed 9. The mend of the fight lane is joined after it.
 - **Camera (pc lane), fixed set, one fresh judge:** 6.5 (before 5.5); dives 4.5 to 6.5, town at R 20 5. The eye at a meal is on h33/pc and waits for the lane's word.
 - **Joined:** ui 0152f2d4. Gate starts on this state.
+
+## 2026-12-26 - Core lane (branch h33/pc): the eye at a meal
+
+**Goal (lead):** from behind, what a monster has in its mouth is hidden by its own head. For a big bite the eye slides round to the mouth and nearer, and back after the swallow; bold while it stands, milder while it walks slowly.
+**Changed:** `core/Play/MealEye.cs` (new, the rules), `game/Camera/ChaseCamera.cs` (`Dine`). Standing: 53 degrees round, a third nearer, the mouth held near the middle; walking slowly: 30 degrees, 12 % nearer. To the side the effects lane turns the head to (`Mover.Free`). `Yaw`, by which the player walks, is not touched. Not while the view turns, at a run, in a fight or with a rival within 14 R, in the water, in the air, in a story with its own walls, in the first second of a match, or with "less motion". 6 s of rest after each, not three times in a row for one kind of prey unless 36 s have passed. Only for people, cars, lorries, police and tanks, which are drawn in hand and jaws.
+**Found on the way:** prey in a raised hand dissolved, because things between the lens and the monster thin out: `shaders/street/lens.gdshaderinc`, new global `kaiju_meal`. Trees and lamp posts that are eaten are drawn neither in hand nor in mouth, though the body plays the meal (not changed; effects lane).
+**Staging:** `game/Fx/FxGame.cs`: `--scene=strip --what=bite --from=3.6` bites later, once, with nothing else in reach. `--mealeye=0` for pictures without the new eye.
+**Tests:** build 0 errors, new `test/MealEyeChecks.cs` 8 passed, fightarm 3 PASS, all_shaders 101 odd 0 PASS, camtown (R 4 and 8, seeds 5 and 6): jumps 0, tilts 0 / 1, hidden 0.4 / 0.4 %.
+**Sheet:** `docs/art/port/meal_eye.jpg`: in pairs of rows (before, after) DEEPMAW, SKRITCH, GORMAUL, FERROX; left a person at R 1.5, right a car at R 8.
+**Not verified:** how the movement feels (seen only in stills), walking while eating, online guests, police and tanks, all other core, story and modes tests on this state.
