@@ -8318,3 +8318,9 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - **Files:** core/Monster/Monster.cs (StrideLength), core/Body/Mover.cs, Style.cs, test/BodyChecks.cs.
 - **Tests, on b10c200b:** core 962 passed, 0 failed; city all good; same all passed, sums unchanged; fight 1 FAILED: "rivals fight each other a quarter to a third of the time", 43 %, its limit is 42. Over 56 matches instead of its 14: 41 % with this run, 37 % on h33/join9 without it (earlier states, the same measure: 40 and 41). So the mean lies under the limit but close to it; whether the 4 points are chance or the run is NOT settled. Left red, the limit is the fight lane's.
 - **Not verified:** net_test, a real card, the sound of the quicker steps, GORMAUL and SKRITCH at a run (not touched).
+
+## 2026-12-26, 01:47 UTC, lead: verbs; sea, anim, ultra joined
+- **Joined:** h33/sea 41b3053d (a stroke for each species, bow wave), h33/anim (run of the small ones; R 0.6: 10 % without a foot, R 0.4 had 42), h33/ultra 25198519 (crowns in the shade, Ultra mirrors houses). Built after each. Gate and long tests not run on it yet. OPEN: fight "rivals fight each other" 43 % (limit 42), fight lane.
+- **Verbs (owner: "dancing dog", "breakdancing dog", and no list of combinations):** docs/VERBS.md; core/Make/Deed.cs (Verb, About, When, Moves, Deed, Verbs), core/Make/Verbs.txt (181 words), Thing.Deeds. Sixteen phrases with verbs tried before: 14 lost what they were to do.
+- **Tests:** test/make -- nature: all passed, three new ones. The game builds.
+- **Not verified / not there yet:** no phrase sets Thing.Deeds yet (story lane), nothing moves by Moves yet (anim lane), no deed does anything in the world (modes lane).
