@@ -8755,6 +8755,53 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **Films for the owner** from 81de6c40, Medium, drawn in software. Seen in them: the tail near the camera dissolves into dots, worst at night.
 - **Not verified:** long tests after e67c4d37; a real card; by ear; two real computers.
 
+## 2026-12-26 (07:05 UTC) Port, nature lane (branch h33/nature, on h33/join9 86fd1320): how a crown is built, the fall of a tree, meadow, earth, prints in snow
+- **Goal (lead):** trees and ground from 5 to 8. **NOT reached.** Blind marks, a new reader each round, the state of the evening before in the same set as a yardstick (before > now): round 2: near 5 > 6, middle distance 4 > 5, grass and ground 4 > 5, walking up 7 > 7, falling tree 3 > 5 (mean 4.6 > 5.6). Round 3, after more work: 4 > 5, 4 > 5, 4 > 4, 7 > 7, 2 > 4 (4.2 > 5.0). Round 1 had no yardstick (4, 5, 3, 6, 3) and cannot be compared. So: about one mark better than before, the readers differ by as much; round 3's changes are not shown to have gained anything.
+- **Crowns (core/Make/Plant.cs):** limbs carry side branches, those carry sprays of leaves that lie along their twig, in place of balls filled with cards; firs have tiers of hanging boughs with flat side shoots. The old limbs and their dice are untouched (falling things and test/same hang on them). New mesh for trees over 300 points high (924 to 1,056 triangles, bush 552, at most 64 of each kind); the others keep to their old triangles and are the first cards of the finer one, larger. assets/plants/leaves.png has three more cells (tools/port/sprays.py, the same CC0 leaves; the fir is drawn).
+- **Fall:** a standing tree no longer goes out one picture before the hit: the cut-out for the camera (another lane's rule, changed on the lead's word) now spares what stands beside or behind the monster. The stem bows for a quarter of the fall, breaks, springs straight; broken branches among the splinters. PlantsView.cs, plant.gdshader, leaffall.gdshader.
+- **Ground:** each triangle of a tuft is cut into seven slim blades from near, tufts mingle, flowers have petals (grass.gdshader); bare earth with stones and dead leaves in the meadow, the grass thin there, not on Low (city/ground.gdshader); bark with furrows. Footprints in snow (Sea/PrintsView.cs, sea/print.gdshader), fainter on carriageways: seen in one film at R 1.5.
+- **For tests:** demo/plants.tscn --portrait=1 (four kinds near, 30 m, 75 m, against the light); --late=seconds with --reel (snow that lies).
+- **Tests:** core 977 passed, 0 failed (MakePlantChecks knows the new mesh); test/same all passed, before and after; programs.sh PASS (High, 30 s). After these only shader lines were changed (flowers off bare earth; the game still starts and draws without a shader error). test/make: 5 FAILED, four of them (three about dances, one time limit) word for word the same on 86fd1320 without this work; the fifth (three meshes under 50 ms) was not reached there in the time given, the sound lane has logged it before. Low, Medium, High, Ultra looked at.
+- **Cost:** budget.sh street R 0.8 and R 8, now against 86fd1320: plants 0.33 against 0.31 ms and 0.41 against 0.40 ms, triangles of the picture the same (1.41 M, 1.49 M), 4 to 5 MB more video memory. Those places have little meadow: there one picture took 0.79 and 0.93 s in two runs against 0.81 s in one on the software renderer, so between nothing and 15 % more. A real card has to show it.
+- **Open, as the readers name it:** the fallen crown is small and slides along his belly, the trunk is hardly seen under him; firs right before the lens are still flat cards; lawns are thin blades on a flat photo, no edge towards paths; edges of the bare earth.
+- **Not verified:** a real card, phones, storm wind on the new crowns, burnt and ray-felled trees, prints of other monsters and sizes in snow, net play (nothing in its code changed).
+- Pictures: docs/art/port/nature3_before_after.jpg, nature3_fall.jpg. Commits 8992b202, 8cb34e8c, 13288850, 1446e304 and the one with this entry.
+## 2026-12-26 Port, test lane (h33/qa on h33/join9 86fd1320): stability, 197 hours of test play, the quit crash proved and mended
+
+**Goal (lead):** ten hours of test players over all modes, the Maker included; tonight's joined changes (e67c4d37..86fd1320) read for real bugs; the quit crash: a proof, or "not reproducible".
+
+**1. The quit crash is proved, and was two crashes.**
+- *Falling houses* (what 8fd26e74 guards): with the mesh workers slowed by 20 or 100 ms and the guard switched off, `demo/city.tscn` quit in the middle of a falling house ended with exit 139 in 19 of 20 runs; with the guard 0 of 20. So the guess was right and the mend holds. (The slowing was only in a scratch copy.)
+- *The first half second* (new, no trick needed): the game closed within its first 60 pictures ended with 139 in 22 of 60 starts, because the recordings were still being read on another thread. The guard did not cover that. Now `Crew.Run` waits for everything beside the picture that makes sounds, images or meshes: SoundBank, SeaTiles, SeaSpectrum, SkyShare, IslesView. After: 0 of 60.
+- Quit in the middle of 60 matches (free from R 0.4 to 400, duel, feast, survival, maker): 60 of 60 exit 0.
+- All of it headless on Linux. Not verified: a window, Windows, Mac, the packed game.
+
+**2. Test play.** New: `measure -- hours <first> <step> <minutes>`, tells only faults (`ONLY=maker` for one mode). 197 hours of play, 1,621 matches, rules without the engine: duel, feast, free from R 0.2, later stages, Survival, Maker with all ten ways to play and 40 odd wishes. No crash of the game, no number that is none, nobody under the ground, no step over 0.4 s, every match ended. (17 maker matches of these were broken off by my own tool, which gave one way to play no word.) Most hours were played before the last mends; the last 80 with all but the flare.
+- In the engine without a window: 150 minutes over 13 matches from R 0.4 to 2.3e8, 8 Maker and 3 Survival nights: no error, no trend in memory. Not in that: a real card.
+- Reported and left: a hero of R 900 in a duel stood for 30 s in the shallows. The menu ends at R 20.
+
+**3. Found and mended** (each failed before, passes now; godot/test/FreeChecks.cs, 6 checks)
+- Maker: whoever was let down in the sea, let go inside a wall, or had a thing fall on her could never move again (core/Modes/Survival.cs, Walk).
+- Maker: a caught or beaten monster came back for a car alarm or a flare and hunted again (Survival.cs, Lure).
+- Maker: something heavier than 12 kg in the hands was a wall for whoever carried it (Maker.cs, Solid).
+- Maker's panel: an error in every picture in a window under about 143 points high (MakerPanel.cs).
+
+**4. For other lanes**
+- fight: "wins most Normal duels, more on Easy, fewer on Hard": 57 / 52 / 31 %. DuelEdge was changed in this range and, as its log says, not measured again.
+- modes or core: a good player needs 1.66 times the web's time at R 16 (limit 1.5).
+- build: make, 5 of 132 fail: two time limits (three parts ran at once), a foot in the horse's backflip, the snake leaves its place, the cost of a dance step.
+- No clear bug by reading in Statics, Openings, Herds, HouseView, StirView, Deeds. Not read closely: core/Make (words, cards), shaders, sound recipes.
+
+**Tests on 22882316:** city 50, same 24, sound 23, fight 104, story 79, net 786, net_fights 84, net_giants 84, net_houses 60, quality 22, core 983, perf 18, scale 28: 0 failed. modes 84 passed 2 FAILED, make 127 passed 5 FAILED (above). I did not run these two on 86fd1320 alone; `same` still gives the stored sums and my changes touch only Survival and the Maker, so the two in modes cannot be mine; make was not touched.
+**Commits:** fe942bdc, 235352c3, 22882316.
+
+## 2026-12-26 (07:09 UTC) Port, speed lane: what the night had made slower
+- Goal (lead): longest steps, garbage, start of a match, memory, free play at six sizes, fights of four, Maker with 40 things against e67c4d37; mend or name the lane; Low for weak computers; nothing may look worse.
+- Commits: f8d3e3d0 (whales), 556879cf (Maker), fdcc2fa1 (Look/Breath.cs, small collections), 05aaba4e and 4e5815c8 (measuring scene: four, maker), 93ede5fa (boats, proof), e20084d8 (list of sagging houses), budget.sh, the sea on Low. Numbers: docs/PORT_SPEED.md, first section on 2026-12-26.
+- The three commits joined before they were tested: boats (771151f0) 234,000 left out, 0 would have been seen; head lamps (91870502) the same picture point for point; display texts (84b8e782) look right in Free Play and Feast at the start, the clock itself was not on either picture.
+- Tests: same all passed; core 977 passed; scale all passed; modes 2 FAIL, both already on 86fd1320 (Normal duels 57 / 52 / 31 %, doubling 1.66 at R 16).
+- Not verified: anything on a real card or a player's processor; the lighter sea in motion; how long collections took on a PC with another cache; the story with Breath was only started (chapter 1, no error).
+- Open: 16 late programs in chapter deep; chapters isles, world, solar, horizon; Survival.
 ## 2026-12-26 05:35 UTC (h33/late): the hero's tail without dots; far sizes, second pass finished
 
 - **Tail** (`kaiju_skin.gdshader`, sheet `docs/art/port/tail_dots.jpg`, same pictures before and after): in the film I took it was no dissolving at the lens but glitter: wet hide is nearly a mirror, and each scale of a few points shone alone. Where scales are small in the picture their relief is read coarser and the shine is wider, for all monsters with this shader. The cut at the lens is now a clean edge as well (`kaiju_lens.gdshaderinc`), and a rival before the hero gets a clean oval opening. Films, Medium, seed 6, R 4 at 22:00 and R 8 at 17:00, ten pictures each: no dots.
@@ -8773,6 +8820,19 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **game/Ui/MakerHud.cs, Hud.cs, HudState.cs, GameLink.cs, SurvivalGame.cs, UiSettings.cs:** drawing of it; the keys at the foot give way to the letters.
 - **Tests:** test Typed 19 passed, 0 failed (60 offers all understood); interface demo 116 PASS, 0 FAIL (before the last small change: half words); tour maker in the real game with --pad after it: all ok (wheel, then "o" + RB + RT makes an ox); with keys before it: all ok up to the title (cut off by my time limit before the last line). test/modes: still running at this entry. Pictures: docs/art/port/maker_words.jpg.
 - **Not verified:** a real gamepad in a hand (only sent events), a gamepad whose guard button was changed, two makers over the net.
+
+## 2026-12-26 07:15 UTC, h33/ui: a newcomer's first ten minutes in every mode, and the end pages
+- **Goal (lead):** films of a newcomer in every mode of the menu, mend the three worst places; end pages of all modes.
+- **Filmed** (tools/port/play.sh, up to 600 s of play, 960x540, one run each): Maker, Survival, Duel, Feast, Free Play, Story chapter 1. **Not filmed: Together.**
+- **Mended:** (1) a lost game taught nothing: every lost Duel, Free Play, Survival, Maker and a poor Feast now gives one sentence "Next time", chosen from what was not tried (Words.Next). (2) Survival showed all five keys always and warned in two places at once: only the keys of use now, one sentence at a time. (3) Maker never said how it is won: the first line now says "Catch FERROX or drive it off", the first hit explains the bar of nerve, the key T Make stands with the others.
+- **End pages:** Maker's page had the word "Caught!" shining through from behind (never looked at before): gone; it lists what was made; portraits say "Caught by" or "You"; fewer numbers.
+- **Also:** in Feast the hint said "before your rivals do" with no rivals there; names under the powers ran into each other in small windows; the price reads "make for 57" with the Enter key.
+- **PlayDriver:** types things in Maker like a newcomer; --end=off, caught, rescued, late brings a night to that end to look at its page.
+- **One blind judge (pictures only, one reader):** text entry 7, screen in play 6, end pages 6. The goal of 8 was NOT reached. Its five points were then answered as far as listed above; the result was not judged again.
+- **Tests, final state:** test 996 passed, 0 failed; fight all passed; story all passed; interface demo and pad tour: see the end of this entry. **test/modes: 2 FAILED** ("wins most Normal duels ... 57 / 52 / 31 %", "doubles in at most 1.5 times the web's time ... 1.66 at R 16"): in core/ this branch only adds Typed.cs, which these checks do not use, so I infer they come from 86fd1320; not run there.
+- **Open:** Maker has no stars or best time; the story player stood at a rock for about 100 s in chapter 1 (92 to 197 s; its steering or the rock, cause not looked for); in Feast he spent the last five minutes mostly at sea (7 % eaten).
+- **Not verified:** Together, the changed "Next time" sentences for Feast and for a time-up defeat on screen, a "late" rescue page, a real card, a real gamepad, sound.
+- **Last run:** interface demo 116 lines PASS, 0 FAIL; tour maker --pad 10 ok, 0 bad. Pictures: docs/art/port/newcomer_ends.jpg (before, after).
 ## 2026-12-26, port, online lane (branch h33/online), step 20: the big fish and the clock
 - Goal (lead session): the big fish strays up to 9.7 m between host and guest; the clocks drift apart.
 - **The fish.** It turns tightly round the hero and rests after a bite. A guest left `Wound` before it had noted that rest (`mercy`), so its fish bit again sooner and went the other way round; and it was seldom set right, because the friend is far from it. The guest notes the rest now, and the host tells of the fish often, wherever the friend is (Shore.cs, StoryNet.cs). net_test story spawn, average / most, metres: seeds 1 to 9 without 7: 0.06 to 0.27 / 0.7 to 1.6; with the newsreel seed 1 0.78 / 2.9 before, 0.18 / 0.7 now, seeds 2 to 4 0.07 to 0.12 / 1.1.
@@ -8872,6 +8932,59 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Tests, this state:** same 24, net_houses 64, net_giants 84, city 50, core 977, scale 28, perf 18 passed; Breaking at most 0.053 ms a step; modes 85 passed, 1 FAILED: "on the meadow this test player wins most Normal duels" 57 / 52 / 31 %; see the next line. net_houses failed once beside other tests (behind the picture in 2.4 %, limit 2) and passed alone.
 - **Open:** at R 4 the rubble is a flat carpet, a higher heap is wanted; at R 20 some torn houses stand as roofless boxes; at R 60 hardly a tower is seen to fall; neighbours keep no lasting damage (cracks, lost windows).
 - **Not tested:** real card, High, Low, night, snow; programs.sh; the last change of the sliver rule was not filmed.
+
+## 2026-12-26 (07:20 UTC) Port, nature lane (branch h33/nature): the clump that hung in the air at R 1.5
+- **Goal (lead, from the play lane's film):** a clump of the crown hangs for about 0.9 s after the trunk is bitten through.
+- **Cause:** not the bite. The tree was a standing one before the camera: the cut-out took its stem and lower crown, the rule that lets clumps go with their stem left out the topmost one (its number is 0) and looked at one point of the stem only. Now every leaf, limb and stem above a cut-away piece goes too (four points of the stem). shaders/plants/plant.gdshader.
+- **Seen:** the play lane's film again (`ONLY=films bash tools/port/round.sh OUT trees`): no clump in the air in any picture; the tree before the camera goes as a whole, between two pictures. docs/art/port/nature3_no_clump.jpg, above 86fd1320, below now.
+- **Tests:** ShaderChecks and MakePlantChecks passed, no shader error in the film. Not run again: whole core, programs.sh. Not verified: other sizes, other angles, cost of the four points for each corner.
+## 2026-12-26, port, play lane (branch h33/play), part 14: second round of marks, Maker mode, typed things, long matches
+
+**Goal (lead):** all areas of docs/POLISH.md again on 86fd1320, two new ones; then long matches of every mode; no more series for win rates (the owner judges balance).
+**Result:** docs/POLISH.md (newest on top), docs/LONG_MATCHES.md (12 points, worst first). **Files:** those two, docs/art/port/round, docs/art/port/long.
+**Tests:** build 0 errors. 21 films of the round: 20 exit 0, `continent` exit 134 (abort while quitting, after the script). camtown.sh 10 of 10 exit 0. test/perf: no FAIL. test/sound: no FAIL. modes maker 24: table in POLISH.md. Films of long matches: 6, all exit 0.
+**Wrong and taken back:** "FERROX hangs over his shadow" (05:45 UTC) came from pictures too small; enlarged and by the numbers his standing foot is on the ground. "Goal done but its star dark" (story 2) was the page still lighting its stars.
+**Not verified:** point 3 of LONG_MATCHES by a person; Together, story from chapter 3 on; a real card. **Commits:** 35730204 and the one with this entry.
+## 2026-12-26 (07:20 UTC) Port, speed lane: what the night had made slower
+- Goal (lead): longest steps, garbage, start of a match, memory, free play at six sizes, fights of four, Maker with 40 things against e67c4d37; mend or name the lane; Low for weak computers; nothing may look worse.
+- Commits: f8d3e3d0 (whales), 556879cf (Maker), fdcc2fa1 (Look/Breath.cs, small collections), 05aaba4e and 4e5815c8 (measuring scene: four, maker), 93ede5fa (boats, proof), e20084d8 (list of sagging houses), budget.sh, the sea on Low. Numbers: docs/PORT_SPEED.md, first section on 2026-12-26.
+- The three commits joined before they were tested: boats (771151f0) 234,000 left out, 0 would have been seen; head lamps (91870502) the same picture point for point; display texts (84b8e782) look right in Free Play and Feast at the start, the clock itself was not on either picture.
+- Tests: same all passed; core 977 passed; scale all passed; modes 2 FAIL, both already on 86fd1320 (Normal duels 57 / 52 / 31 %, doubling 1.66 at R 16).
+- Not verified: anything on a real card or a player's processor; the lighter sea in motion; how long collections took on a PC with another cache; the story with Breath was only started (chapter 1, no error).
+- Open: 16 late programs in chapter deep; chapters isles, world, solar, horizon; Survival.
+
+## 2026-12-26 07:10 UTC, lead: a night of joining, port/next = d38ef397
+
+- Joined since 621fd83d into h33/join9: late, anim, ui, modes, online, speed, qa, ultra, build, story, audio, fx, pc, sky, sea, city, fight, play, nature. Owner's words of the night: at most 75 % of the week's limit (I stop at 70 %; it stood at 50 % at 06:43); a limit for quantities; shared rides; typed things with friends; voice and text chat; Windows with Mac in one match in the next playable version; a mode where one player is the monster ("Hunted": glow and lock only in direct sight; the people see no dot, arrow or distance); balance is judged by the owner. No package tonight.
+- Gate on d38ef397: core 1008, city 50, sound 28, same 24, loose pass; pushed to port/next. godot/test/make: nature 32, dances 9, rest 97 PASS and 2 FAIL (open wings of the dragon; dragon without ears; city lane has both).
+- Long tests on 450d1a11 (before sky, late 2, ultra, online, sea, city): net_test 855, scale 28, perf 18 pass; story 78 and 1 FAIL (titans: a run on Hard of 1500 s), fight 103 and 1 FAIL (rivals fight each other 43 %, limit 42), modes 84 and 2 FAIL (duels Easy 57 / Normal 52 / Hard 31 %; a newcomer 1.77 times the web at R 1024). All handed to lanes. Not repeated on d38ef397.
+- Mine: who sits at the helm steers, by one rule in the engine (Doings.Helms, 0153a796); two checks took a grip in place of the helm. One value in Told.cs for a deed's object.
+- Mistakes of mine: 1c37ca26 was pushed with marks of a conflict in Herds.cs and did not build (mended a minute later, 3bd3b946); lanes were joined while a gate ran. The join script now refuses while checks run, and the script that commits refuses marks of a conflict.
+- After the gate: nature, qa, play, ui, pc, fight, speed, modes joined (d594cf96), built, NOT checked yet.
+- Not verified: any picture of the joined state seen by me; a real graphics card, microphone, ears, Mac, two real computers.
+- Added to part 48: the failing duel check fails on join9 86fd1320 without this work too, with the same numbers (57 / 52 / 31 %).
+
+## 2026-12-26 (07:12 UTC) Port, buildings lane, part 49: titans, the run that never ended
+- Goal (lead): "titans: nobody is ever stuck" red on join9 450d1a11, longest 1500 s; find why, no tuning, no looser check. Base: join9 d38ef397 merged.
+- **Seed 36, Normal** (not Hard). Tool: test/story -- hang <chapter> <each> [seed] [seconds between lines].
+- **Cause:** the chapter ends only when the hero stands at 35 % health or more (StoryRun.Calm). Hero 31 %, GORMAUL 11 %. Nobody heals while a foe is within 30 body lengths (Tuning.HuntedNear), 3400 m at R 114, but Titans.Leash turns the rival back at 1100 m from the middle: it cannot be shaken off. The hero waited at sea, the rival ran to and fro at its leash for 20 minutes. A person can get into this as well.
+- **Whose:** the trap is older; the footfall rule only led seed 36 into it: 48 runs on 08bcb99e (before that rule) none hung, 48 with it one.
+- **Mended:** Brawl.Shaken, no limit by default; Titans.Temper sets 900 m, which is 30 lengths at the size the chapter begins with.
+- **Results:** seed 36 won after 233 s; 48 runs (24 Normal, 24 Hard): none hangs, longest 317 s; Hard lost 1 of 24, before the mend 4, on 08bcb99e 2: healing out at sea makes Hard a little easier, or chance. Story 79 passed, 0 failed; same 24 passed.
+- **fight: 100 passed, 4 FAILED** (species: Ferrox 68 %, Gormaul 38 %; pairs: Ferrox-Skritch 84 %; company 47/46/47 s; grab: tearing free 0 times). Shaken is without limit there, so most likely from the merged base; join9 d38ef397 alone was NOT run.
+
+
+## 2026-12-26 - Effects lane, step 31 (branch h33/fx): the glow round a person in the monster's sight
+
+**Goal (lead):** online Survival with one player as the monster: a just perceivable red warmth round a human player in direct sight, stronger the longer the sight holds, gone within 0.3 s, never through walls, a quiet sign for the one aimed at; at R 1, 4, 12, on Low, day, night, in a crowd; at most three.
+
+**The call:** `Fx.Sighted(int person, Vector3 foot, float strength, bool locked, float tall = 1.75f)`, in every picture for everybody in sight. `person` = any number that stays the same; whoever is not named any more cools down in 0.3 s. If more than three are named, the strongest stay, the locked one first. WHO is in sight, and that strength grows with time, is the online lane's half: nothing calls it in the game yet.
+
+**Files:** `godot/game/Fx/FxSighted.cs` (new: three leaves, warmed up at loading), `godot/shaders/fx/sighted.gdshader` (new: stands slightly behind the person, tested against depth, no light, no interface; far away the rim keeps 1.3 % of the picture's height), `Fx.cs` (two calls), `FxGame.cs` (strip `--what=sight`), sheet `docs/art/port/fx_step31_sighted.jpg` (Low quality; each picture has an enlarged piece; two at full strength, one of them locked, the third at half). No borrowed work.
+
+**Checks:** build 0 errors; `tools/port/loose.sh` PASS; six films on Low without errors, all effects together 0.09 to 0.19 ms on average, 0.39 ms at most (software card). First version was too strong and looked like a box at R 4 and 12 by day: strength about halved, edge made round.
+
+**Not verified:** the movement and the 0.3 s fading by eye (single pictures only); a wall in front (people in front do cover it, a wall goes through the same depth test); the sight job on High after the last change; a real card; a real online round; no blind judge.
 
 ## 2026-12-26, port, online lane (branch h33/online), step 23: Hunted, and the voices joined with the sound lane
 - Goal (lead session, wish of the owner): online Survival in which one player is the monster and perceives players only in plain sight; no signs that give anybody away; the voices through the sound lane's speech.

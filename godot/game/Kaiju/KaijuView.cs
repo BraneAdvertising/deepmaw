@@ -97,15 +97,18 @@ public partial class KaijuView : Node3D
         if (mv.Shrunk != null || it.Down) { it.Down = mv.Shrunk != null; for (int i = 0; i < turn.Length; i++) body.SetBonePoseScale(i, Vector3.One * (mv.Shrunk?[i] ?? 1)); }   /* going down a throat (core/Body/Mover.Swallow.cs) */
         if (mv.Lick != 1 || it.Licks) { it.Licks = mv.Lick != 1; if (it.Tongue == -2) it.Tongue = body.FindBone("tongue_1"); if (it.Tongue >= 0) body.SetBonePoseScale(it.Tongue, new Vector3(1, 1, mv.Lick)); }
         if (mv.Chews != chews) { chews = mv.Chews; var q = mv.ChewAt; Chewed?.Invoke(m, new Vector3(q.X, q.Y, q.Z), mv.ChewSize, (FoodKind)mv.ChewKind); }
-        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, m.In.Run, dt);
+        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0 || rises, m.SpeedNow / r, m.In.Run, dt);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
     /// <summary>Who lies beaten in deep water floats on it: flat on its back at the depth of a swimmer it was out of sight, and nobody saw it end. For the picture only; the rules keep it where it was.</summary>
     float Buoy(float y, float r, float dt)
     {
-        bool lies = enter == null && m.Alive && m.Depth > 1.2f * r && m.Depth < 1e8f && Fighter is { } f && (f.Down > 0 || f.Holder >= 0 && World()?.Fights?[f.Holder] is { Finish: Finish.Gnaw or Finish.Harvest }); float to = lies ? Mathf.Clamp(-0.42f * r - y, 0, 0.9f * r) : 0; return buoy = to == 0 && buoy < 0.002f * r ? 0 : Num.Damp(buoy, to, 5, dt);
+        bool lies = enter == null && m.Alive && m.Depth > 1.2f * r && m.Depth < 1e8f && Fighter is { } f && (f.Down > 0 || f.Holder >= 0 && World()?.Fights?[f.Holder] is { Finish: Finish.Gnaw or Finish.Harvest }); float to = lies ? Mathf.Clamp(-0.42f * r - y, 0, 0.9f * r) : 0;
+        /* FERROX holds his prey at the length of his arm, and swimming the arm was under water: he stands up on his jets for it, and what he holds comes with him */ rises = false; if (enter == null && m.Alive && Fighter is { } own) { if (Burns(own)) { rises = true; to = 0.8f * r; } else if (own.Holder >= 0 && World()?.Fights?[own.Holder] is { } holder && Burns(holder)) to = 0.8f * holder.M.R; }
+        return buoy = to == 0 && buoy < 0.002f * r ? 0 : Num.Damp(buoy, to, 5, dt);
     }
-    float buoy;
+    static bool Burns(Fighter f) => f.Attack == Attack.Seize && f.Phase == Phase.Hold && f.Finish == Finish.Harvest && f.M.Depth > 1.2f * f.M.R && f.M.Depth < 1e8f;
+    float buoy; bool rises;
     /// <summary>In the jaws of somebody it gets less and less (fight lane, core/Combat/Finishers.cs).</summary>
     float Left(out Vector3? mouth)
     {
