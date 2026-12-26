@@ -30,7 +30,7 @@ public sealed partial class Mover
     float leapT = 9, vault, vaultU; /* the leap: 0 to 1 in the air, to 1.45 the landing; how far the legs are off the ground; the rules only slide it along */
     void Vault(Monster m, Fighter f, float r, float dt)
     {
-        vault = 0; float whole = Tuning.DashTime * Tuning.SizeTime(r); if (!Gnaws || f == null || m.Air || Swim > 0.3f || lying > 0) { leapT = 9; return; }
+        vault = 0; float whole = Tuning.DashLast(r); if (!Gnaws || f == null || m.Air || Swim > 0.3f || lying > 0) { leapT = 9; return; }
         if (f.DashT > 0) leapT = Num.Clamp01(1 - f.DashT / whole); else if (leapT < 1) leapT = 1; else if (leapT < 9) leapT += dt / whole; if (leapT > 1.45f) { leapT = 9; return; } vaultU = MathF.Min(1, leapT); vault = Num.Smooth(0.03f, 0.16f, leapT) * (1 - Num.Smooth(1, 1.12f, leapT));
     }
     bool Slams => Strokes % 3 == 0 && mine != null && mine.Parts.ArmLeft(true) && mine.Parts.ArmLeft(false);

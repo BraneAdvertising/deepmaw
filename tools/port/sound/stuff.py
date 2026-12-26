@@ -72,16 +72,17 @@ def stuffs():
     P.save()
 FAMILY = dict(horse=['call_horse_1', 'call_horse_2'], cow=['call_cow_1', 'call_cow_2', 'call_cow_3', 'call_cow_4'], pig=['call_pig_1', 'call_pig_2'], goat=['call_goat_1', 'call_goat_2', 'call_goat_3'], duck=['call_duck_1', 'call_duck_2'], goose=['call_goose_1'], owl=['call_owl_1', 'call_owl_2', 'call_owl_3'], frog=['call_frog_1'],
   cat=['call_cat_1', 'call_cat_2', 'call_cat_3'], hen=['call_hen_1', 'call_hen_2'], raven=['call_raven_1'], pigeon=['call_pigeon_1', 'call_pigeon_2'], mouse=['call_mouse_1', 'call_mouse_2'], parrot=['call_parrot_1', 'call_parrot_2'], dog=['call_dog_1', 'call_dog_2', 'call_dog_3'],
-  lion=['beast_lion_lament_1', 'beast_lion_lament_3', 'beast_lion_fight_1'], monkey=['ape_howler_chorus'], wolf=['call_wolf_1'], bear=['call_bear_1', 'call_bear_2', 'call_bear_3'], deer=['call_deer_1', 'call_deer_2'], fawn=['call_fawn_1', 'call_fawn_2', 'call_fawn_3'], fox=['call_fox_1', 'call_fox_2', 'call_fox_3'], crocodile=['call_crocodile_1', 'call_crocodile_2'], eagle=['call_eagle_1'], gull=['call_gull_1'], dolphin=['call_dolphin_1', 'call_dolphin_2'], whale=['call_whale_1', 'call_whale_2', 'call_whale_3', 'call_whale_4'], swan=['call_swan_1', 'call_swan_2'], rooster=['farm_rooster_1', 'farm_rooster_2'], dinosaur=['dragon_tube_1', 'dragon_tube_2'])
+  lion=['beast_lion_lament_1', 'beast_lion_lament_3', 'beast_lion_fight_1'], monkey=['ape_howler_chorus'], wolf=['call_wolf_1'], donkey=['call_donkey_1'], camel=['call_camel_1', 'call_camel_2', 'call_camel_3'], chimpanzee=['call_chimp_1', 'call_chimp_2', 'call_chimp_3'], peacock=['call_peacock_1', 'call_peacock_2'], elephant=['call_elephant_1'], rabbit=['call_rabbit_1'], bear=['call_bear_1', 'call_bear_2', 'call_bear_3'], deer=['call_deer_1', 'call_deer_2'], fawn=['call_fawn_1', 'call_fawn_2', 'call_fawn_3'], fox=['call_fox_1', 'call_fox_2', 'call_fox_3'], crocodile=['call_crocodile_1', 'call_crocodile_2'], eagle=['call_eagle_1'], gull=['call_gull_1'], dolphin=['call_dolphin_1', 'call_dolphin_2'], whale=['call_whale_1', 'call_whale_2', 'call_whale_3', 'call_whale_4'], swan=['call_swan_1', 'call_swan_2'], rooster=['farm_rooster_1', 'farm_rooster_2'], dinosaur=['dragon_tube_1', 'dragon_tube_2'])
 def calls():
     P = Pack('calls'); sh = src('farm_sheep')
     for f, l in FAMILY.items():
-        for t, n in enumerate(l): P.add(f'call.{f}:{t}', src(n)[:int(4 * SR)])
-    # built from near relatives, lower and slower; nothing of the animal itself was to be had
-    for t, n in enumerate(FAMILY['horse']):
-        x = src(n); P.add(f'call.donkey:{t}', mix([(0, .7, unit(rate(x[:int(.45 * SR)], .95))), (.5, 1, unit(rate(x[:int(.6 * SR)], .60))), (1.55, .7, unit(rate(x[int(.3 * SR):int(.75 * SR)], .92))), (2.08, .9, unit(rate(x[int(.2 * SR):int(.8 * SR)], .56)))]))   # in and out, high and low
-        P.add(f'call.zebra:{t}', mix([(.42 * i, 1 - .15 * i, unit(rate(x[int((.1 + .3 * i) * SR):int((.38 + .3 * i) * SR)], .84))) for i in range(4)]))   # short barks
-    for t, n in enumerate(FAMILY['cow']): P.add(f'call.camel:{t}', rate(src(n)[:int(1.9 * SR)], .70, .56))
+        for t, n in enumerate(l): P.add(f'call.{f}:{t}', src(n)[:int(6 * SR)])
+    # built from near relatives, or from what is known of it; nothing of the animal itself was to be had
+    for t, n in enumerate(FAMILY['horse']): x = src(n); P.add(f'call.zebra:{t}', mix([(.42 * i, 1 - .15 * i, unit(rate(x[int((.1 + .3 * i) * SR):int((.38 + .3 * i) * SR)], .84))) for i in range(4)]))   # short barks
+    x = src('call_donkey_1'); P.add('call.penguin:0', unit(rate(x[int(1.5 * SR):int(4.6 * SR)], 1.45))); P.add('call.penguin:1', unit(rate(x[int(2.5 * SR):int(5.4 * SR)], 1.6)))   # the jackass penguin has its name from its bray
+    for t in (0, 1): P.add(f'call.panda:{t}', rate(src('call_goat_%d' % (2 + t)), .86, .74))   # pandas bleat
+    for t in (0, 1): P.add(f'call.gorilla:{t}', mix([(i * (.105 + .012 * t), .55 + .45 * np.sin(np.pi * (i + 1) / 12), unit(band(thump(rng, .34 + .05 * (i % 2), .12), 90, 700))) for i in range(11)]))   # it beats its chest
+    for t in (0, 1): d = 1.5 + .5 * t; P.add(f'call.snake:{t}', unit(band(noise(rng, d), 2400, 9500)) * np.interp(np.linspace(0, 1, int(d * SR)), [0, .08, .3, .8, 1], [0, 1, .75, .6, 0]))   # a hiss is noise and nothing else
     for t, x in enumerate((sh[:int(1.0 * SR)], sh[int(1.4 * SR):int(2.9 * SR)], sh[int(3.25 * SR):])): P.add(f'call.sheep:{t}', band(x, 200))
     P.save()
 if __name__ == '__main__':

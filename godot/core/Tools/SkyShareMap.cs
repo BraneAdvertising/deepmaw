@@ -25,6 +25,17 @@ public sealed class SkyShareMap
         float k = N / Side; int i = (int)MathF.Floor((x - X) * k + N * 0.5f), j = (int)MathF.Floor((z - Z) * k + N * 0.5f), r = Math.Max(1, (int)(reach * k)); if (i < r || j < r || i >= N - r || j >= N - r) return 1; float sum = 0; int n = 0; for (int b = j - r; b <= j + r; b++) for (int a = i - r; a <= i + r; a++) { sum += over[b * N + a]; n++; }
         return MathF.Exp(-MathF.Max(0, sum / n - MathF.Max(0, y - ground[j * N + i])) / reach);
     }
+    /// <summary>Does a house stand between this place and the sun? 0 in the sun .. 1 in the shade: asked at five points of a body of radius r, so that it comes softly as the body walks into it.</summary>
+    public float Shaded(float x, float y, float z, float r, float sx, float sy, float sz)
+    {
+        float flat = MathF.Sqrt(sx * sx + sz * sz), k = N / Side; if (sy <= 0.02f || flat < 0.05f) return 0; float dx = sx / flat, dz = sz / flat, rise = sy / flat; int hit = 0;
+        for (int q = 0; q < 5; q++)
+        {
+            float px = x + (q == 1 ? r : q == 2 ? -r : 0), pz = z + (q == 3 ? r : q == 4 ? -r : 0); for (float s = 3; s < 260; s += 3)
+            { int i = (int)MathF.Floor((px + dx * s - X) * k + N * 0.5f), j = (int)MathF.Floor((pz + dz * s - Z) * k + N * 0.5f); if (i < 0 || j < 0 || i >= N || j >= N) break; if (over[j * N + i] > 2 && ground[j * N + i] + over[j * N + i] > y + s * rise) { hit++; break; } }
+        }
+        return hit / 5f;
+    }
     /// <summary>Writes Halves: two numbers of 16 bits for each square, for the card.</summary>
     public void Pack() { for (int k = 0; k < over.Length; k++) { BitConverter.TryWriteBytes(Halves.AsSpan(k * 4), (Half)over[k]); BitConverter.TryWriteBytes(Halves.AsSpan(k * 4 + 2), (Half)ground[k]); } }
 }
