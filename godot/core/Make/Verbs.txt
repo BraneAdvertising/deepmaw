@@ -216,3 +216,5 @@ light up, light itself, glow: Shine
 turn on, switch on: Shine Told
 hover: bob=0.05 beat=0.5
 comb, brush, brush hair, brush teeth, comb hair, wash itself, groom, preen: Clean Itself beat=1.5 nod=0.1
+change colour, change color, change colours, change shape: Become Itself
+launch, blast off, lift off: Go Sky
