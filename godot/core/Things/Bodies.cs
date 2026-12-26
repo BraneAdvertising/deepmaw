@@ -77,7 +77,7 @@ public sealed class Bodies
         Knocks.Clear(); for (int i = All.Count - 1; i >= 0; i--) if (All[i].Gone) All.RemoveAt(i);
         foreach (var b in All)
         {
-            b.Was = b.At; b.WasTurn = b.Turn; b.Age += dt; b.broke -= dt; if (b.Rests || b.Held) continue; b.Speed += new V(0, -Gravity * dt, 0); float top = MathF.Max(8, 0.45f * b.Half.Length / dt); if (b.Speed.Length > top) b.Speed *= top / b.Speed.Length; if (b.Spin.Length > 9) b.Spin *= 9 / b.Spin.Length;
+            b.Was = b.At; b.WasTurn = b.Turn; b.Age += dt; b.broke -= dt; if (b.Rests || b.Held) continue; b.Speed += new V(0, -Gravity * dt, 0); float top = MathF.Max(26, 0.45f * b.Half.Length / dt); if (b.Speed.Length > top) b.Speed *= top / b.Speed.Length; if (b.Spin.Length > 9) b.Spin *= 9 / b.Spin.Length;
             b.At += b.Speed * dt; b.Turn = Spun(b.Turn, b.Spin * dt); V c = b.Centre; float x = c.X, z = c.Z, r = MathF.Min(b.Half.X, b.Half.Z); ground.Walls(ref x, ref z, r, b.Foot + 0.15f, b.Top); float px = x - c.X, pz = z - c.Z, d = MathF.Sqrt(px * px + pz * pz);
             if (d > 1e-5f) { px /= d; pz /= d; b.At += new V(px * d, 0, pz * d); float v = b.Speed.X * px + b.Speed.Z * pz; if (v < 0) { if (v < -2) Knocks.Add(new(b.Id, -1, c - new V(px * r, 0, pz * r), -v)); b.Speed -= new V(px * 1.25f * v, 0, pz * 1.25f * v); } }
         }
