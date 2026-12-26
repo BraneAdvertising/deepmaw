@@ -9768,3 +9768,10 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
   1. World/PlantsView.cs, Tread (line 106, since f7acdd47): it calls Lay(j) while buf is the short working buffer; Stand puts buf = still around the same call. IndexOutOfRange, 4 times in one match, whenever the short buffer is too short; else the numbers go into the wrong buffer. The rest of that picture's Stage.Draw is skipped. Proposed: in Tread, only if j < ready, buf = still before Lay and back after it. Not tried.
   2. "Handle is not initialized", 457 times, in 1 of 12 guest starts, while the monsters' models were loaded (Ahead.Copy, KaijuPack.Of); the match went on. Not seen again in the 11 other starts (5 of them as unlimited as the faulty one). Said to be mended on 24 December; it is not quite. Cause not found.
 - **Not verified:** a real card; Together with a guest that draws; a dive in Free Play or Together was not looked for; Together on Low and Medium.
+
+## 2026-12-26 (12:42 UTC) Port, lead session: port/next is 024e4960; a trodden tree
+- **Gate on 024e4960 passed, port/next pushed 12:37:** core 1071/0, sound 32/0, same 26/0, city 50/0, loose, shaders, houses online, make 35/0, 9/0, 100/0. In it: fights rounds two and three, raised heaps, cyclones, hollow vehicles, Windows with a Mac. Long tests running.
+- **Mended (found by the speed lane):** PlantsView.Tread wrote a trodden tree with the falling trees' buffer in place: IndexOutOfRange (the rest of that picture's drawing was skipped) or wrong numbers. By reading and building only; no picture of it yet, the nature lane looks at felled trees next.
+- **Houses on ARM against Intel after the mended rubble:** 89 of 89 lines equal (online lane).
+- **Joined, not checked as a whole:** fx 778dd8be (prey goes into the mouth at nearly full size; reader R 1.5 / R 8: DEEPMAW 5/6, SKRITCH 4/4, GORMAUL 5/6, FERROX 4/4, SKRITCH mended after it), speed 3f025120 (ten chapter runs and Together: 0 programs in play), late c26def87 (storm from its edge).
+- **Open:** "Handle is not initialized" in 1 of 12 guest starts; the speed lane provokes it with a collector that runs while loading.
