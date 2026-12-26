@@ -16,7 +16,7 @@ thin: skinny, slim, slender, narrow, lanky, lean
 # stuff
 wooden: wood, oaken, oak, pine, ~wicker, ~bamboo
 stone: rocky, ~concrete, ~brick, granite
-metal: metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome
+metal: robot, robotic, mechanical, metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome
 golden: gold, gilded
 glass: glassy
 ice: icy, ~snow, ~snowy
