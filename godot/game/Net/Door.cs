@@ -24,7 +24,7 @@ public sealed class Door
         if (!there || u.GetDeviceCount() == 0 || u.GetGateway() is not { } g || !g.IsValidGateway()) { State = cut ? Is.Shared : Is.Silent; return; }   // a router whose own address nobody can reach counts as cut off for the engine
         bool ends = u.AddPortMapping(_port, _port, what, "UDP", Lease) == (int)Upnp.UpnpResult.Success; if (!ends) { Remember(_port); if (u.AddPortMapping(_port, _port, what, "UDP", 0) != (int)Upnp.UpnpResult.Success) { Remember(0); State = Is.Refused; return; } }
         lock (_one) { _router = u; if (_closed) { Shut(); return; } } _outside = u.QueryExternalAddress(); State = _outside.Length == 0 ? Is.Refused : Inner(_outside) ? Is.Shared : Is.Open;
-        while (ends) { System.Threading.Thread.Sleep(Lease * 500); lock (_one) { if (_closed || _router == null) return; _router.AddPortMapping(_port, _port, what, "UDP", Lease); } }
+        while (true) { System.Threading.Thread.Sleep(Lease * 500); lock (_one) { if (_closed || _router == null) return; if (ends) _router.AddPortMapping(_port, _port, what, "UDP", Lease); /* some providers give a house a new address every day */ string now = _router.QueryExternalAddress(); if (now.Length > 0 && now != _outside) { _outside = now; State = Inner(now) ? Is.Shared : Is.Open; } } }
     }
     private static void Remember(int port) { if (port == 0) { if (FileAccess.FileExists(Left)) DirAccess.RemoveAbsolute(Left); return; } using var f = FileAccess.Open(Left, FileAccess.ModeFlags.Write); f?.StoreString(port.ToString()); }
     /// <summary>A rule without an end that a crash has left in the router goes now. Does nothing when there is none.</summary>
