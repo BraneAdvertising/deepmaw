@@ -72,7 +72,7 @@ banjo
 
 double bass
   is a: instrument
-  words: cello, contrabass, upright bass, bass fiddle
+  words: contrabass, upright bass, bass fiddle, cello > small double bass
   built by: assembled
   colour: 8a4420/6a3018
   body: slab | of wood | line -0.3 0.2 -0.2 0.12 0.2 0.12 0.3 0.2 0.31 0.4 0.2 0.58 0.22 0.78 0.16 0.95 0.05 1.02 -0.05 1.02 -0.16 0.95 -0.22 0.78 -0.2 0.58 -0.31 0.4 | thick 0.18 | soft | colour main | noise 1
@@ -88,14 +88,19 @@ didgeridoo
   is a: instrument
   built by: assembled
   use: holds
-  pipe: turn | of wood | profile 0.055 0 0.045 0.12 0.032 0.6 0.026 1.25 0.028 1.3 | at 0 0 0 | open | hollow 0.006 | colour 7a4422 | noise 1
-  band: turn | of paint | profile 0.046 0 0.045 0.05 | at 0 0.18 0 | row 3 0 0.09 0 | colour f0e4c8
-  band 2: turn | of paint | profile 0.035 0 0.034 0.04 | at 0 0.6 0 | row 3 0 0.1 0 | colour d8a030
+  pipe: pipe | of wood | line 0 0.62 -0.7 0 0.5 -0.35 0 0.3 0.05 0 0.12 0.4 0 0.07 0.62 | r 0.036 | soft 5 | sides 16 | colour 7a4422 | noise 1
+  bell: turn | of wood | profile 0.034 0 0.05 0.12 0.062 0.2 | open | hollow 0.012 | at 0 0.09 0.55 | tip 102 | sides 20 | colour 6a3818
+  band: ball | of paint | r 0.0385 | high 0.9 | at 0 0.5 -0.35 | colour f0e4c8
+  band 2: ball | of paint | r 0.0385 | high 0.9 | at 0 0.4 -0.14 | colour d8a030
+  band 3: ball | of paint | r 0.0385 | high 0.9 | at 0 0.3 0.05 | colour f0e4c8
+  band 4: ball | of paint | r 0.0385 | high 0.9 | at 0 0.2 0.24 | colour c84828
+  wax: turn | of wax | profile 0.028 0 0.032 0.02 | open | hollow 0.008 | at 0 0.61 -0.685 | tip -72 | colour c89048
+  rest: bar | of wood | from -0.12 0 0.32 | to 0.03 0.2 0.36 | r 0.01 | mirror x | colour 4a2c18
 
 # ---- workshop and office
 drill
   is a: tool
-  words: power drill, cordless drill, electric drill, electric screwdriver, belt sander, sander, power tool
+  words: power drill, cordless drill, electric drill, electric screwdriver, power tool, ~belt sander, ~sander
   built by: assembled
   use: holds
   colour: e0b020/2a6ab0/c83020
@@ -193,7 +198,7 @@ sawhorse
 
 hedge trimmer
   is a: tool
-  words: hedge cutter, strimmer, leaf blower
+  words: hedge cutter, ~strimmer, ~leaf blower
   built by: assembled
   use: holds
   colour: e06a18/2a7a3a
@@ -214,7 +219,7 @@ ladle
 
 potato peeler
   is a: tool
-  words: peeler, vegetable peeler, garlic press, tin opener, can opener, bottle opener, corkscrew
+  words: peeler, vegetable peeler, ~garlic press, ~tin opener, ~can opener, ~bottle opener, ~corkscrew
   built by: assembled
   use: holds
   colour: c8281c/2a7a3a
@@ -233,7 +238,7 @@ pepper mill
 
 waffle iron
   is a: machine
-  words: waffle maker, sandwich toaster, panini press, sandwich maker
+  words: waffle maker, ~sandwich toaster, ~panini press, ~sandwich maker
   built by: assembled
   use: opens, holds
   base: turn | of steel | profile 0.11 0 0.12 0.01 0.12 0.045 0.11 0.05 | at 0 0.01 0 | sides 32 | colour 2a2c30
@@ -245,7 +250,7 @@ waffle iron
 # ---- to eat in the hand
 samosa
   is a: snack
-  words: samosas, pakora, empanada, pasty, spring roll, dumpling, dumplings, gyoza, pierogi, ravioli
+  words: samosas, pakora, empanada, pasty, ~spring roll, ~dumpling, ~dumplings, ~gyoza, ~pierogi, ~ravioli
   built by: assembled
   use: eat
   crust: slab | of bread | line -0.052 0 0.052 0 0.006 0.074 -0.006 0.074 | thick 0.034 | at 0 0.004 0.02 | tip -14 | soft | bevel 0.013 | colour d09440
@@ -277,12 +282,13 @@ bowl of noodles
 
 poppadom
   is a: snack
-  words: poppadoms, papadum, tortilla, flatbread, naan, chapati, crisp, crisps, nachos, tortilla chips
+  words: poppadoms, papadum, tortilla, flatbread, ~naan, ~chapati, ~crisp, ~crisps, ~nachos, ~tortilla chips
   built by: assembled
   use: eat
-  disc: turn | of bread | profile 0 0 0.05 0.004 0.08 0.012 0.085 0.012 0.05 0.0065 0 0.003 | at 0 0 0 | sides 24 | colour e8b858
-  bubble: ball | of bread | r 0.009 | high 0.5 | at 0 0.007 0.04 | ring 7 | colour d8a040
-  bubble 2: ball | of bread | r 0.007 | high 0.5 | at 0 0.005 0.018 | ring 3 | colour c89038
+  disc: turn | of bread | profile 0 0.006 0.045 0 0.08 0.006 0.09 0.011 0.0895 0.013 0.079 0.008 0.045 0.002 0 0.008 | at 0 0 0 | sides 26 | colour f0cc78
+  blister: ball | of bread | r 0.006 | high 0.4 | at 0 0.03 0.05 | ring 9 | colour c88a38
+  disc 2: turn | of bread | profile 0 0.006 0.045 0 0.08 0.007 0.088 0.013 0.0875 0.015 0.079 0.009 0.045 0.002 0 0.008 | at 0.012 0.014 0.008 | sides 26 | tip 6 | colour e8bc60
+  disc 3: turn | of bread | profile 0 0.006 0.045 0 0.08 0.006 0.09 0.01 0.0895 0.012 0.079 0.008 0.045 0.002 0 0.008 | at -0.006 0.02 -0.006 | sides 26 | roll 3 | colour f0cc78
 
 # ---- in the street and on the field
 rainbow
@@ -659,7 +665,7 @@ milkshake
 
 kebab
   is a: food
-  words: doner, doner kebab, shawarma, gyros, burrito, wrap, falafel wrap, falafel, enchilada
+  words: doner, doner kebab, shawarma, gyros, wrap, falafel wrap, ~burrito, ~falafel, ~enchilada
   built by: assembled
   use: eat
   bread: turn | of bread | profile 0.022 0 0.04 0.06 0.05 0.12 | open | hollow 0.005 | sides 24 | colour e0b878

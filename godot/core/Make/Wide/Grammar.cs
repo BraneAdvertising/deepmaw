@@ -92,7 +92,7 @@ static class Grammar
         }
         if (parts == null) return null; Cut(t.Count, t.Count, ""); return parts.Count > Limits.Kinds ? null : parts;
     }
-    static readonly System.Text.RegularExpressions.Regex back = new(" on (?:its|his|her|their) (?:back|head|shoulders?|belly|nose|tail) ", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    static readonly System.Text.RegularExpressions.Regex back = Rx.Of(" on (?:its|his|her|their) (?:back|head|shoulders?|belly|nose|tail) ", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>Null: no thing at the head, or nothing that this grammar can cut.</summary>
     internal static Cut Read(string text)

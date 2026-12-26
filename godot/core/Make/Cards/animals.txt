@@ -1334,26 +1334,29 @@ sloth
   size: high 0.35 0.75 | kg 4 24 | pace 0.1 0.5 | source own knowledge
   marks: shaggy, long arms, pale face with a dark band over the eyes, long claws
   tall: 0.44
-  legs.long: 1.1
-  legs.thick: 0.8
+  legs.long: 0.8
+  legs.thick: 0.95
   foot.big: 0.8
   neck.long: 0.9
-  head.big: 1
-  head.snout: 0.8
-  coat.1: back 6e5e46 | second 584a34 | belly 7e6e54 | ends 5e4e38 | pattern shades | size 0.08 | share 0.4 | hair 0.05
+  head.big: 0.85
+  head.snout: 0.55
+  coat.1: back 5e5038 | second 4a3e2a | belly 6a5c44 | ends 4e4230 | pattern shades | size 0.08 | share 0.4 | hair 0.05
   coat.2: none
   eyes/colour: 140c08
   ear: none
-  face: ball | on head | of fur | colour c8b490 | r 0.029 | at 0 0.268 0.298
+  face: none
   nose: ball | on head | of hide | colour 2a1c18 | r 0.011 | at 0 0.272 0.345
-  band: ball | pair | on head | of fur | colour 3a2a1c | r 0.013 | at 0.018 0.281 0.306
+  band: ball | pair | on head | of fur | colour 4a3620 | r 0.0095 | at 0.031 0.29 0.284
+  head/coat: face
+  coat.face: back 7e6a4c | belly c0a880 | ends b09870 | pattern plain
+  trunk.long: 0.8
 
 otter
   is a: mammal
   like: cat
   size: high 0.2 0.45 | kg 4 18 | pace 0.4 1.0 | source own knowledge
   marks: long low body, short legs, thick tapering tail, pale throat, blunt whiskered muzzle
-  words: otters, beaver, weasel, stoat, mink, ferret, marten, polecat, mongoose
+  words: otters, ~beaver, ~weasel, ~stoat, ~mink, ~ferret, ~marten, ~polecat, ~mongoose
   tall: 0.22
   trunk.long: 1.12
   trunk.wide: 1.1
@@ -1380,19 +1383,24 @@ raccoon
   like: fox
   size: high 0.3 0.6 | kg 4 16 | pace 0.5 1.0 | source own knowledge
   marks: black mask round the eyes, ringed bushy tail, grey, hunched
-  words: racoon, trash panda, red panda, badger, skunk, polecat
+  words: racoon, trash panda, ~red panda, ~badger, ~skunk
   tall: 0.32
-  legs.long: 0.72
+  legs.long: 0.9
   trunk.wide: 1.15
   trunk.deep: 1.12
-  ear.long: 0.7
-  head.big: 1.05
-  head.snout: 0.85
-  coat.1: back 7a7268 | second 5a524a | belly a8a094 | ends 2a2420 | pattern shades | size 0.1 | share 0.35 | hair 0.02
-  tail/ends: 0 0.8
-  mask: ball | pair | on head | of fur | colour 1c1816 | r 0.02 | at 0.03 0.735 0.525
+  ear.long: 0.55
+  head.big: 1.15
+  head.snout: 0.75
+  coat.1: back 6a625a | second 4a423c | belly a8a094 | ends 1c1614 | pattern shades | size 0.1 | share 0.35 | hair 0.02
+  tail/ends: 0 0.5
+  mask: ball | pair | on head | of fur | colour 141110 | r 0.026 | at 0.042 0.768 0.512
   ring: none
   eyes/colour: 140c08
+  tail tip: none
+  legs.thick: 1
+  ear.thick: 1.3
+  neck.long: 0.75
+  trunk.long: 0.82
 
 koala
   is a: mammal
@@ -1402,33 +1410,38 @@ koala
   tall: 0.42
   head.big: 1.25
   head.snout: 0.7
-  legs.thick: 0.95
+  legs.thick: 1.15
   coat.1: back 6e6c6e | second 5c5a5c | belly bab6b2 | ends 565254 | pattern shades | size 0.08 | share 0.2 | hair 0.03
   coat.2: none
   eyes/colour: 140c08
-  ear: ball | pair | on head | role hears | of fur | colour 9a9696 | r 0.026 | at 0.044 0.322 0.232
+  ear: ball | pair | on head | role hears | of fur | colour 7c787a | r 0.021 | at 0.04 0.312 0.232
   nose: ball | on head | of hide | colour 16100e | r 0.014 | at 0 0.268 0.33
+  legs.long: 0.5
+  trunk.long: 0.72
+  trunk.wide: 1.05
 
 capybara
   is a: mammal
   like: pig
   size: high 0.4 0.7 | kg 30 80 | pace 0.5 1.1 | source own knowledge
   marks: barrel body, blunt square muzzle, tiny ears, no tail, brown
-  words: guinea pig > small capybara, wombat, groundhog, marmot, tapir > big capybara
+  words: ~guinea pig > small capybara, ~wombat, ~groundhog, ~marmot, ~tapir > big capybara
   tall: 0.5
   made of: fur
-  legs.long: 0.72
+  legs.long: 0.6
   legs.thick: 0.85
   head.big: 1.1
   head.snout: 0.72
   coat.1: back 6a4428 | second 573620 | belly 7a5838 | ends 432c1c | pattern shades | size 0.1 | share 0.3 | hair 0.03
   muzzle: none
-  ear/line: 0.09 1.58 1.18  0.115 1.62 1.18  0.12 1.65 1.2
+  ear/line: 0.085 1.52 1.18  0.105 1.57 1.18  0.11 1.6 1.2
   ear/r: 0.032 0.012
   ear/colour: 5a3e28
   tail: none
   eyes/colour: 140c08
   neck.tilt: -14
+  trunk.wide: 1.1
+  neck.thick: 1.5
 
 alpaca
   is a: hoofed animal
@@ -1453,7 +1466,7 @@ meerkat
   like: cat
   size: high 0.15 0.4 | kg 1 5 | pace 0.4 1.0 | source own knowledge
   marks: slim, dark rings round the eyes, thin tail, pointed muzzle
-  words: meerkats, lemur
+  words: meerkats, ~lemur
   tall: 0.2
   trunk.wide: 0.8
   trunk.deep: 0.85
@@ -1474,7 +1487,7 @@ hyena
   like: wolf
   size: high 0.7 1.1 | kg 25 80 | pace 0.8 1.5 | source own knowledge
   marks: high shoulders, sloping back, spots, round ears
-  words: hyenas, african wild dog, jackal
+  words: hyenas, african wild dog, ~jackal
   tall: 0.78
   trunk.wide: 1
   neck.thick: 1.35
@@ -1484,14 +1497,14 @@ hyena
   ear.long: 0.8
   coat.1: back b09468 | second 4a3826 | belly c4ac84 | ends 4a3a2a | pattern spots | size 0.07 | share 0.35 | hair 0.02
   coat.2: none
-  form.withers: 0.14
+  form.withers: 0.24
 
 buffalo
   is a: hoofed animal
   like: cow
   size: high 1.4 2.1 | kg 450 1200 | pace 0.9 1.7 | source own knowledge
   marks: huge shoulders, shaggy dark front, short curved horns
-  words: bison, water buffalo, yak, wildebeest, musk ox
+  words: bison, water buffalo, ~yak, ~wildebeest, ~musk ox
   tall: 1.12
   trunk.deep: 1.12
   trunk.wide: 1.1

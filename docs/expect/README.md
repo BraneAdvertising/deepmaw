@@ -60,3 +60,16 @@ Three rounds before the grammar: 178 of 300 (59 %). Three after it: 168 of 300 (
 - **The goal is not reached, and the new means did not move list A.** They do what they were made for (docs in core/Make, checks in test/make), but few of these wishes needed them.
 - **What A misses, counted by me from the reasons of the 35 lines, so roughly:** about 15 are things that do not exist and get a stand-in (otter, stapler, saxophone, samosa, stethoscope, pogo stick, tuk tuk, combine harvester, x-ray machine, concrete mixer, kangaroo, sloth, bagpipes, coconut, a rainbow that is no slide); 3 are the limit of twelve; about 10 are faults of reading (sunglasses "in", glow in the dark, six juggling monks, jelly read as jolly); the rest is mixed.
 - So on short wishes more **things** help more than more grammar. The faults of reading in this list were mended afterwards; that is not measured on unseen wishes.
+
+## Round 16, list A only: after the first 75 most wished things
+
+Four blind writers wrote 100 short wishes each (w1.tsv to w4.tsv); what they wanted and we lacked became cards (Cards/often.txt, ten animals at the end of Cards/animals.txt). A blind reader who saw only pictures named them (things1_asked.txt, things1_seen.tsv): 58 of 65 right or near enough at the first guess, by my count. Then a new list by a fifth writer, one blind judge, old code (5905ebb0) and new shuffled together:
+
+| list A, 100 | right | half | wrong | answers that changed |
+|---|---|---|---|---|
+| round 16, code before | 69 | 21 | 10 | |
+| round 16, code after | **77** | 20 | **3** | 11: seven from wrong to right, two from half to right, one from right to half |
+
+- **Under 5 % wrong is reached on this list, 80 % right is not (77).** One list of 100: some points up or down are chance; round 15 stood at 65 with the old code, round 16 at 69.
+- Things did in one step what six rounds of rules did not. The misses left: the limit of twelve or of size (5 camels, 20 clowns), clothes that lie beside instead of being worn (crocodile in wellies), places (a river, the sea, a field, a grandmother's kitchen), a moat, the ice cream van as a van with an ice cream.
+- Not judged again after their last change: sloth, raccoon, koala, capybara, hyena, poppadom, didgeridoo. Sloth and raccoon are still not good.
