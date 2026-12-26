@@ -9771,3 +9771,12 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 **Tests:** build 0 errors, new `test/MealEyeChecks.cs` 8 passed, fightarm 3 PASS, all_shaders 101 odd 0 PASS, camtown (R 4 and 8, seeds 5 and 6): jumps 0, tilts 0 / 1, hidden 0.4 / 0.4 %.
 **Sheet:** `docs/art/port/meal_eye.jpg`: in pairs of rows (before, after) DEEPMAW, SKRITCH, GORMAUL, FERROX; left a person at R 1.5, right a car at R 8.
 **Not verified:** how the movement feels (seen only in stills), walking while eating, online guests, police and tanks, all other core, story and modes tests on this state.
+
+## 2026-12-26 - Core lane (branch h33/pc): the whole tail in duels, and a giant among low houses
+
+**Goal (lead):** the tail was cut by the frame at R 20 and 400; the town at R 20 was the weakest street (5).
+**Tail:** `Camera/FightView.cs`: with DEEPMAW and SKRITCH the picture's middle moves 1.2 R away from the foe: a third of the picture was empty beyond him. Fixed-set duels filmed again: at R 20 the tail is whole in all pictures of the fight, at R 400 in all but the first or second (before: cut in about 10 of 24). fightarm 3 PASS with it (420598f4). Only DEEPMAW against GORMAUL looked at.
+**Roofs:** `Camera/ChaseCamera.cs` (`Over`): between R 10 and 60, with houses of 0.35 to 1.6 R before it, the eye looks up to 7.5 degrees more steeply over the roofs, over two seconds; not while it breathes fire, nor when the player looks up. Legs and tail show in 5 of the 12 pictures where roofs hid them.
+**Tests:** build 0 errors; camtown R 8: tilts 1, jumps 0, hidden 0.4 % (as before); R 20: tilts 4 in 2 minutes, jumps 0, hidden 0.9 % (no earlier number to compare with). fightarm NOT run again after the roofs.
+**Still open at R 20:** a tower close beside the lens can fill a quarter of the picture; dust and fire over the monster; signs and names of rivals over it. The first picture after a cut stands behind a house for a third of a second.
+**Sheet:** `docs/art/port/cam_tail_roofs.jpg`: rows in pairs, before and after: town R 20, duel R 20, duel R 400 (each fight plays differently, only the framing is compared). No judge was asked.
