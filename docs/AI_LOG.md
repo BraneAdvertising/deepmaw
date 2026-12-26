@@ -8737,3 +8737,10 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **621fd83d:** gate: see port/next. test/make: 2 FAIL, horse backflip foot 0.0325, snake twerk drifts 2.65 sizes.
 - **Films for the owner** from 81de6c40, Medium, drawn in software. Seen in them: the tail near the camera dissolves into dots, worst at night.
 - **Not verified:** long tests after e67c4d37; a real card; by ear; two real computers.
+
+## 2026-12-26 05:35 UTC (h33/late): the hero's tail without dots; far sizes, second pass finished
+
+- **Tail** (`kaiju_skin.gdshader`, sheet `docs/art/port/tail_dots.jpg`, same pictures before and after): in the film I took it was no dissolving at the lens but glitter: wet hide is nearly a mirror, and each scale of a few points shone alone. Where scales are small in the picture their relief is read coarser and the shine is wider, for all monsters with this shader. The cut at the lens is now a clean edge as well (`kaiju_lens.gdshaderinc`), and a rival before the hero gets a clean oval opening. Films, Medium, seed 6, R 4 at 22:00 and R 8 at 17:00, ten pictures each: no dots.
+- **Far sizes** (sheet `far_sizes2.jpg`, left before this pass): shallows join the islands into groups, dimmed twice; islets below 0.045 R are not drawn. The **storms are taken out** again (a ridged plate on the horizon).
+- **Tests** on the merge with h33/join9 86fd1320: godot/test 977 passed, 0 failed; test/scale all passed; test/same 0 FAIL; programs.sh PASS from R 700 to 1,520 at High, 0 pictures waited.
+- **Not verified:** the lens cut and the rival's opening in a picture (no film had a body that near); FERROX, GORMAUL and SKRITCH with the softer shine; dry hide from near; cost of shallows, hide and ground shading in pairs; net_test; R 300 and 1,000 after this pass; Low, High and Ultra for the tail; a real card; no blind marks.
