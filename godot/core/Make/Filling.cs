@@ -13,7 +13,9 @@ public static class Fillings
         // foam, springs and air
         ["sofa"] = 0.07f, ["armchair"] = 0.08f, ["bed"] = 0.115f, ["double bed"] = 0.09f, ["office chair"] = 0.3f, ["bar stool"] = 0.4f, ["teddy bear"] = 0.09f, ["scarecrow"] = 0.105f,
         // empty, or thinner than it is drawn
-        ["suitcase"] = 0.066f, ["tent"] = 0.042f, ["hat"] = 0.09f, ["top hat"] = 0.115f, ["umbrella"] = 0.2f, ["lantern"] = 0.28f, ["bookcase"] = 0.38f, ["desk"] = 0.48f, ["dog house"] = 0.18f, ["mirror"] = 0.26f, ["clock"] = 0.2f, ["grandfather clock"] = 0.23f, ["compass"] = 0.22f, ["crown"] = 0.3f, ["smartphone"] = 0.52f, ["sandwich board"] = 0.26f, ["wheelbarrow"] = 0.3f, ["lawn mower"] = 0.54f, ["christmas tree"] = 0.11f,
+        ["suitcase"] = 0.066f, ["tent"] = 0.042f, ["hat"] = 0.09f, ["top hat"] = 0.115f, ["umbrella"] = 0.2f, ["lantern"] = 0.28f, ["bookcase"] = 0.38f, ["desk"] = 0.48f, ["dog house"] = 0.18f, ["mirror"] = 0.26f, ["clock"] = 0.2f, ["grandfather clock"] = 0.23f, ["compass"] = 0.22f, ["disco ball"] = 0.2f, ["crown"] = 0.3f, ["smartphone"] = 0.52f, ["sandwich board"] = 0.26f, ["wheelbarrow"] = 0.3f, ["lawn mower"] = 0.54f, ["christmas tree"] = 0.11f,
+        // drawn twice: the bricks and the core they stand in
+        ["brick wall"] = 0.47f,
         // bodies drawn stouter than they are (the animals that can walk weigh what they should without a number)
         ["panda"] = 0.7f, ["hippo"] = 0.36f, ["rhino"] = 0.5f, ["squirrel"] = 0.2f, ["bee"] = 0.15f, ["ladybird"] = 0.15f, ["butterfly"] = 0.11f,
         // more inside than is drawn: motors, seats, floors, ballast, flesh under the feathers

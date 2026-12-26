@@ -1,0 +1,79 @@
+pair	control	ladder	ladder; nothing	ladder; nothing
+pair	control	snowman	snowman; nothing	snowman; nothing
+pair	control	table	table; nothing	table; nothing
+pair	pair	angry flying horse	horse [kind]; winged [not seen]	horse [kind]; winged [not seen]
+pair	pair	black die	small cube [wrong]; black [seen]	unclear [wrong]; black [seen]
+pair	pair	broken safe	safe [exact]; crooked, leaning [not seen]	safe [exact]; broken, tilted [seen]
+pair	pair	brown gold	metal bars [wrong]; copper [not seen]	ingots [exact]; copper [not seen]
+pair	pair	burning hen	chicken [exact]; burning [seen]	chicken [exact]; burning [seen]
+pair	pair	clay home	house [exact]; all orange [not seen]	house [exact]; orange [not seen]
+pair	pair	crimson dining chair	chair [exact]; red [seen]	chair [exact]; red [seen]
+pair	pair	crystal alien ship	UFO [exact]; red [not seen]	UFO [exact]; crimson red [not seen]
+pair	pair	electric wrist watch	unclear [wrong]; sparking [seen]	unclear [wrong]; sparking [seen]
+pair	pair	fat pig	pig [exact]; fat [seen]	pig [exact]; fat [seen]
+pair	pair	flat plant pot	flower pot [exact]; flattened [seen]	flower pot [exact]; flattened [seen]
+pair	pair	flying bagel	donut [exact]; winged [seen]	donut [exact]; winged [seen]
+pair	pair	friendly rabbit	rabbit [exact]; grinning face [not seen]	rabbit [exact]; grinning [not seen]
+pair	pair	frozen desk fan	fan [exact]; frozen, icicles [seen]	fan [exact]; frozen [seen]
+pair	pair	glass ram	sheep [exact]; transparent, ghostly [seen]	sheep [exact]; transparent, ghostly [seen]
+pair	pair	golden hand saw	saw [exact]; orange-yellow [not seen]	saw [exact]; golden [seen]
+pair	pair	ice soap	unclear [wrong]; icy, transparent [seen]	unclear [wrong]; icy, transparent [seen]
+pair	pair	long bongo	drum [exact]; green [not seen]	drum [exact]; green [not seen]
+pair	pair	metal cap	hat [exact]; chrome, metal [seen]	hat [exact]; metal [seen]
+pair	pair	mint dozer	bulldozer [exact]; mint green [seen]	bulldozer [exact]; mint green [seen]
+pair	pair	olive hay cart	cart [exact]; olive green [seen]	cart [exact]; olive yellow [seen]
+pair	pair	orange bar stool	bar stool [exact]; orange seat [seen]	bar stool [exact]; orange seat [seen]
+pair	pair	rubber gift box	gift box [exact]; black [not seen]	gift box [exact]; black [not seen]
+pair	pair	rusty stool	stool [exact]; nothing [not seen]	stool [exact]; nothing [not seen]
+pair	pair	sleeping toad	frog [exact]; googly eyes [not seen]	frog [exact]; googly eyes [not seen]
+pair	pair	slippery mower	lawn mower [exact]; soapy, foamy [seen]	lawn mower [exact]; covered in foam [seen]
+pair	pair	sticky fire truck	fire truck [exact]; dripping honey [seen]	fire engine [exact]; dripping honey [seen]
+pair	pair	tall pen	pencil [exact]; red [not seen]	pencil [exact]; red [not seen]
+pair	pair	thin android	robot [exact]; thin, blue [seen]	robot [exact]; thin [seen]
+pair	pair	wet conifer	fir tree [exact]; dripping wet [seen]	fir tree [exact]; dripping wet [seen]
+pair	pair	wide mobile phone	tablet [kind]; nothing [not seen]	tablet [kind]; nothing [not seen]
+pair	pair	wooden sweet	lollipop [exact]; rusty [not seen]	lollipop [exact]; rusty [not seen]
+pair	control	alarm clock	alarm clock; golden	alarm clock; golden
+pair	pair	big rope	basket [wrong]; large, snake-like tail [seen]	basket [wrong]; long tail [seen]
+pair	control	dog house	doghouse; large	doghouse; big
+pair	pair	giant alarm clock	alarm clock [exact]; giant [seen]	alarm clock [exact]; giant [seen]
+pair	pair	huge wolf	wolf [exact]; giant [seen]	wolf [exact]; giant [seen]
+pair	control	rope	basket; snake-like tail	basket; long tail
+pair	pair	small dog house	doghouse [exact]; nothing [not seen]	doghouse [exact]; blue [not seen]
+pair	pair	small human	man [exact]; small [seen]	man [exact]; small [seen]
+pair	pair	tiny photo camera	unclear [wrong]; tiny [seen]	unclear [wrong]; tiny [seen]
+pair	pair	tiny power generator	generator [exact]; tiny [seen]	generator [exact]; tiny [seen]
+pair	pair	tiny traffic light	traffic light [exact]; tiny [seen]	traffic light [exact]; small [seen]
+pair	control	traffic light	traffic light; nothing	traffic light; nothing
+near	2.0	flat:hydrant	2 crude few-sided body with a pointed spike top	2 crude few-sided body with pointed spike instead of cap
+near	2.0	flat:radio	2 one brown colour throughout; no dial, knobs or grille	2 one brown colour everywhere, no dial, grille or knobs
+near	2.5	flat:armchair	2 bare hard-edged boxes, no cushion softness or fabric	3 hard sharp boxes, no soft cushions or fabric
+near	3.0	flat:bucket	3 visibly eight-sided rim with paper-thin walls	3 coarse eight-sided outline with paper-thin walls
+near	3.5	burning torch	3 flame is a flat, opaque orange solid	4 flame is a solid flat orange cone
+near	4.0	beef steak	4 marbling is a few straight white sticks laid on	4 marbling is a few straight white sticks laid on
+near	4.0	horse	4 flat orange-red coat with toy-like, muscleless body	4 flat orange-brown coat, tube legs without joints or muscle
+near	4.0	off-roader	4 polygonal wheels with flat blank hubs	4 angular wheels with blank grey discs for rims
+near	4.0	whale	4 water spout is a solid white cartoon lump	4 spout is a solid white cartoon lump
+near	4.5	crocodile	5 tiny stub legs and cartoon-green, scaleless skin	4 tiny stub legs and toy-green skin without scales
+near	4.5	eagle	4 long bare stick legs without feathered thighs or talons	5 long bare pipe legs, no feathered thighs or talons
+near	4.5	giraffe	5 coat patches are smeared, jagged blurs, not clean shapes	4 coat patches are blurred, jagged smears
+near	5.0	cat	5 coat is a featureless black, no visible fur	5 flat black coat without fur or visible modelling
+near	5.0	cow	5 pig-like pink snout and undersized, shapeless head	5 pig-like pink snout, small crude head without modelling
+near	5.0	dog	5 ears vanish into the head; flat black coat	5 coat is flat black without fur, body shapes vanish
+near	5.0	elephant	5 wrinkles look like stretched wood grain painted on	5 wrinkles look like painted wood grain, not skin folds
+near	5.0	mop	5 it is a straw broom, not a mop	5 it is a straw broom, not a mop
+near	5.0	penguin	5 belly covered in big fish scales, not fine feathers	5 belly covered in large fish scales instead of plumage
+near	5.0	pigeon	5 feathers look like large drawn fish scales	5 feathers look like fish scales, same size all over
+near	5.0	tomato	5 flat uniform red skin, no gloss or colour variation	5 flat plastic red skin without variation or gloss
+near	5.5	igloo	6 blocks missing around the tunnel, leaving a smooth blue gap	5 blocks missing around tunnel, leaving a flat blue patch
+near	6.0	crate	6 blurry wood grain runs sideways across upright boards	6 blurry grain runs horizontally even across upright boards
+near	6.0	dining table	6 wood grain runs across the legs, not along them	6 wood grain runs across the legs instead of along
+near	6.0	railway	6 carriages are plain boxes with flat, untextured paint	6 carriages are plain boxes with flat, uniform red paint
+near	6.0	straw man	6 clothes are stiff tubes without folds or cloth texture	6 clothes are smooth tubes without folds, seams or patches
+near	6.5	spider	6 legs and head are flat black without surface detail	7 legs and thorax flat black, without hair or sheen
+near	7.0	snake	7 blocky, hard-edged bands and slightly angular coils	7 coils are a stiff, even ring
+near	7.0	water well	7 roof is a flat red slab without tiles	7 roof is a plain red slab without tiles
+near	8.0	known:boombox	8 speakers are flat black discs without visible grille	8 front details are flat texture, speakers just black discs
+near	8.0	known:fire_hydrant	8 visible vertical texture seam down the barrel	8 visible texture seam running down the barrel
+near	9.0	known:ArmChair_01	9 fine fabric stripes shimmer into moire on the seat	9 fabric weave shimmers in moire lines on the seat
+near	9.0	known:wooden_bucket_01	9 no handle or rope through the lugs	9 no rope or handle through the ear holes

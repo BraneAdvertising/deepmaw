@@ -20,10 +20,12 @@ Bias to know: one kind of judge is not three kinds of people, and marks of diffe
 **The quality mark counts only from three times nearer** (`results/3`: artists 9.0, flat on purpose 2.1; from the game's distance the two overlap, `results/2`).
 Bias of the pairs: everything is shown about equally large, so "tiny" and "giant" can only be told from the paving and the people behind.
 **From near, daily:** `judge.py near "horse,tiny red car" <dir> [run]` (library words or phrases, with the eight controls), then the studio, one judge for `near_1.txt`, `judge.py lotscore answers_3.tsv <dir>`.
-**Lot of the second kind:** `lot.py <seed> 0 40 visible` (only adjectives that can be seen, nouns weighed by how often they are said: needs the Python package wordfreq from outside, its numbers are not kept here), `judge.py lot2 lot_4.tsv <dir>`: `pair`, `size` (beside a grey figure of 1.80 m) and `stuff` (30 balls: what is it made of?).
+**Lot of the second kind:** `lot.py <seed> 0 40 kept` (the narrowed set; `visible` was the first try and never run) (only adjectives that can be seen, nouns weighed by how often they are said: needs the Python package wordfreq from outside, its numbers are not kept here), `judge.py lot2 lot_4.tsv <dir>`: `pair`, `size` (beside a grey figure of 1.80 m) and `stuff` (30 balls: what is it made of?).
 **Hard checks** cover the whole library now (about 7 minutes for 60 seeds). Part against part is looked at for the first 20 seeds, which hold every age and style. Parts that meet at a common holder are only a hint. `sizes.tsv`: free, fixed, alive, any.
 
 ## Words (kin.py)
 
 `python3 tools/make/kin.py <folder of the WordNet 3.1 dict files>` writes `godot/core/Make/Wide/Kin.txt`: nouns without a recipe and the recipe they are nearest to. Only after new recipes or names; the names by hand are in `Wide/Names.txt`. The licence notice at the head of the file stays there.
 Adjectives exist now: `Words.Understand("a rusty car").Make(seed)` or `Recipes.Make(name, seed, age, style, wish)`, so pairs of adjective and noun can be put before the judges.
+
+**WARNING, results/3 and the animals of results/4:** they were drawn with the street's surface (game/Make/Shown.cs), not with the one the game uses for typed things and animals (game/Make/MakeView.cs). What they say about materials, glaze, metal, glass and fur is not valid for the game; shapes, names, sizes and the things of the street are. Mended on December 25, 22:50 UTC.
