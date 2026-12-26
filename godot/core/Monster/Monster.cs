@@ -28,6 +28,8 @@ public sealed partial class Monster
     public float RootedFor;                           // seconds the feet stay planted (heat ray, tail sweep, being held)
     /// <summary>The way the body faces while the feet go elsewhere: circling, stepping back, aiming (web: guardYaw). NaN: it faces where it walks.</summary>
     public float GuardYaw = float.NaN;
+    /// <summary>A person steers it: with the guard up, or away from a blow, it brakes a run twice as hard as a computer's does.</summary>
+    public bool Nimble;
     /// <summary>What wounds, a hold or a limp leave of walking and turning (core/Combat sets them every step).</summary>
     public float MoveK = 1, TurnK = 1;
     /// <summary>Written by the fight (core/Combat), also behind Modes.IBrawl: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
@@ -91,7 +93,7 @@ public sealed partial class Monster
             float al = MathF.Max(0, MathF.Cos(hd)), k = il * (0.2f + 0.8f * al * MathF.Sqrt(al));
             tx = Num.Lerp(tx, MathF.Sin(Yaw) * sp * k, Heavy); tz = Num.Lerp(tz, MathF.Cos(Yaw) * sp * k, Heavy);
         }
-        float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? 2 : 1);   // in guard it stands on its toes
+        float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? Nimble && Vx * tx + Vz * tz < 0 ? 4 : 2 : 1);   // in guard it stands on its toes
         Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); { float drag = Air ? 0.5f : 3.5f / Growth.Inertia(R); /* in the air nothing brakes it */ KnockX = Num.Damp(KnockX, 0, drag, dt); KnockZ = Num.Damp(KnockZ, 0, drag, dt); }
         SpeedNow = MathF.Sqrt(Vx * Vx + Vz * Vz);
         if (want || guard) { float quick = guard ? 0 : 1 - Num.Smooth(0, 0.2f, Heavy), most = MathF.Max(turnMax, 24 * TurnK * quick), t = Math.Clamp(hd * 5, -turnMax, turnMax); /* a small one is round in 0.42 s (web: 0.38, docs/WEB_MEASURES.md; 0.62 before); it gathers way for a moment, or head and tail would jerk */ turning = Num.Damp(turning, Math.Clamp(hd * Num.Lerp(3.4f, 4.8f, quick), -most, most), Num.Lerp(8, 15, quick), dt); t = Num.Lerp(t, turning, guard ? 0 : MathF.Max(Heavy, quick));   // a heavy body gathers way into a turn (web: turnW)
