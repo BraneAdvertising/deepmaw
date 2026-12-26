@@ -94,12 +94,12 @@ motorboat: speedboat, speed boat, motor boat, powerboat
 ship: cargo ship, freighter, container ship, tanker, ferry, cruise ship > white ship, ocean liner, steamship
 sailing ship: pirate ship > black sailing ship, tall ship, galleon, frigate, schooner, viking ship, longship, caravel
 submarine: u-boat, sub
-house: home, villa, mansion > huge house, manor > huge house, family house, farmhouse, bungalow > flat house, dollhouse > tiny house, doll house > tiny house, school, hotel > huge house, hospital
+house: home, villa, mansion > huge house, manor > huge house, family house, farmhouse, bungalow > flat house, dollhouse > tiny house, doll house > tiny house, hotel > huge house
 cottage: country cottage, thatched cottage
 hut: log cabin, cabin, shed, shack, lodge, chalet
 barn: stable, farm, cowshed, garage
 church: chapel > small church, cathedral > huge church, abbey, monastery
-tower: watchtower, keep, turret, wizard's tower, wizard tower, silo
+tower: watchtower, keep, turret, wizard's tower, wizard tower
 castle: fortress, fort, citadel, palace
 lighthouse: light house, beacon
 skyscraper: high-rise, office tower, apartment block, office building, tower block
@@ -117,7 +117,7 @@ horse: pony > small horse, foal > small horse, stallion, mare, steed
 zebra
 donkey: mule, ass, burro
 cow: cattle, calf > small cow, dairy cow
-bull: ox, buffalo, bison, yak
+bull: ox
 pig: hog, piglet > small pig, piggy, swine, sow, boar > brown pig, wild boar > brown pig, piggy bank > small pink china pig
 sheep: lamb > small sheep, ram, ewe
 goat: billy goat, kid goat > small goat, ibex
@@ -125,18 +125,18 @@ elephant: mammoth > huge brown elephant
 rhino: rhinoceros
 hippo: hippopotamus
 giraffe
-camel: dromedary, llama > small camel, alpaca > small white camel
+camel: dromedary
 lion: lioness
 tiger: leopard, cheetah, jaguar, panther > black tiger
 bear: brown bear, grizzly, grizzly bear, bear cub > small bear
 polar bear: ice bear, white bear
 panda: panda bear, giant panda
-wolf: husky, coyote, jackal
+wolf: husky, coyote
 fox: red fox, vixen, arctic fox > white fox
 deer: stag, reindeer, elk > big deer, moose > huge deer, antelope, gazelle, doe, fawn > small deer, buck
 rabbit: bunny, hare, easter bunny
 mouse: rat > big mouse, hamster, gerbil
-squirrel: ~beaver > fat brown squirrel, chipmunk > small squirrel
+squirrel: chipmunk > small squirrel
 monkey: ape, chimpanzee, chimp, gorilla > huge black monkey, baboon, orangutan > big orange monkey
 hedgehog: porcupine > big hedgehog
 crocodile: alligator, croc, lizard > small crocodile, gecko > tiny crocodile, ~chameleon > tiny crocodile
@@ -199,7 +199,7 @@ fried egg: omelette, sunny side up
 burger: hamburger, cheeseburger
 hot dog: hotdog, sausage, frankfurter
 pizza: pizza pie
-cake: birthday cake, wedding cake > big white cake, pie, tart, cupcake > small cake, muffin > small cake
+cake: birthday cake, wedding cake > big white cake, pie, tart
 doughnut: donut, bagel
 ice cream: ice cream cone, ice-cream, icecream, gelato
 lollipop: lolly, candy, sweet, sweets
@@ -214,13 +214,13 @@ spanner: wrench
 saw: hand saw, handsaw
 spade: shovel, trowel > small spade
 rake: garden rake, hoe, pitchfork
-broom: broomstick, witch's broom, besom, mop
+broom: broomstick, witch's broom, besom
 paint brush: paintbrush, brush
 pickaxe: pick, axe, ax, hatchet
 ladder: step ladder, stepladder, steps
 scissors: shears, pair of scissors
 fork: dinner fork
-spoon: teaspoon > small spoon, ladle, tablespoon > big spoon
+spoon: teaspoon > small spoon, tablespoon > big spoon
 key: door key, old key
 umbrella: brolly, parasol umbrella
 anchor: ship's anchor
@@ -229,11 +229,11 @@ pencil: pen, crayon, coloured pencil
 hand bell: handbell, school bell
 compass: navigator
 dice: die, cube
-guitar: acoustic guitar, ukulele > small guitar, ~banjo, ~lute
-violin: fiddle, viola, cello > huge violin, double bass > huge violin
+guitar: acoustic guitar, ukulele > small guitar, ~lute
+violin: fiddle, viola
 drum: snare drum, drums, bongo, tambourine
 piano: grand piano, ~keyboard, ~organ
-trumpet: horn, bugle, trombone, saxophone, tuba
+trumpet: horn, bugle
 flute: recorder, ~clarinet, pipe
 xylophone: glockenspiel, marimba
 harp: lyre > small harp
