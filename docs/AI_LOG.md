@@ -8574,3 +8574,10 @@ Cost at R 1,000, High, software card: herds and fires +8 % (four timings each, i
 
 Not verified: frame time on a real card; Low, Medium, Ultra; the sound of leaps and outbreaks by ear; the change of shape at R 260 in motion; two real computers; programs above R 1,063; a real match with rivals (`match`) with the whales in it.
 Open: at R 10,000 the still picture has hardly changed (it had its coasts already), herds and fires are there only in motion or in other directions; smoke far off can seem to float above its island; the rules' ground of an islet is still the smooth dome; whales now and then cross an islet (0.3 % of the time, measured with 190 herds).
+
+## 2026-12-26 (03:56 UTC) Port, interface lane (branch h33/ui): the maker's mode has its place in the menu
+- **Done:** Hunt, Maker: monster, how many (1 to 3), where, time of day; Customize: the other monsters, weather. Setup.cs untouched (`Choices(..., makes: true)` lays the choices over Setup.Making). A first-night hint of one line until the first thing is made, on a controller for the wheel. An end page of its own (Caught, Driven off, things made); its nights do not count for the medals of Survival.
+- **Tested:** `--tour=DIR --only=maker`, with keys (types "piano") and with `--pad` (wheel): the menu starts it, a thing is made, the menu leads back, all ok. `test Choice` 19 passed, 0 failed. The tour of the other matches looked for a button "more" that is called "customize" now: name mended, that tour not run.
+- **Open:** typing on a controller (only the wheel); the name "Maker" is provisional; the single word not understood is not marked.
+- **Not tested:** the end page (never seen), Play again, two and three monsters, the interface demo and the other test sets after this change, the Hunt page with five entries at 768 x 432 (picture taken, not looked at).
+- Stopped here by order of the lead (limit on usage).
