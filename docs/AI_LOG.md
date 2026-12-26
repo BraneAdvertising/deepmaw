@@ -8709,3 +8709,11 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **Tests:** core 969 passed, 0 failed; programs.sh PASS (High, 30 s, R 1.5); films looked at for R 1.5, 2, 4, 8; Low, Medium, High, Ultra seen as stills before the last two changes to felled trees. Triangles of the whole picture +0.3 to 0.4 % at four places.
 - **Open:** a standing tree vanishes one picture before he hits it (cut-out for what stands before the monster, another lane's rule, left alone); no bending before the break; firs from near are still flat saw-toothed boughs, crowns still separate balls.
 - **Not tested:** cost in ms (budget.sh gave no numbers, a process was killed for lack of memory), test/same (plant numbers changed, sums may differ), burnt and ray-felled trees, R 0.6 felling (that film showed only a shaken tree), storm wind, a real card. Commits e9375a35, bffad9f5, 660df825 and the one with this entry.
+
+## 2026-12-26 04:48 UTC, lead: all finished work joined, sessions stopped at the owner's limit
+- **Limit:** the owner does not want more than 75 % of the weekly usage; it stood at 68 % at 04:43 UTC. All sessions rest since 03:52 UTC; none is woken without the owner's word.
+- **Joined into h33/join9 since e67c4d37:** audio, anim, build (hollowed houses come down), modes, pc, ultra, fight, city, story, ui (Maker in the menu), nature (its text said "do not join yet"; its last log calls it done with open points). 7c5d391e passed the gate and went to port/next. tools/port/net_test/Houses.cs: two lanes had mended the same check; the one that waits for the guests was kept.
+- **Left out (WIP, not tested):** late 5a67e3a3 (far sizes, second pass), pc 69a4ae0f (camera a little lower), sky d1353140 (hero readable in shade).
+- **621fd83d:** gate: see port/next. test/make: 2 FAIL, horse backflip foot 0.0325, snake twerk drifts 2.65 sizes.
+- **Films for the owner** from 81de6c40, Medium, drawn in software. Seen in them: the tail near the camera dissolves into dots, worst at night.
+- **Not verified:** long tests after e67c4d37; a real card; by ear; two real computers.
