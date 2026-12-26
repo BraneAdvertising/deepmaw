@@ -35,6 +35,8 @@ public partial class SeaView : MeshInstance3D
             if (wedge[k].Visible != seen) wedge[k].Visible = seen;
         }
     }
+    float least; /// <summary>Islands below this radius have no breakers any more.</summary>
+    public void Least(float r) { if (r == least) return; least = r; mat.SetShaderParameter(Names.Of("isle_least"), r); }
     /// <summary>The island is gone (core/Scale): no coast, no breakers.</summary>
     public void NoCoast() { bed?.Hide(); var i = Image.CreateEmpty(1, 1, false, Image.Format.Rf); i.SetPixel(0, 0, new Color(-1e5f, 0, 0)); mat.SetShaderParameter(Names.Of("coast"), ImageTexture.CreateFromImage(i)); }
     MeshInstance3D bed;

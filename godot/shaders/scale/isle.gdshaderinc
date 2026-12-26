@@ -23,17 +23,18 @@ uniform vec4 from = vec4(0.0); /* where that piece lay: place, size */ uniform v
 #ifndef BITES
 /* An islet of the two later seas (game/Scale/IslesView.cs): its number makes its shape, so no two are alike, and the coast is worked out for every point of the picture: bays, headlands, outliers and the shelf stay the same on the roughest mesh. */
 instance uniform float own_seed = 0.0;   // more than 0: it is on its way into a mouth, with this number; on the sea the number comes with the herd
-varying flat float islet; varying vec3 isl_at;
+varying flat float islet; varying flat float young; /* 1: still the round spot it is from close by, 0: its own coast (IslesView.Shape) */ varying vec3 isl_at;
 #endif
 varying vec3 wp; varying vec4 what; instance uniform float lifted = 0.0;
 float hash(vec2 p) { p = fract(p * vec2(0.1234, 0.3456)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 #ifndef BITES
+float crest(vec2 p) { float a = 1.0 - abs(noise(p + 3.7) * 2.0 - 1.0), b = 1.0 - abs(noise(p * 2.7 + 11.0) * 2.0 - 1.0); return a * a * 0.62 + b * b * 0.38; }
 /* more than 0 on land, below on the shelf; 1 is about its radius. The middle is where the rules have it */
 float shore(vec2 p, float n, float detail) {
-	float turn = n * 7.31, c = cos(turn), s = sin(turn), slim = mix(0.80, 1.45, fract(n * 0.377)); vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x) * vec2(1.0 / sqrt(slim), sqrt(slim)), o = vec2(fract(n * 0.713), fract(n * 0.291)) * 60.0; float d = length(q);
-	float rough = (noise(p * 1.55 + o) - 0.5) * 1.15 + (noise(p * 3.9 + o.yx) - 0.5) * 0.62 + (noise(p * 9.3 + o) - 0.5) * 0.27 + (noise(p * 22.0 + o.yx) - 0.5) * 0.13 * detail + (noise(p * 53.0 + o) - 0.5) * 0.06 * detail;
-	return 0.86 - d + rough * smoothstep(1.34, 0.85, length(p)) - 0.5 * smoothstep(1.05, 1.34, length(p)); }
+	float turn = n * 7.31, c = cos(turn), s = sin(turn), slim = mix(mix(0.80, 1.45, fract(n * 0.377)), 1.0, young); vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x) * vec2(1.0 / sqrt(slim), sqrt(slim)), o = vec2(fract(n * 0.713), fract(n * 0.291)) * 60.0; float d = length(q), out_ = length(p); if (out_ > 1.34) return 0.36 - d;
+	float rough = (noise(p * 1.55 + o) - 0.5) * 1.15 + (noise(p * 3.9 + o.yx) - 0.5) * 0.62 + (noise(p * 9.3 + o) - 0.5) * 0.27; if (detail > 0.0) rough += ((noise(p * 22.0 + o.yx) - 0.5) * 0.13 + (noise(p * 53.0 + o) - 0.5) * 0.06) * detail;   /* never for the corners of the mesh */
+	return 0.86 + 0.12 * young - d + rough * (1.0 - young) * smoothstep(1.34, 0.85, out_) - 0.5 * smoothstep(1.05, 1.34, out_); }
 float height_of(vec2 p, float n) {
 	float s = shore(p, n, 0.0); if (s <= 0.0) return 0.35 * s; vec2 o = vec2(fract(n * 0.531), fract(n * 0.177)) * 40.0; float ridge = 1.0 - abs(noise(p * 2.6 + o) * 2.0 - 1.0), hill = noise(p * 5.2 + o.yx);
 	return smoothstep(0.0, 0.34, s) * (0.05 + 0.17 * ridge * ridge * mix(0.35, 1.3, fract(n * 0.919)) + 0.05 * hill) + 0.004; }
@@ -41,9 +42,9 @@ float height_of(vec2 p, float n) {
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; if (lifted > 0.0) wp = VERTEX + vec3(home_at.x, 0.0, home_at.y); what = COLOR;
 #ifndef BITES
-	islet = max(own_seed, INSTANCE_CUSTOM.x); isl_at = vec3(0.0);
+	islet = max(own_seed, INSTANCE_CUSTOM.x); young = own_seed > 0.0 ? 0.0 : INSTANCE_CUSTOM.y; isl_at = vec3(0.0);
 	if (islet > 0.0) { isl_at = VERTEX; if (own_seed <= 0.0 || COLOR.g < 0.01) { vec2 p = VERTEX.xz; float e = 0.06; vec3 hs; for (int k = 0; k < 3; k++) hs[k] = height_of(p + vec2(k == 1 ? e : 0.0, k == 2 ? e : 0.0), islet); float h = hs.x; NORMAL = normalize(vec3(h - hs.y, e, h - hs.z)); isl_at.y = h; bool high = own_seed <= 0.0 && CAMERA_POSITION_WORLD.y > 72e3;   /* from there the sea is one solid skin (far_sea): the shelf lies on it as colour */
-		float big = length(MODEL_MATRIX[0].xyz); VERTEX.y = high ? max(h, 0.0) + 60.0 / big : own_seed > 0.0 ? max(h, 0.0) : length(p) > 1.4 ? VERTEX.y : h; } wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+		float big = length(MODEL_MATRIX[0].xyz); VERTEX.y = high ? max(h, 0.0) + 60.0 / big : own_seed > 0.0 ? max(h, 0.0) : length(p) > 1.4 ? VERTEX.y : mix(h, VERTEX.y, young); } wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 #endif
 #ifdef BITES
 	if (loose > 0.5) { wp = vec3(from.xy + VERTEX.xz * from.z, VERTEX.y * from.z).xzy; on_land = (wp.xz - of_land) / (2.0 * land_half) + 0.5; }   /* it carries its own piece of the map */
@@ -116,6 +117,17 @@ void fragment() {
 		if (s < 0.0) { shelf = fly < 0.5; float t = smoothstep(0.0, 0.27, -s + 0.05 * (w1 - 0.5)); col = mix(mix(vec3(0.030, 0.185, 0.180), vec3(0.012, 0.095, 0.125), smoothstep(0.0, 0.4, t)), vec3(0.0055, 0.026, 0.063), smoothstep(0.25, 1.0, t)); }
 		if (root > 0.5) { float layer = noise(vec2(what.g * 13.0 + noise(p * 6.0 + o), noise(p * 1.5 + o) * 2.0)); bare = mix(vec3(0.055, 0.040, 0.030), vec3(0.235, 0.160, 0.105), layer) * mix(1.0, 0.45, what.g); col = bare; }
 		inland = 100.0; }
+#endif
+#ifndef BITES
+	if (islet <= 0.0) {   /* a land seen from high up: its mesh is too coarse to show a valley there, it was a flat green spot. Ridges, woods in the valleys, bare tops, worked out for every point */
+		float bank = 0.0, high = smoothstep(500.0, 1700.0, CAMERA_POSITION_WORLD.y / unit) * (1.0 - 0.85 * what.g);
+		if (high > 0.01) { float l = max(1.7 * rise, 330.0 * unit), e = 0.06; vec2 p = wp.xz / l; float r = crest(p), dry_ = noise(p * 0.45 + 21.0), in_ = smoothstep(8.0, 70.0, inland); if (unit < 1.5) {   /* bays and headlands: the outline of the mesh is round */
+				float cut = smoothstep(2400.0, 5200.0, CAMERA_POSITION_WORLD.y) * (1.0 - what.g), bay = smoothstep(0.40, 0.80, noise(p * 0.9 + 31.0)) * 0.62 + smoothstep(0.35, 0.8, noise(p * 2.3 + 17.0)) * 0.30, left = what.b - bay * cut; if (left < -0.05) discard; if (left < 0.0) { n = vec3(0.0, 1.0, 0.0); in_ = 0.0; } bank = left < 0.0 ? 1.0 : 0.0; }
+			vec2 slope = vec2(crest(p + vec2(e, 0.0)) - r, crest(p + vec2(0.0, e)) - r) / e;
+			n = normalize(n - vec3(slope.x, 0.0, slope.y) * 0.62 * high * in_); NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+			vec3 fields = mix(vec3(0.080, 0.105, 0.034), vec3(0.205, 0.160, 0.078), smoothstep(0.35, 0.70, dry_ + 0.3 * (b - 0.5))), trees = mix(vec3(0.014, 0.036, 0.012), vec3(0.042, 0.074, 0.024), c * 0.6 + b * 0.4), stone = mix(vec3(0.075, 0.060, 0.049), vec3(0.260, 0.215, 0.172), r);
+			vec3 seen = mix(trees, fields, smoothstep(0.26, 0.40, r + 0.25 * (b - 0.5))); seen = mix(seen, stone, smoothstep(0.52, 0.70, r + 0.35 * wp.y / rise + 0.2 * (b - 0.5)) * in_); col = mix(col, seen, 0.88 * high * (1.0 - smoothstep(0.55, 0.85, wp.y / rise)));
+			inland += 26.0 * high * smoothstep(0.40, 0.62, noise(p * 3.1 + 5.0)); if (bank > 0.5) { col = vec3(0.020, 0.130, 0.135); inland = 100.0; } } }   /* sand lies in some bays only */
 #endif
 	if (unit < 1.5 && far < 420.0) {   // turf from close by: tufts, darker clumps and dry tips; from afar it was one smooth green
 		float near_by = 1.0 - smoothstep(120.0, 420.0, far), hair = 1.0 - smoothstep(20.0, 80.0, far); vec2 go = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * at; float clump = noise(go / 5.3 + 3.0), tuft = noise(go / 1.3 + 17.0 + clump), blade = noise(at / 0.31 + 3.0 * tuft) * 0.5 + noise(go.yx / 0.13 + 5.0) * 0.5; vec3 turf = col * mix(vec3(0.36, 0.52, 0.38), vec3(0.78, 0.74, 0.6), smoothstep(0.25, 0.75, clump * 0.55 + tuft * 0.45)) * mix(1.0, mix(0.55, 1.4, blade), hair); col = mix(col, turf, near_by * smoothstep(0.72, 0.9, n.y)); }

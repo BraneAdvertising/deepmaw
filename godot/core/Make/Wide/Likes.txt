@@ -1,0 +1,225 @@
+# A noun that is another thing with something to it, said as a player would say it; it is put into the sentence in place of the word. The star: where a plural ends. Adjectives before, or "with ..." behind.
+unicycle clown: clown* on a unicycle
+apple tree: tree* full of apples
+orange tree: tree* full of oranges
+lemon tree: tree* full of lemons
+cherry tree: tree* full of cherries
+pear tree: tree* full of pears
+banana tree: palm tree* with bananas
+coconut tree: palm tree*
+money tree: tree* full of coins
+candy tree, sweet tree, lollipop tree: tree* full of lollipops
+rose bush, rosebush: bush* full of roses
+berry bush, strawberry bush: bush* full of strawberries
+oak, oak tree, willow, maple, chestnut tree, conker tree: tree*
+pirate: person* with a hat and a parrot
+cowboy: brown person* with a hat
+snow globe: glass ball* full of snow
+teepee, wigwam: tent*
+candy house, sweet house: gingerbread house*
+brass band, marching band, orchestra: four person* with a trumpet
+rock band, band: four person* with a guitar
+choir: five singing person*
+t-rex, trex, t rex, tyrannosaurus, tyrannosaurus rex: big angry dinosaur*
+triceratops, stegosaurus, diplodocus, brontosaurus: big dinosaur*
+bin lorry, bin truck, garbage truck, rubbish truck, dustbin lorry, food truck, delivery truck, lorry: truck*
+ice cream van, ice cream truck: van* with an ice cream
+sheepdog, corgi, bulldog, terrier, collie, husky, guard dog, sausage dog, pug, spaniel, poodle, labrador, golden retriever: dog*
+race car, racing car, convertible, go kart, go-kart: fast sports car*
+kebab: hot dog*
+curry, stew, porridge, custard, yoghurt, broth, gravy: soup*
+coffee: brown cup*
+koala: small grey bear*
+kangaroo: big brown rabbit*
+otter, beaver, weasel, ferret, meerkat: small brown squirrel*
+raccoon, badger: small panda*
+sloth: slow bear*
+skunk: black squirrel*
+guinea pig, hamster, gerbil, chinchilla: small fat mouse*
+werewolf: big angry wolf*
+griffin, gryphon: lion* with wings
+phoenix: burning eagle*
+genie, djinn: blue ghost*
+vampire, dracula: pale person* with a cloak
+fly, flies: small bee*
+grasshopper, cricket: green ladybird*
+dragonfly: long butterfly*
+moth: grey butterfly*
+toucan: big parrot*
+hummingbird, robin, sparrow, woodpecker: small songbird*
+seahorse: small yellow fish*
+lamb: small sheep
+birthday candle: candle*
+bowl of cereal, cereal, rice: bowl* full of corn
+breakfast: plate* with a fried egg
+dinner, lunch, roast dinner: plate* full of meatballs
+ferry, cruise ship: big ship*
+rubbish, trash, garbage, litter: bin*
+space rocket, spaceship, space ship: rocket*
+roof, rooftop: house*
+kitchen: cooker*
+butcher: chef*
+plumber, builder, mechanic, engineer, miner, footballer, football player, hockey player: person* with a hat
+boss, manager, teacher, neighbour, neighbor, referee, coach, lawyer, tourist, monk, friend, husband, wife, gardener, farmer: person*
+captain, sea captain, admiral: person* with a hat
+caveman, cavewoman: brown furry person*
+diver: person* with a hat
+beach, desert island: island*
+forest, wood, woods, jungle: six tree*
+garden, flower bed: ten flower*
+playground: slide* with a swing
+park: tree* with a bench
+zoo: cage* with a lion
+police station, fire station, petrol station, gas station, station, train station, bus station, bathroom: shop*
+airport: tower* with a plane
+harbour, harbor, port: ship* with a crane
+escalator, moving stairs: metal staircase*
+sugar, sugar cube: small white dice*
+gum, chewing gum, bubble gum: lollipop*
+snack, feast, picnic: picnic table* with a sandwich
+lasagne, lasagna: big sandwich*
+snowboard: surfboard*
+tennis ball: small green ball*
+golf ball: small white ball*
+baseball bat, cricket bat: stick*
+baseball, cricket ball: small ball*
+jetski, jet ski: small motorboat*
+quad, quad bike: motorcycle*
+monorail, bullet train, tram, metro, underground train: fast train*
+golf cart, bumper car, dodgem: small car*
+pliers, tongs, monkey wrench: spanner*
+drill, power drill: screwdriver*
+hose, garden hose: green rope*
+iron: small heavy steel boat*
+cushion, sponge, pincushion: small pillow*
+handbag, purse, wallet, briefcase: small suitcase*
+record player, stereo, boombox, cd player: radio*
+air conditioner, ventilator: fan*
+game console, games console, monitor: television*
+keyboard, computer keyboard: computer*
+computer mouse: small remote control*
+match, matchstick: small torch*
+comet, asteroid, meteor, meteorite, shooting star: burning rock*
+smoke, steam, fog, mist: grey cloud*
+rain, rain cloud: dark cloud*
+icicle: ice cactus*
+mole, shrew: small black mouse*
+lemur: small monkey*
+narwhal: whale* with a horn
+costume, uniform, clothes, outfit: shirt*
+foot, feet: boot*
+laser, laser pointer: flashlight*
+amulet, talisman, pendant, locket: medal*
+domino, dominoes: dice*
+belt: brown rope*
+ruler, tape measure: small brown stick*
+thermometer: test tube*
+eraser, rubber: small pink soap*
+stapler, tape: calculator*
+bagpipe: accordion*
+scales, scale: seesaw*
+brownie: small chocolate cake*
+wig: black feather*
+field, meadow, lawn: ten flower*
+nan, nana, nanny, gran, grandad, granddad, gramps, grandparent, grampa, old lady, old man: old person*
+pa, daddy, mommy, mummy dear, cousin, stranger, spy, detective, judge, prisoner, shepherd, blacksmith, barber, librarian, artist, painter, poet, writer, model, hippie, punk, nun, priest, pope, mayor, president, teenager, tailor, hairdresser: person*
+sis, bro, niece, nephew, schoolboy, schoolgirl: small person*
+twins: two small person
+family: four person*
+newborn, newborn baby, toddler: tiny person*
+burglar, robber, bandit, outlaw, lumberjack, cyclist, cheerleader: person* with a hat
+lollipop lady: person* with a lollipop
+dj, rapper, singer, opera singer: singing person*
+popstar, pop star, rockstar, rock star, guitarist: person* with a guitar
+drummer: person* with a drum kit
+school, university, hospital, library, museum, town hall, hotel, motel, block of flats, flat, apartment, apartment block, office, office block: big house*
+prison, jail, dungeon: stone tower*
+gym, arcade, casino, laundromat, bowling alley: shop*
+circus, big top, circus tent, marquee: big striped tent*
+gazebo, pavilion, bandstand: small temple*
+pigsty, chicken coop, hen house, stable: small barn*
+balcony, porch: stage*
+attic, basement, cellar, den, pillow fort, blanket fort: tent*
+pier, jetty, dam: long bridge*
+roundabout: carousel*
+crazy golf, golf course, football pitch, tennis court: goal*
+billboard: big traffic sign*
+steamroller, road roller, cement mixer, concrete mixer, milk float, snowplough, snow plough, snowplow: truck*
+combine harvester, harvester: big yellow tractor*
+hearse: long black car*
+horse box: trailer*
+segway, hoverboard: skateboard*
+pogo stick: bouncy stick*
+stilts: two long stick
+zip line, zipline, washing line, clothes line, clothesline: long rope*
+cable car, ski lift, chair lift: elevator*
+water slide, waterslide, log flume, helter-skelter, helter skelter: big slide*
+tyre swing, tree swing, rope swing: swing*
+pedalo, paddleboat, banana boat, tugboat, lilo, inflatable boat: small boat*
+scuba diver, frogman: person* with a helmet
+space suit, spacesuit, diving suit: astronaut*
+life jacket: orange shirt*
+carrot cake, sponge cake, dumpling, crumpet, flapjack: cake*
+eclair, scone, cinnamon roll, yorkshire pudding: bread*
+macaron: pink doughnut*
+popsicle, sundae, banana split, candy floss, cotton candy: pink ice cream*
+jelly bean, jellybean: small bean*
+fortune cookie: biscuit*
+nachos, quesadilla: taco*
+ramen, noodle soup: spaghetti
+fried chicken, roast chicken: chicken leg*
+fish finger, fish fingers: chicken nugget*
+scrambled eggs, omelette, omelet: fried egg*
+boiled egg, dragon egg, dinosaur egg: big egg*
+mash, mashed potato, mashed potatoes: potato*
+granola, trail mix: bowl* full of corn
+peanut butter: butter*
+bubble tea: drink*
+espresso, latte, cappuccino: small brown cup*
+lunch box, lunchbox, shoe box, shoebox, cardboard box: box*
+thermos, thermos flask, water bottle, flask: bottle*
+bin bag: black pillow*
+wifi router, router, aerial: radio*
+washing up, dirty dishes: five plate*
+doll's house, dolls house, dollhouse, doll house: tiny house*
+board game: chessboard*
+space hopper: big orange ball*
+water balloon: blue balloon*
+fighter jet, private jet: airliner*
+exercise bike: bicycle*
+treadmill: long table*
+dumbbell, barbell, weight, kettlebell: small heavy steel ball*
+running track, racetrack, race track: long rug*
+bauble, marble: small shiny ball*
+fairy lights, christmas lights: five light bulb*
+lava lamp: glowing bottle*
+wreath, mistletoe, clover, four leaf clover, shamrock: green flower*
+ice rink: flat ice table*
+bubble bath: bathtub* full of bubbles
+vegetable patch: ten carrot*
+bug hotel, bird table: birdhouse*
+ant hill, anthill, termite mound: small brown volcano*
+hydra, kraken, loch ness monster, sea serpent: big green dragon*
+centaur: horse* with a person
+sphinx: stone lion*
+demon, devil, imp: red person* with horns
+ghoul, banshee, poltergeist, grim reaper: dark ghost*
+headless horseman: person* on a horse
+cerberus: big angry dog*
+ent, treant, talking tree: walking tree*
+mothership, alien ship, ufo: flying saucer*
+lightsaber, glow stick: glowing stick*
+force field: glass ball*
+portal, magic portal, time portal, teleporter: glowing arch*
+disco floor, dance floor: stage* with a disco ball
+smoke machine, karaoke machine: loudspeaker*
+photo booth: phone box*
+ball pit, foam pit: swimming pool* full of balls
+moon rock: grey rock*
+moon buggy, mars rover, moon rover, rover: jeep*
+solar system: planet* with a sun
+cup of coffee, coffee cup, mug of coffee: brown cup*
+hot chocolate, cocoa: brown cup*
+cat tree, scratching post: tree house*
+jelly, jello: red slime*
+driver, bus driver, taxi driver, truck driver, lorry driver, train driver, racing driver, pilot, conductor: person* with a hat

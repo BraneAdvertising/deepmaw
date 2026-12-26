@@ -42,6 +42,8 @@ public sealed class Isles : ISystem
     public readonly Coasts Coasts;
     /// <summary>What lies beyond the Earth; null when the match ends with the city.</summary>
     public readonly Skies Skies;
+    /// <summary>Giant whales and islands with a fire in them: what stirs between R 300 and 10,000.</summary>
+    public readonly Herds Herds;
     readonly World world; readonly Food food; readonly Island home; bool homeTaken; bool[] taken; Func<int, Patch> patch; readonly int firstFood;
     /// <summary>Which islands (index) and islets (-1 - index) touch a square of the sea; one grid for each size of sea.</summary>
     sealed class Net { public readonly float Square, Reach; public readonly int Side; public readonly List<int>[] At; public Net(float square, float reach) { Square = square; Reach = reach; Side = (int)(2 * reach / square) + 3; At = new List<int>[Side * Side]; } public int Sq(float v) => Math.Clamp((int)((v + Reach + Square) / Square), 0, Side - 1); }
@@ -85,7 +87,16 @@ public sealed class Isles : ISystem
         core = 1.02f * Reach2; first = All.Count; Wild(r, 120, U3, Reach3, first, 76); Islands(first, All.Count, wide); for (int i = first; i < All.Count; i++) Grow(All[i], r, U3);
         Sprinkle(r, wide, first, U3 / U, 1.15f * Reach2, new[] { (0.35f, 1f, 420), (1, 1.75f, 560), (1.75f, 3, 200), (3, 5, 100) });
         for (int t = 0, n = 0; t < 1500 && n < 130; t++) { float a = r.Range(0, Num.Tau), d = MathF.Sqrt(Num.Lerp(1.1f * 1.1f, 16, r.Range(0, 1))) * Reach2, s = r.Range(0.4f, 1.9f) * U3 * (0.5f + 0.5f * d / (4 * Reach2)), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (!Free(x, z, s, first) || !Clear(wide, x, z, 1.5f * s)) continue; n++; Put(wide, x, z, s, r, 0.6f, U3 / U); }
-        if (open) for (int i = first; i < All.Count; i++) All[i].Bites = new Bites(this, All[i], food, k => Patches[k], (uint)(home.Seed * 53 + i)); if (open) Skies = new Skies(w, r); taken = new bool[All.Count]; patch = k => Patches[k]; seaFood = food.Count - firstFood; Coasts = new Coasts(this); home.Beyond = this; w.Systems.Add(this); Sail(0);
+        if (open) for (int i = first; i < All.Count; i++) All[i].Bites = new Bites(this, All[i], food, k => Patches[k], (uint)(home.Seed * 53 + i)); if (open) Skies = new Skies(w, r); Herds = new Herds(w); Stir(open); taken = new bool[All.Count]; patch = k => Patches[k]; seaFood = food.Count - firstFood; Coasts = new Coasts(this); home.Beyond = this; w.Systems.Add(this); Sail(0);
+    }
+    /// <summary>Herds where there is open water, and which islands burn. Dice of their own, so that all else stays where it was.</summary>
+    void Stir(bool open)
+    {
+        var r = new Rng(home.Seed * 4099 + 19); int seas = All.FindIndex(o => o.Unit > 1), last = All.FindIndex(o => o.Unit > 100);
+        void Lay(Net net, int first, int count, float from, float to, float s0, float s1, float w0 = 2.2f, float w1 = 3.6f) { float was = core; core = net == near ? 1.5f * home.Half : 1.03f * Reach; for (int t = 0, n = 0; t < 6000 && n < count; t++) { float a = r.Range(0, Num.Tau), k = r.Range(0, 1), d = MathF.Sqrt(Num.Lerp(from * from, to * to, k)), s = s0 * MathF.Pow(s1 / s0, 0.6f * k + r.Range(0, 0.4f)), way = s * r.Range(w0, w1), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (!Free(x, z, way + s, first) || !Clear(net, x, z, way + 0.6f * s)) continue; n++; Herds.Add(x, z, way, s, r, open); } core = was; }
+        Lay(near, 0, 46, 2.5f * home.Half, 0.45f * Reach, 90, 330); Lay(near, 0, 40, 0.40f * Reach, 0.95f * Reach, 160, 480); Lay(near, 0, 34, 0.12f * Reach, 0.97f * Reach, 480, 1100, 0.7f, 1.1f); /* the largest of the first sea turn in narrow rounds between its islets */ Lay(far, seas, 44, 1.1f * Reach, 3.2f * Reach, 450, 2600); Lay(far, seas, 60, 3 * Reach, 12 * Reach, 1400, 5800); Lay(far, seas, 46, 1.2f * Reach, 9 * Reach, 2600, 8200, 0.7f, 1.1f);
+        for (int i = 0, n = 0; i < last; i++) { var o = All[i]; if (o.Town || n++ % 3 != 0) continue; int top = 0; for (int k = 0; k < o.H.Length; k++) if (o.H[k] > o.H[top]) top = k; Herds.Fires.Add(new Fire(o.X - o.Half + top % o.N * o.Cell, o.H[top], o.Z - o.Half + top / o.N * o.Cell, o.R0, o.Food)); }
+        for (int i = 0, n = 0; i < Islets.Count; i++) { var q = Islets[i]; if (q.Unit > 100 || q.Size < 250 * q.Unit || n++ % 6 != 0) continue; Herds.Fires.Add(new Fire(q.X, q.Size * IsletAt(0), q.Z, q.Size, q.Food)); }
     }
     /// <summary>Wild islands lie in chains with open sea between them; few large ones, many small ones.</summary>
     void Wild(Rng r, int count, float u, float reach, int first, float largest = 36)
@@ -190,7 +201,7 @@ public sealed class Isles : ISystem
     /// <summary>An island that is swallowed takes along what stood on it.</summary>
     public void Step(World w, float dt)
     {
-        if (!Open) return; Skies.Step(w); if (Skies.Out) return; Sail(w.Time);
+        if (!Open) return; Skies.Step(w); if (Skies.Out) return; Sail(w.Time); Herds.Step(w.Time, w.Tick);
         for (int i = 0; i < All.Count; i++) if (!taken[i] && !There(All[i].Food)) { taken[i] = true; if (All[i].Blocks.Count > 0) w.Town?.FarSunk(i, w.Time); foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); All[i].Bites?.Clear(); } else if (!taken[i]) All[i].Bites?.Step(patch);
         w.Town?.FarStep(w.Time, Follows);
         if (!homeTaken && HomeThere && w.Tick % 30 == 0) foreach (var m in w.Monsters) if (m.Alive && m.R > 20 * home.R0) { food.Remove(Home); break; }   // somebody grew past it without coming back for it: a dot beside a toe, and all who live there no longer matter
