@@ -9500,3 +9500,10 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 **Seen:** `docs/art/port/fx_step35_meals.jpg`, eight stills each at R 4 from the player's camera: SKRITCH and GORMAUL a person, FERROX a car.
 **Tests:** build 0 errors; core 1045 passed, 0 failed. Fight, city, loose not run for this.
 **Not verified:** while walking or swimming, movement by eye, a real card; a blind reader follows.
+
+## 2026-12-26 10:33 UTC, h33/ui: third blind judge
+- **Marks (one reader, 18 stills, small windows, some of them older than the last changes):** play 7 (was 6), text entry 7.5 (7), end pages 7 (7), menu, friends and settings 6.5 (friends alone 5). **8 is not reached.**
+- **Mended after it, not judged:** "Caught" read like a defeat; whoever plays the monster read "Hunted"; one task stood in two lines; the charge of the Maker had no name; "again" at the last phrase; hints name the rival and the power; the same thing said twice on the end pages; Start says that it does not wait.
+- **Open from it:** the list of buttons in the lobby mixes role, voice and exit; nothing in Survival shows what counts as cover; the descriptions in the menu are small.
+- **Tests, final state:** test (core) 1045 passed, 0 failed; interface demo all PASS; net_pages code, signs, hunted: . Not run in this round: modes, fight, story, make (no rules changed except the new JoinCode).
+- **Addition (10:41 UTC):** the line of tests above lacks a result for net_pages: code and signs passed; hunted had been cut off by my time limit, run again alone on 721ddf72: all passed.
