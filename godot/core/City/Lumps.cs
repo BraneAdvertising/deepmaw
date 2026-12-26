@@ -24,11 +24,14 @@ public sealed class Lump
         var half = new Vector3(h.Cx, h.Cy, h.Cz) * 0.5f; foreach (int k in f.Rooms)
         {
             var q = Middle(h, k, foot); int at = 0; float d1 = 1e9f, d2 = 1e9f; for (int i = 0; i < n; i++) { float d = Vector3.Distance(q, seeds[i]); if (d < d1) { d2 = d1; d1 = d; at = i; } else if (d < d2) d2 = d; }
+            if (f.Tower && Rim(h, k) >= 2 && h.Hash(f.Id, k, 26) < 0.55f) continue; /* corners and the edge of the roof break off first */
             if (d2 - d1 < 3.2f && h.Hash(f.Id, k, 22) < 0.45f) continue; has[at].Add(k); lo[at] = Vector3.Min(lo[at], q - half); hi[at] = Vector3.Max(hi[at], q + half);
         }
-        var made = new List<Lump>(n); for (int i = 0; i < n; i++) if (has[i].Count > 0) { float w = h.Hash(f.Id, i, 23) * Num.Tau; made.Add(new Lump { Rooms = has[i].ToArray(), Mid = (lo[i] + hi[i]) / 2, Half = (hi[i] - lo[i]) / 2, Axis = Vector3.Normalize(new Vector3(MathF.Cos(w), 0.4f * (h.Hash(f.Id, i, 24) - 0.5f), MathF.Sin(w))), Turn = 0.12f + 0.38f * h.Hash(f.Id, i, 25) }); }
+        var made = new List<Lump>(n); for (int i = 0; i < n; i++) if (has[i].Count > 0) { float w = h.Hash(f.Id, i, 23) * Num.Tau; made.Add(new Lump { Rooms = has[i].ToArray(), Mid = (lo[i] + hi[i]) / 2, Half = (hi[i] - lo[i]) / 2, Axis = Vector3.Normalize(new Vector3(MathF.Cos(w), 0.4f * (h.Hash(f.Id, i, 24) - 0.5f), MathF.Sin(w))), Turn = (0.12f + 0.38f * h.Hash(f.Id, i, 25)) * (f.Tower ? 1.7f : 1) }); }
         return made.ToArray();
     }
+    /// <summary>On how many outer faces of the house a room lies: 2 at an edge, 3 at a corner of the roof.</summary>
+    static int Rim(House h, int k) { int x = k % h.Nx, z = k / h.Nx % h.Nz, y = k / (h.Nx * h.Nz); return (x == 0 || x == h.Nx - 1 ? 1 : 0) + (z == 0 || z == h.Nz - 1 ? 1 : 0) + (y == h.Ny - 1 ? 1 : 0); }
     /// <summary>The mass has landed: where each lump comes to rest, half sunk into the pile.</summary>
     public static void Settle(House h, Fall f)
     {

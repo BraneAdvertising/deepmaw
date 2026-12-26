@@ -1,0 +1,101 @@
+diff --git a/godot/core/City/Breaking.cs b/godot/core/City/Breaking.cs
+index 50cc1f6a..d8c8ca39 100644
+--- a/godot/core/City/Breaking.cs
++++ b/godot/core/City/Breaking.cs
+@@ -96,7 +96,7 @@ public sealed class Breaking : ISystem
+     public bool Push(ref float x, ref float z, float radius, float y0, float y1) { bool moved = false; foreach (var f in Lying) if (world.Time < f.GoneAt) foreach (var l in f.Lumps) moved |= l.Push(ref x, ref z, radius, y0, y1, world.Time); return moved; }
+     void Hit(House h, BlowKind kind, float x, float y, float z, float r, int n, int who)
+     {
+-        if (kind is BlowKind.Bite or BlowKind.Blow) h.Shaken(n); /* not what falls on it: one house would bring down the next through the whole town */ if (kind == BlowKind.Bite) Bitten(h.Id, x, y, z, r, n, who); else Show(new Blow(h.Id, kind, x, y, z, r, n, who));
++        if (kind is BlowKind.Bite or BlowKind.Blow) h.Shaken(n, SizeOf(who) >= 9); /* not what falls on it: one house would bring down the next through the whole town */ if (kind == BlowKind.Bite) Bitten(h.Id, x, y, z, r, n, who); else Show(new Blow(h.Id, kind, x, y, z, r, n, who));
+         if (h.Count == 0) town.Gone(h.Id); else if (waiting.Add(h.Id)) judge.Enqueue((h.Id, who));
+     }
+ 
+@@ -282,10 +282,10 @@ public sealed class Breaking : ISystem
+     const float Share = 0.15f;
+     void Heap(float x0, float z0, float x1, float z1, float r, int rooms, float feeds = 1)
+     {
+-        if (rooms <= 0) return; int n = feeds < 1 ? Math.Clamp(rooms / 24, 1, 20) /* what a large body ran down lies in larger pieces: small ones are crumbs to it, and each is a word online */ : Math.Clamp(rooms / 10, 1, 40); float each = rooms * RoomMass / n, size = Growth.RadiusOf(each * 0.5f), wide = Even(Math.Clamp(r * 0.85f, 4, 15)), part = Even(rooms * Mounds.PerRoom * feeds / n); var g = new Rng(unchecked((uint)((int)(Even(x0) * 64) * 73856093 ^ (int)(Even(z1) * 64) * 19349663 ^ rooms * 83492791))); if (!Follows) Rubble += rooms * RoomMass * feeds;
++        if (rooms <= 0) return; int n = feeds < 1 ? Math.Clamp(rooms / 24, 1, 20) /* what a large body ran down lies in larger pieces: small ones are crumbs to it, and each is a word online */ : Math.Clamp(rooms / 10, 1, 40); float each = rooms * RoomMass / n, size = Growth.RadiusOf(each * 0.5f), wide = Even(Math.Clamp(r * 0.68f, 4, 13)), part = Even(rooms * Mounds.PerRoom * feeds / n); var g = new Rng(unchecked((uint)((int)(Even(x0) * 64) * 73856093 ^ (int)(Even(z1) * 64) * 19349663 ^ rooms * 83492791))); if (!Follows) Rubble += rooms * RoomMass * feeds;
+         for (int i = 0; i < n; i++)
+         {
+-            float a = g.Next() * Num.Tau, d = MathF.Sqrt(g.Next()) * r * 1.1f, u = g.Next(), x = Even(x0 + (x1 - x0) * u + MathF.Cos(a) * d), z = Even(z0 + (z1 - z0) * u + MathF.Sin(a) * d); Mounds.Add(x, z, x, z, wide, part); if (Follows) continue;
++            float a = g.Next() * Num.Tau, d = MathF.Sqrt(g.Next()) * r * 0.85f /* a heap, not a carpet */, u = g.Next(), x = Even(x0 + (x1 - x0) * u + MathF.Cos(a) * d), z = Even(z0 + (z1 - z0) * u + MathF.Sin(a) * d); Mounds.Add(x, z, x, z, wide, part); if (Follows) continue;
+             int e = world.Food.Add(FoodKind.Debris, x, world.Island.HeightAt(x, z), z, a, size); world.Food.Mass[e] = each * Feeds * feeds; pieces.Add((e, x, z, wide, part));
+         }
+     }
+diff --git a/godot/core/City/House.cs b/godot/core/City/House.cs
+index aaf07cc9..a256214b 100644
+--- a/godot/core/City/House.cs
++++ b/godot/core/City/House.cs
+@@ -58,7 +58,7 @@ public sealed class House
+     static int Field(float[] l, float v) { int n = l.Length - 1; if (v < 0) return -1; int i = Math.Min(n - 1, (int)(v / l[n] * n)); while (i > 0 && v < l[i]) i--; while (i < n && v >= l[i + 1]) if (++i == n) return n; return i; }
+     House shadow;
+     /// <summary>A still picture of the rooms as they are now, for a worker thread; the same object is used again each time.</summary>
+-    public House Still() { shadow ??= new House(this); Array.Copy(Cells, shadow.Cells, Cells.Length); shadow.Count = Count; shadow.Version = Version; shadow.Blow = Blow; return shadow; }
++    public House Still() { shadow ??= new House(this); Array.Copy(Cells, shadow.Cells, Cells.Length); shadow.Count = Count; shadow.Version = Version; shadow.Blow = Blow; shadow.Giant = Giant; return shadow; }
+     House(House h) { Id = h.Id; Nx = h.Nx; Ny = h.Ny; Nz = h.Nz; Whole = h.Whole; Shape = h.Shape; Xs = h.Xs; Ys = h.Ys; Zs = h.Zs; Was = h.Was; X0 = h.X0; Y0 = h.Y0; Z0 = h.Z0; Cx = h.Cx; Cy = h.Cy; Cz = h.Cz; Span = h.Span; Cells = new byte[h.Cells.Length]; }
+     public int Layer => Nx * Nz;
+     public int At(int x, int y, int z) => (y * Nz + z) * Nx + x;
+@@ -78,10 +78,10 @@ public sealed class House
+     /// <summary>Where it was struck first: the side it is pushed from (Breaking.Start, towers).</summary>
+     public float PushX = float.NaN, PushZ; public void From(float x, float z) { HitX = x; HitZ = z; if (float.IsNaN(PushX)) { PushX = x; PushZ = z; } }
+     /// <summary>Something large ran into it: a storey that has lost some of its rooms gives way round the hole (Statics.Weak), once for each such blow. It follows from the rooms that went in one blow, so an online guest knows it by itself.</summary>
+-    /* a house of up to three storeys and 150 rooms: who takes four rooms out of it in one step is a giant to it */ public bool Low => Ny <= 3 && Whole <= 150;
++    /* a house of up to three storeys and 150 rooms: a giant (R 9 and more) that takes four rooms out of it in one step leaves nothing of it. With a small one its front folds and the rest follows: that was the better fall */ public bool Low => Ny <= 3 && Whole <= 150;
+     /* taller than one and a half times its longer side, and seven storeys or more: struck at the foot it goes over as a whole (Breaking.Start) */ public bool Tower => Ny >= 7 && Ys[Ny] > 1.5f * MathF.Max(Xs[Nx], Zs[Nz]);
+     /* a falling tower has struck it (Breaking.Second) */ public bool Toppled;
+-    public bool Hard => Blow > 0; /* the rooms of the largest such blow */ public int Blow; public void Calm() => Blow = 0; public void Shaken(int rooms) { if (rooms >= 14 || rooms >= 5 && rooms > 0.15f * Whole || Low && rooms >= 4 && rooms > 0.04f * Whole) Blow = Math.Max(Blow, rooms); }
++    public bool Hard => Blow > 0; /* the rooms of the largest such blow */ public int Blow; public bool Giant; public void Calm() => Blow = 0; public void Shaken(int rooms, bool giant = false) { bool flat = Low && giant && rooms >= 4 && rooms > 0.04f * Whole; Giant |= flat; if (rooms >= 14 || rooms >= 5 && rooms > 0.15f * Whole || flat) Blow = Math.Max(Blow, rooms); }
+     /// <summary>Online: the rooms as the host has them.</summary>
+     public void Become(int k, bool there) { if (Cells[k] != 0 == there) return; Cells[k] = (byte)(there ? 1 : 0); Count += there ? 1 : -1; Version++; }
+     public bool Take(int k) { if (Cells[k] == 0) return false; Cells[k] = 0; Count--; Version++; return true; }
+diff --git a/godot/core/City/Mounds.cs b/godot/core/City/Mounds.cs
+index f927e53d..2c76812b 100644
+--- a/godot/core/City/Mounds.cs
++++ b/godot/core/City/Mounds.cs
+@@ -8,7 +8,7 @@ public sealed class Mounds
+ {
+     public const float Cell = 3, Most = 8; public const int Chunk = 16, Chunks = 38, N = Chunk * Chunks; const float Half = N * Cell / 2;
+     /// <summary>Cubic metres of rubble a room of a house leaves: the rest of it was air.</summary>
+-    public const float PerRoom = 5.4f;
++    public const float PerRoom = 8.5f;
+     const float Unit = 4096; readonly int[] h = new int[N * N]; static float Metres(int q) => Math.Clamp(q / Unit, 0, Most);
+     /// <summary>Counts up whenever a piece of the ground changes; 0: nothing lies there.</summary>
+     public readonly int[] Version = new int[Chunks * Chunks]; public int Changes; public double Volume, Lost, Dug;
+diff --git a/godot/core/City/Statics.cs b/godot/core/City/Statics.cs
+index d74571e1..0b1f1c41 100644
+--- a/godot/core/City/Statics.cs
++++ b/godot/core/City/Statics.cs
+@@ -53,7 +53,7 @@ public static class Statics
+         {
+             int L0 = h.Layer, round = Round + h.Blow / 25 /* a giant's kick shakes the whole house */, w = h.Nx, nh = h.Nz; Room(h.Cells.Length); for (int y = 0; y < h.Ny; y++)
+             {
+-                int was = 0, lost = 0, y0 = y * L0; for (int k = 0; k < L0; k++) if (h.Was[y0 + k] != 0) { was++; if (h.Cells[y0 + k] == 0) lost++; } if (was == 0 || lost < (h.Low ? 0.01f : Gives) * was) continue; if (h.Low || h.Tower) round = Far - 1; /* nothing of it stays beside a giant's foot */ int from = y <= Crushed || 3 * y <= h.Ny ? 0 : y0; /* what little stands under it is crushed by what comes down; a tower struck high up keeps its stump */
++                int was = 0, lost = 0, y0 = y * L0; for (int k = 0; k < L0; k++) if (h.Was[y0 + k] != 0) { was++; if (h.Cells[y0 + k] == 0) lost++; } if (was == 0 || lost < (h.Low && h.Giant ? 0.01f : Gives) * was) continue; if (h.Low && h.Giant || h.Tower) round = Far - 1; /* nothing of it stays beside a giant's foot */ int from = y <= Crushed || 3 * y <= h.Ny ? 0 : y0; /* what little stands under it is crushed by what comes down; a tower struck high up keeps its stump */
+                 var near = dist; for (int k = 0; k < L0; k++) near[k] = h.Was[y0 + k] != 0 && h.Cells[y0 + k] == 0 ? (byte)0 : Far;
+                 for (int z = 0, k = 0; z < nh; z++) for (int x = 0; x < w; x++, k++) { if (x > 0) near[k] = (byte)Math.Min(near[k], near[k - 1] + 1); if (z > 0) near[k] = (byte)Math.Min(near[k], near[k - w] + 1); }
+                 for (int z = nh - 1, k = L0 - 1; z >= 0; z--) for (int x = w - 1; x >= 0; x--, k--) { if (x < w - 1) near[k] = (byte)Math.Min(near[k], near[k + 1] + 1); if (z < nh - 1) near[k] = (byte)Math.Min(near[k], near[k + w] + 1); }
+diff --git a/godot/game/City/MoundView.cs b/godot/game/City/MoundView.cs
+index 65f7a107..4c479b9b 100644
+--- a/godot/game/City/MoundView.cs
++++ b/godot/game/City/MoundView.cs
+@@ -33,6 +33,18 @@ public partial class MoundView : Node3D
+         var p = new List<Vector3>(); var nn = new List<Vector3>(); var d = new List<float>(); var ix = new List<int>(); var at = new int[w * w]; Array.Fill(at, -1);
+         int Vert(int i, int k) { ref int v = ref at[k * w + i]; if (v >= 0) return v; v = p.Count; float x = mounds.Cx + Mounds.At(ci) + (i - 1) * step, z = mounds.Cz + Mounds.At(ck) + (k - 1) * step; p.Add(new(x, ground(x, z) + y[k * w + i], z)); nn.Add(new Vector3(y[k * w + i - 1] - y[k * w + i + 1], 2 * step, y[(k - 1) * w + i] - y[(k + 1) * w + i]).Normalized()); d.Add(11); d.Add(0); d.Add(0); d.Add(Hash(ci * F + i + 7, ck * F + k)); return v; }
+         for (int k = 1; k <= M; k++) for (int i = 1; i <= M; i++) { if (MathF.Max(MathF.Max(y[k * w + i], y[k * w + i + 1]), MathF.Max(y[(k + 1) * w + i], y[(k + 1) * w + i + 1])) <= 0) continue; int a = Vert(i, k), b = Vert(i + 1, k), c = Vert(i, k + 1), e = Vert(i + 1, k + 1); if (((i + k) & 1) == 0) { ix.Add(a); ix.Add(b); ix.Add(e); ix.Add(a); ix.Add(e); ix.Add(c); } else { ix.Add(a); ix.Add(b); ix.Add(c); ix.Add(b); ix.Add(e); ix.Add(c); } }
++        // what sticks out of it: slabs of floor and wall, beams; one to a field of the rules at most, always the same ones in the same place
++        for (int k = 0; k < Mounds.Chunk; k++) for (int i = 0; i < Mounds.Chunk; i++)
++            {
++                float q = h[(k + 1) * S + i + 1]; int gi = ci + i, gk = ck + k; float R1(int n) => Hash(gi * 31 + n * 977, gk * 17 + n * 131); if (q < 0.7f || R1(1) > 0.35f + 0.25f * q) continue;
++                bool beam = R1(2) < 0.35f; float x = mounds.Cx + Mounds.At(gi) + (R1(3) - 0.5f) * 2.4f, z = mounds.Cz + Mounds.At(gk) + (R1(4) - 0.5f) * 2.4f; var half = beam ? new Vector3(0.11f, 0.11f, 1.2f + 1.5f * R1(5)) : new Vector3(0.6f + 0.9f * R1(5), 0.13f, 0.5f + 0.8f * R1(6));
++                var turn = new Basis(Vector3.Up, R1(7) * Mathf.Tau) * new Basis(Vector3.Right, (beam ? 0.35f + 0.8f * R1(8) : 0.15f + 0.75f * R1(8)) * (R1(9) < 0.5f ? -1 : 1)); var mid = new Vector3(x, ground(x, z) + 0.92f * q + 0.25f * half.Z, z); float kind = beam ? R1(10) < 0.6f ? 6 : 5 : R1(10) < 0.55f ? 5 : R1(10) < 0.8f ? 2 : 8, tone = R1(11);
++                for (int side = 0; side < 6; side++)
++                {
++                    int axis = side / 2, sign = side % 2 * 2 - 1; var n = Vector3.Zero; n[axis] = sign; int u = (axis + 1) % 3, v = (axis + 2) % 3; int o = p.Count; for (int c = 0; c < 4; c++) { var e = Vector3.Zero; e[axis] = sign * half[axis]; e[u] = (c is 1 or 2 ? 1 : -1) * half[u]; e[v] = (c > 1 ? 1 : -1) * half[v]; if (!beam) { e.X *= 0.82f + 0.3f * Hash(gi * 7 + (c is 1 or 2 ? 1 : 0), gk * 5 + (c > 1 ? 1 : 0)); } p.Add(mid + turn * e); nn.Add(turn * n); d.Add(kind); d.Add(0); d.Add(0); d.Add(tone); }
++                    if (sign > 0) { ix.Add(o); ix.Add(o + 2); ix.Add(o + 1); ix.Add(o); ix.Add(o + 3); ix.Add(o + 2); } else { ix.Add(o); ix.Add(o + 1); ix.Add(o + 2); ix.Add(o); ix.Add(o + 2); ix.Add(o + 3); }
++                }
++            }
+         var mesh = new ArrayMesh(); if (ix.Count == 0) return mesh; using var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = p.ToArray(); arr[(int)Mesh.ArrayType.Normal] = nn.ToArray(); arr[(int)Mesh.ArrayType.Custom0] = d.ToArray(); arr[(int)Mesh.ArrayType.Index] = ix.ToArray();
+         mesh.Surface(Mesh.PrimitiveType.Triangles, arr, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); mesh.SurfaceSetMaterial(0, skin); return mesh;
+     }
