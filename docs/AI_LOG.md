@@ -9695,3 +9695,10 @@ Results for step 29: `all.sh modes` 91 passed, `same` 24 passed; core see below.
 - **Measured at 768 x 432** (pictures in which a circle of the outline touches the words, of 60 a second): Free Play from 161 m, 130 s: big words 95 before (150 s), 1 after; hints 2. Chapter 1, 130 s: hints 6, big words 0, said 1275 (before the last two changes; mostly over the powers). Chapter 3, 110 s: 2, 0, 2225 (looked at: tail tips at the lower edge). Chapter 8, 80 s: 2, 261, 1512 (before `Least` and before the line came down again). Chapter 11, 110 s: 3, 0, 794. On foot, 119 s, looked at in 12 pictures only: nothing over the person.
 - **Tests:** interface demo all PASS; net_pages code, duel, feast, maker all passed (the ready page of now).
 - **Not verified:** gamepad, a real card, chapters 2, 4 to 7, 9, 10, 12, 13 for the words.
+
+## 2026-12-26 (12:15 UTC) Port, lead session: port/next is b5289942, fights joined
+- **Gate on b5289942 passed, port/next pushed 12:02:** core 1071/0, sound 32/0, same 26/0, city 50/0, loose, shaders, houses online, make 35/0, 9/0, 100/0. Long tests running.
+- **The lost world chapter for two (seed 9):** not the heavy bite (off: lost in the same second). Rare, one of 48, turns on any small change. Mended: after rivals swallow a player in a chapter for two they leave both alone for a while; 54 of 54 won (fight lane).
+- **Joined, not checked as a whole:** fight (rounds two and three; judge 6 of 10; net 898, modes 91, net_fights 84 on the lane), fx fc6b7323 (hand round the outside to the mouth), build 915236b8 (raised heaps), ui 41cd9bc2 (words in story, on foot, high up), late 3cf867a0 (cyclones before the eye are drawn; those behind took their places).
+- **Marks:** eating by new readers on stills: R 1.5 / R 8 DEEPMAW 4/5, SKRITCH 6/5, GORMAUL 4/6, FERROX 4/5; the 7.5 of before came from other readers. Old fault found and mended: from about R 6 on nothing eaten was drawn in hand or mouth.
+- **Waiting:** modes (hollow vehicles: cost), nature, pc (eye at a meal, first part), sea bd83f2e2 (no report yet).
