@@ -129,7 +129,7 @@ public static class Words
     /// <summary>"A dog and two cats that dance": things side by side. The first is the phrase, each further one the Company of the one before it; Party.Of makes them all. Null: it is one thing.</summary>
     static Phrase Several(string text)
     {
-        if (text.Length > 200 || !joined.IsMatch(text) || names.ContainsKey(string.Join(' ', Split(text)))) return null; if (twice.Match(text) is { Success: true } both && Ends(both.Groups[2].Value) && both.Groups[1].Value is var head && told2.Match(head) is { Success: true } does && Ends(head[..does.Index]))
+        if (text.Length > 200 || !joined.IsMatch(text) || names.ContainsKey(string.Join(' ', Split(text)))) return null; if (twice.Match(text) is { Success: true } both && Ends(both.Groups[2].Value) && both.Groups[1].Value is var head && (told2.Match(head) is { Success: true } does ? Ends(head[..does.Index]) : Ends(head) && both.Groups[3].Value.Contains(" and ") && both.Groups[3].Value.Split(' ')[2].EndsWith('s')))
         {   /* "a dog that sings and a cat that dances" */ var a = Understand(head); var b = Understand(both.Groups[2].Value + both.Groups[3].Value); if (a.Recipe != null && b.Recipe != null && a.Wish.Company == null) return a with { Wish = a.Wish with { Company = b }, Sure = a.Sure && b.Sure, Note = (a.Note + " " + b.Note).Trim() }; }
         var part = joined.Split(text).Select(static q => q.Trim()).Where(static q => q != "").ToList(); if (part.Count is < 2 or > 6) return null; string tail = "";
         for (int i = 0; i < part.Count; i++)
@@ -147,7 +147,7 @@ public static class Words
         static int Apart(string a, string b) { var p = new int[b.Length + 1]; for (int j = 0; j <= b.Length; j++) p[j] = j; for (int i = 1; i <= a.Length; i++) { int d = p[0]; p[0] = i; for (int j = 1; j <= b.Length; j++) { int t = p[j]; p[j] = Math.Min(Math.Min(p[j] + 1, p[j - 1] + 1), d + (a[i - 1] == b[j - 1] ? 0 : 1)); d = t; } } return p[b.Length]; }
     }
     /// <summary>The recipe that a word names for certain, or null.</summary>
-    static string Known1(string q) { var w = Split(q); w.RemoveAll(static x => x is "a" or "an" or "the" or "my" or "some" or "other"); if (w.Count == 0) return null; string s = Longest(w, w.Count, out int from, out _); if (s == null) return kin.TryGetValue(Single(w[^1]), out var k) ? k : null; string name = names.GetValueOrDefault(s, s); return Recipes.Knows(name) ? name : null; }
+    static string Known1(string q) { var w = Split(q); w.RemoveAll(static x => x is "a" or "an" or "the" or "my" or "some" or "other"); if (w.Count == 0) return null; string s = Longest(w, w.Count, out int from, out _); if (s == null) return kin.TryGetValue(Single(w[^1]), out var k) ? k : null; string name = names.GetValueOrDefault(s, s); if (!Recipes.Knows(name)) { /* "baby" is a tiny person */ var inner = Split(name); name = Longest(inner, inner.Count, out _, out _) is { } core ? names.GetValueOrDefault(core, core) : name; } return Recipes.Knows(name) ? name : null; }
     /// <summary>Do these words end in the name of a thing? "A big dog" chasing ...</summary>
     static bool Ends(string q) { var w = Split(q); return w.Count > 0 && (Longest(w, w.Count, out _, out _) != null || kin.ContainsKey(Single(w[^1]))); }
     /// <summary>A treasure of gold is asked for by "gold bar": the word is part of the name, not a wish.</summary>

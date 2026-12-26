@@ -773,3 +773,121 @@ knight
   shield: slab | of steel | line -0.19 0.2 0 0.25 0.19 0.2 0.17 -0.08 0 -0.3 -0.17 -0.08 | soft 2 | thick 0.03 | at -0.32 0.95 0.14 | colour 2a5ab0
   cross: box | of gold | size 0.05 0.4 0.02 | at -0.32 0.75 0.158
   cross 2: box | of gold | size 0.26 0.05 0.02 | at -0.32 0.97 0.158
+
+monster
+  is a: creature
+  words: beast, furry monster, cookie monster, sea monster, cyclops, troll, ogre, golem, gremlin, boogeyman, bogeyman, creature, orc, minotaur, gargoyle, yeti > big white monster, bigfoot > big brown monster, sasquatch > big brown monster, snow monster > big white monster
+  built by: assembled
+  colour: 7a4ac8/3a9ad0/5ab04a/d8783a
+  body: soft | of fur | bones -0.1 0.55 0 0.1 0.55 0 0.42 0.42 0 0.95 0 0 1.15 0.02 0.4 0.33 | fine 60 | colour main
+  leg: soft | of fur | bones 0.2 0.3 0 0.24 0.08 0.02 0.14 0.12 0.24 0.07 0.02 0.25 0.06 0.16 0.12 0.09 | fine 24 | mirror x | colour main
+  arm: soft | of fur | bones 0.38 0.95 0 0.62 0.7 0.1 0.12 0.1 0.62 0.7 0.1 0.66 0.55 0.24 0.1 0.12 | fine 24 | mirror x | colour main
+  horn: turn | of horn | profile 0.07 0 0.05 0.12 0 0.26 | at 0.2 1.42 0 | roll -20 | mirror x | colour f0e4c4
+  eye: ball | of eye | r 0.1 | at 0.14 1.22 0.32 | mirror x
+  mouth: ball | of paint | r 0.2 | high 0.55 | at 0 0.92 0.31 | colour 4a1420
+  tooth: turn | of horn | profile 0.035 0 0 0.09 | at -0.12 0.9 0.47 | row 4 0.08 0 0 | colour fbf8f0
+  belly: ball | of fur | r 0.26 | at 0 0.55 0.24 | colour main*1.35
+  claw: turn | of horn | profile 0.018 0 0 0.06 | at 0.19 0.03 0.27 | row 3 0.055 0 0 | tip 80 | mirror x | colour f0e4c4
+
+hay bale
+  is a: thing
+  words: hay, straw, straw bale, bale, bale of hay, haystack, hay stack, bales of hay
+  built by: assembled
+  bale: box | of straw | size 0.95 0.45 0.5 | at 0 0 0 | bevel 0.03 | colour e0b84a
+  string: box | of rope | size 0.02 0.462 0.512 | at 0.22 -0.0 0 | mirror x | colour b85030
+  wisp: bar | of straw | from 0.2 0.44 0.1 | to 0.32 0.53 0.16 | r 0.004 | ring 5 | colour f0cc60
+
+can
+  is a: thing
+  words: tin, tin can, can of beans, tin of beans, soda can, can of soda, energy drink, baked beans, can of soup, paint can, paint, tin of paint
+  built by: assembled
+  colour: c82c2c/2a6ac0/3a9a50
+  can: turn | of steel | profile 0.034 0 0.037 0.004 0.037 0.106 0.034 0.11 0.032 0.107 0 0.107
+  label: turn | of paper | profile 0.0372 0 0.0378 0.001 0.0378 0.084 0.0372 0.085 | at 0 0.012 0 | colour main
+  stripe: turn | of paint | profile 0.0378 0 0.0384 0.002 0.0378 0.02 | at 0 0.045 0 | colour f8f0dc
+  ring: pipe | of steel | line -0.006 0.1115 0.004 0.006 0.1115 0.004 0.006 0.1115 0.02 -0.006 0.1115 0.02 | r 0.0014 | closed | soft 2
+
+spider web
+  is a: thing
+  words: web, cobweb, spiders web, spider's web, dream catcher, net curtain
+  built by: assembled
+  frame: pipe | of wood | line -0.6 0 0 -0.6 1.25 0 0.6 1.25 0 0.6 0 0 | r 0.03 | colour 7a5634
+  spoke: bar | of rope | from 0 0.63 0 | to 0.6 1.2 0 | r 0.004 | mirror x | colour f4f6f8
+  spoke 2: bar | of rope | from 0 0.63 0 | to 0.6 0.06 0 | r 0.004 | mirror x | colour f4f6f8
+  spoke 3: bar | of rope | from -0.6 0.63 0 | to 0.6 0.63 0 | r 0.004 | colour f4f6f8
+  spoke 4: bar | of rope | from 0 0.63 0 | to 0 1.25 0 | r 0.004 | colour f4f6f8
+  spoke 5: bar | of rope | from 0 0.63 0 | to 0 0.05 0 | r 0.004 | colour f4f6f8
+  thread: pipe | of rope | line 0.15 0.63 0 0.106 0.736 0 0 0.78 0 -0.106 0.736 0 -0.15 0.63 0 -0.106 0.524 0 0 0.48 0 0.106 0.524 0 | r 0.004 | closed | colour f4f6f8
+  thread 2: pipe | of rope | line 0.3 0.63 0 0.212 0.842 0 0 0.93 0 -0.212 0.842 0 -0.3 0.63 0 -0.212 0.418 0 0 0.33 0 0.212 0.418 0 | r 0.004 | closed | colour f4f6f8
+  thread 3: pipe | of rope | line 0.46 0.63 0 0.325 0.955 0 0 1.09 0 -0.325 0.955 0 -0.46 0.63 0 -0.325 0.305 0 0 0.17 0 0.325 0.305 0 | r 0.004 | closed | colour f4f6f8
+  body: ball | of fur | r 0.04 | at 0.16 0.76 0.03 | colour 2a2024
+  leg: bar | of horn | from 0.16 0.76 0.03 | to 0.24 0.78 0.01 | r 0.004 | row 3 0 -0.02 0 | colour 2a2024
+  foot: bar | of rope | from -0.6 0 -0.25 | to -0.6 0 0.25 | r 0.035 | colour 7a5634
+  foot 2: bar | of rope | from 0.6 0 -0.25 | to 0.6 0 0.25 | r 0.035 | colour 7a5634
+
+gingerbread man
+  is a: food
+  words: gingerbread person, gingerbread men, gingerbread woman, gingerbread
+  built by: assembled
+  use: eat
+  man: soft | of cake | bones 0 0.15 0 0 0.24 0 0.055 0.045 0 0.33 0 0 0.35 0 0.06 0.06 -0.12 0.24 0 0.12 0.24 0 0.028 0.028 0 0.16 0 -0.07 0.035 0 0.035 0.032 0 0.16 0 0.07 0.035 0 0.035 0.032 | fine 50 | colour b8743a
+  eye: ball | of cream | r 0.009 | at 0.022 0.36 0.056 | mirror x | colour fbf8f0
+  smile: pipe | of cream | line -0.028 0.325 0.056 0 0.312 0.06 0.028 0.325 0.056 | r 0.004 | soft 3 | colour fbf8f0
+  button: ball | of cream | r 0.009 | at 0 0.17 0.052 | row 3 0 0.035 0 | colour d82c3c
+
+maze
+  is a: place
+  words: labyrinth, hedge maze, garden maze
+  built by: assembled
+  ground: box | of soil | size 8 0.06 8 | at 0 0 0 | colour c8b48a
+  hedge: box | of leaf | size 8 1.8 0.4 | at 0 0.05 -3.8 | colour 3a7a34
+  hedge 2: box | of leaf | size 0.4 1.8 8 | at 3.8 0.05 0 | mirror x | colour 3a7a34
+  hedge 3: box | of leaf | size 3.2 1.8 0.4 | at 2.4 0.05 3.8 | mirror x | colour 3a7a34
+  hedge 4: box | of leaf | size 5 1.8 0.4 | at -1.1 0.05 2.2 | colour 428a3a
+  hedge 5: box | of leaf | size 0.4 1.8 3 | at 2.2 0.05 1.1 | colour 428a3a
+  hedge 6: box | of leaf | size 4.4 1.8 0.4 | at 0.2 0.05 -2.2 | colour 428a3a
+  hedge 7: box | of leaf | size 0.4 1.8 3 | at -2.2 0.05 -0.6 | colour 428a3a
+  hedge 8: box | of leaf | size 2.6 1.8 0.4 | at 0.3 0.05 0.6 | colour 428a3a
+
+pie
+  is a: food
+  words: apple pie, tart, cherry pie, pumpkin pie, quiche, cheesecake, meat pie
+  built by: assembled
+  use: eat
+  dish: turn | of steel | profile 0.1 0 0.13 0.035 0.135 0.036 0.1 0.004 0 0.004
+  filling: turn | of cake | profile 0.1 0 0.126 0.034 0 0.045 | at 0 0.004 0 | colour b8441c
+  strip: box | of bread | size 0.23 0.008 0.018 | at 0 0.044 -0.06 | row 4 0 0 0.04 | colour e0a850
+  strip 2: box | of bread | size 0.018 0.008 0.23 | at -0.06 0.047 0 | row 4 0.04 0 0 | colour e0a850
+  crust: ball | of bread | r 0.014 | at 0.128 0.042 0 | ring 24 | colour d89a44
+
+horseshoe
+  is a: thing
+  words: lucky horseshoe, magnet horseshoe
+  built by: assembled
+  shoe: pipe | of steel | line -0.045 0.008 0.06 -0.06 0.008 0 -0.035 0.008 -0.055 0.035 0.008 -0.055 0.06 0.008 0 0.045 0.008 0.06 | r 0.011 | soft 4 | flat 0.6 | colour 8a8f94
+  nail: ball | of iron | r 0.004 | at 0.058 0.0145 0.01 | mirror x | colour 3a3c40
+  nail 2: ball | of iron | r 0.004 | at 0.05 0.0145 -0.03 | mirror x | colour 3a3c40
+
+drone
+  is a: vehicle
+  words: quadcopter, camera drone
+  built by: assembled
+  colour: 2a2c30/f0f0f2/d83a30
+  body: box | of plastic | size 0.16 0.06 0.22 | at 0 0.08 0 | bevel 0.02
+  arm: bar | of plastic | from 0.05 0.12 0.06 | to 0.2 0.14 0.18 | r 0.012 | mirror xz | colour main
+  motor: turn | of steel | profile 0.02 0 0.02 0.035 0 0.037 | at 0.2 0.14 0.18 | mirror xz
+  propeller: box | of plastic | size 0.2 0.004 0.02 | at 0.2 0.178 0.18 | yaw 25 | mirror xz | colour 9aa0a6
+  camera: ball | of glass | r 0.022 | at 0 0.07 0.1 | colour 1c2030
+  skid: pipe | of plastic | line 0.07 0.08 0.08 0.09 0.006 0.09 0.09 0.006 -0.09 0.07 0.08 -0.08 | r 0.006 | mirror x | colour main
+  light: ball | of light | r 0.008 | at 0.05 0.145 0.1 | mirror x | glow 0.8 | colour 50f070
+
+tap
+  is a: thing
+  words: faucet, water tap, sprinkler, lawn sprinkler, standpipe
+  built by: assembled
+  post: bar | of steel | from 0 0 0 | to 0 0.62 0 | r 0.018 | colour 9aa0a6
+  spout: pipe | of brass | line 0 0.6 -0.02 0 0.62 0.06 0 0.61 0.11 0 0.55 0.12 | r 0.018 | soft 3
+  handle: bar | of brass | from -0.04 0.69 0.03 | to 0.04 0.69 0.03 | r 0.008
+  stem: bar | of brass | from 0 0.61 0.03 | to 0 0.69 0.03 | r 0.008
+  drop: ball | of water | r 0.012 | high 1.3 | at 0 0.51 0.12 | colour 8ad0f0
+  foot: turn | of stone | profile 0.14 0 0.13 0.04 0 0.045

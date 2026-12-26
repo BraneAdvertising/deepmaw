@@ -218,3 +218,9 @@ hover: bob=0.05 beat=0.5
 comb, brush, brush hair, brush teeth, comb hair, wash itself, groom, preen: Clean Itself beat=1.5 nod=0.1
 change colour, change color, change colours, change shape: Become Itself
 launch, blast off, lift off: Go Sky
+do a backflip, backflip, somersault, do a flip, do a somersault, do backflips, do somersaults, do flips, do cartwheels, cartwheel, do a cartwheel: beat=0.7 hop=0.6 tip=1 turn=0.2
+do a handstand, do a headstand, do tricks: beat=1 tip=1 reach=0.4
+do a dance, do the splits, do yoga, do ballet: dance
+do the dishes, do the washing, do the laundry, do the cleaning, do the housework, do chores: Clean Ground
+let on, let in, let ride, let: Carry Other
+lift up, lift, hoist up, hold up: Carry Other

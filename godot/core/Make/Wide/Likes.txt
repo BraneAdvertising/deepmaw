@@ -36,8 +36,6 @@ raccoon, badger: small panda*
 sloth: slow bear*
 skunk: black squirrel*
 guinea pig, hamster, gerbil, chinchilla: small fat mouse*
-yeti, bigfoot, sasquatch: big white gorilla*
-troll, ogre: big green person*
 werewolf: big angry wolf*
 griffin, gryphon: lion* with wings
 phoenix: burning eagle*
@@ -123,3 +121,103 @@ scales, scale: seesaw*
 brownie: small chocolate cake*
 wig: black feather*
 field, meadow, lawn: ten flower*
+nan, nana, nanny, gran, grandad, granddad, gramps, grandparent, grampa, old lady, old man: old person*
+pa, daddy, mommy, mummy dear, cousin, stranger, spy, detective, judge, prisoner, shepherd, blacksmith, barber, librarian, artist, painter, poet, writer, model, hippie, punk, nun, priest, pope, mayor, president, teenager, tailor, hairdresser: person*
+sis, bro, niece, nephew, schoolboy, schoolgirl: small person*
+twins: two small person
+family: four person*
+newborn, newborn baby, toddler: tiny person*
+burglar, robber, bandit, outlaw, lumberjack, cyclist, cheerleader: person* with a hat
+lollipop lady: person* with a lollipop
+dj, rapper, singer, opera singer: singing person*
+popstar, pop star, rockstar, rock star, guitarist: person* with a guitar
+drummer: person* with a drum kit
+school, university, hospital, library, museum, town hall, hotel, motel, block of flats, flat, apartment, apartment block, office, office block: big house*
+prison, jail, dungeon: stone tower*
+gym, arcade, casino, laundromat, bowling alley: shop*
+circus, big top, circus tent, marquee: big striped tent*
+gazebo, pavilion, bandstand: small temple*
+pigsty, chicken coop, hen house, stable: small barn*
+balcony, porch: stage*
+attic, basement, cellar, den, pillow fort, blanket fort: tent*
+pier, jetty, dam: long bridge*
+roundabout: carousel*
+crazy golf, golf course, football pitch, tennis court: goal*
+billboard: big traffic sign*
+steamroller, road roller, cement mixer, concrete mixer, milk float, snowplough, snow plough, snowplow: truck*
+combine harvester, harvester: big yellow tractor*
+hearse: long black car*
+horse box: trailer*
+segway, hoverboard: skateboard*
+pogo stick: bouncy stick*
+stilts: two long stick
+zip line, zipline, washing line, clothes line, clothesline: long rope*
+cable car, ski lift, chair lift: elevator*
+water slide, waterslide, log flume, helter-skelter, helter skelter: big slide*
+tyre swing, tree swing, rope swing: swing*
+pedalo, paddleboat, banana boat, tugboat, lilo, inflatable boat: small boat*
+scuba diver, frogman: person* with a helmet
+space suit, spacesuit, diving suit: astronaut*
+life jacket: orange shirt*
+carrot cake, sponge cake, dumpling, crumpet, flapjack: cake*
+eclair, scone, cinnamon roll, yorkshire pudding: bread*
+macaron: pink doughnut*
+popsicle, sundae, banana split, candy floss, cotton candy: pink ice cream*
+jelly bean, jellybean: small bean*
+fortune cookie: biscuit*
+nachos, quesadilla: taco*
+ramen, noodle soup: spaghetti
+fried chicken, roast chicken: chicken leg*
+fish finger, fish fingers: chicken nugget*
+scrambled eggs, omelette, omelet: fried egg*
+boiled egg, dragon egg, dinosaur egg: big egg*
+mash, mashed potato, mashed potatoes: potato*
+granola, trail mix: bowl* full of corn
+peanut butter: butter*
+bubble tea: drink*
+espresso, latte, cappuccino: small brown cup*
+lunch box, lunchbox, shoe box, shoebox, cardboard box: box*
+thermos, thermos flask, water bottle, flask: bottle*
+bin bag: black pillow*
+wifi router, router, aerial: radio*
+washing up, dirty dishes: five plate*
+doll's house, dolls house, dollhouse, doll house: tiny house*
+board game: chessboard*
+space hopper: big orange ball*
+water balloon: blue balloon*
+fighter jet, private jet: airliner*
+exercise bike: bicycle*
+treadmill: long table*
+dumbbell, barbell, weight, kettlebell: small heavy steel ball*
+running track, racetrack, race track: long rug*
+bauble, marble: small shiny ball*
+fairy lights, christmas lights: five light bulb*
+lava lamp: glowing bottle*
+wreath, mistletoe, clover, four leaf clover, shamrock: green flower*
+ice rink: flat ice table*
+bubble bath: bathtub* full of bubbles
+vegetable patch: ten carrot*
+bug hotel, bird table: birdhouse*
+ant hill, anthill, termite mound: small brown volcano*
+hydra, kraken, loch ness monster, sea serpent: big green dragon*
+centaur: horse* with a person
+sphinx: stone lion*
+demon, devil, imp: red person* with horns
+ghoul, banshee, poltergeist, grim reaper: dark ghost*
+headless horseman: person* on a horse
+cerberus: big angry dog*
+ent, treant, talking tree: walking tree*
+mothership, alien ship, ufo: flying saucer*
+lightsaber, glow stick: glowing stick*
+force field: glass ball*
+portal, magic portal, time portal, teleporter: glowing arch*
+disco floor, dance floor: stage* with a disco ball
+smoke machine, karaoke machine: loudspeaker*
+photo booth: phone box*
+ball pit, foam pit: swimming pool* full of balls
+moon rock: grey rock*
+moon buggy, mars rover, moon rover, rover: jeep*
+solar system: planet* with a sun
+cup of coffee, coffee cup, mug of coffee: brown cup*
+hot chocolate, cocoa: brown cup*
+cat tree, scratching post: tree house*
