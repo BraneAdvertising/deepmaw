@@ -28,7 +28,7 @@ public partial class Coach : RichLine
         new("bounty", _ => "The *star* marks a tired rival. Knock it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
         new("chased", _ => "They chase you while they *see* you. Hide behind buildings or dive until they lose you.", When: c => c.Chased, Secs: 9, Now: true),
         new("islands", c => $"*{c.Land} are food now.* Follow the *white sign* out to sea and swim into one.", When: c => c.Islands && c.hud.S.HeightM < 700 /* news for who has just outgrown the town, not for who comes by a jump */ && c.Marked(HudState.MarkKind.Food), Secs: 9, Now: true),
-        new("food", c => c.Town && !c.Islands ? "Not much left here. The *white sign* points to more food for your size." : "The *white sign* points to your next meal.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
+        new("food", c => c.Town && !c.Islands ? c.FoodNear ? "Not much left here. The *white sign* points to more food for your size." : "Nothing to eat here. The *white sign* points to food." : "The *white sign* points to your next meal.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8, Now: true),
         new("frenzy", _ => "Eat fast to keep the *frenzy* going. It multiplies your score.", When: c => c.known.Contains("eat") && c.hud.S.Mult >= 2 && !c.hud.Calm.First /* not shown yet */, Secs: 6),
         new("end", _ => "Outgrow the city, the sea, the Earth. *Eat it all.*", When: c => c.known.Contains("bite") && c.hud.S.Mode == "Free Play" && c.Town, Secs: 7),
         new("goal", _ => "The *gold sign* points to your next goal.", When: c => c.Marked(HudState.MarkKind.Goal), Secs: 7),

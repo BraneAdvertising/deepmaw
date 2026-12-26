@@ -8429,3 +8429,22 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 **Tests:** build 0 errors. godot/test/sound: the lines read all PASS. godot/test/perf: 17 PASS, 1 FAIL (free R 0.4, longest step 12.1 ms, asked 12). programs.sh free R 1.1, 200 s: RESULT PASS, 0 of 583 pictures waited. match.sh free:0.4 free:8 duel:5: numbers in POLISH.md. camtown.sh: 10 of 10 exit 0. Quitting, 20 short matches each: 0 crashes on e817ff4e, 0 on 8fd26e74. levels.sh: silent start at R 40 and 300 in 3 of 3 recordings each.
 **Trap:** programs.sh died with "Illegal instruction" until MESA_SHADER_CACHE_DIR pointed to a folder of this processor: the stored machine code came from another one.
 **Not verified:** round.sh from start to end in one go (its parts ran one by one); the mend for quitting; the cause of the silent start. **Commits:** 96222248 and the one with this entry.
+
+## 2026-12-26 (03:15 UTC) Port, interface lane (branch h33/ui): the first four minutes of a new player (base h33/join9 e67c4d37)
+- **Goal given by the lead:** first bite under 10 s, growth felt under 30 s, first power under 2 min, never 25 s without food in sight; later growth as it is; compare with the web version.
+- **Measured** with `test/play -- first 20` (new): Free Play as the menu makes it, HumanPilot that sees only what is before him and, new (`Lost`), goes on where he looks instead of back to the town. Median (worst):
+
+| | first power | without a meal | no food near | lost for over 80 s |
+|---|---|---|---|---|
+| before, looks at the sign (10 starts) | 102 s (189) | 16 (31) | 0 (26) | 0 of 10 |
+| now, looks at the sign (20) | 48 s (70) | 11 (21) | 0 (9) | 0 of 20 |
+| before, never looks at it, dash already early (20) | 46 (never) | 11 (200) | 6 (200) | 6 of 20 |
+| now, never looks at it (20) | 45 (never) | 10 (157) | 3 (157) | 2 of 20 |
+
+  First bite at once (shells lie at his feet), a tenth taller after 8 s (worst 25 with, 31 without the sign).
+- **The web version is slower.** Same clumsy player in both (`node tools/test/first.js`, `test/play -- firstclumsy 10`; walks only, no rivals, ten starts): first bite 7.9 s there, 0 here; a tenth taller 22 s there, 5.5 here; first power he can use: in 2 of 10 starts within four minutes there (217 and 227 s), 70 s here. (There trees give the passive healing after 49 to 104 s; it does not exist here.)
+- **Means:** (1) the first dash is also earned by 30 meals of any kind (`Powers.Early`, core/Sim/Powers.cs), for the hero of Free Play and Feast from the menu; cars earn it as before. So dash is the first power, ray and sweep follow. (2) The sign to food lights up after 4 s without food about a small hero (`Lead.Bare`), not after 20 s of growth standing still, and the help says so. (3) 60 shoals close under the surface off the shore where matches begin (`SeaLife.Near`), Free Play and Feast only; the others swim too deep for a small swimmer.
+- **Online version number 23** (the list of food changed). Rooms with friends do not get the early dash.
+- **Tests:** `test/StartChecks.cs`, 5 new, pass. Core 972 and 1 FAIL (my own check of the shoals; mended, that class run again: 5 passed), modes 86, scale 27, fight 103, 0 failed; net_test 785 and 1 FAIL ("the same people and cars are eaten"), the same with the same numbers on e67c4d37 without my changes. Story not run: nothing there uses the changed parts except the text of the help.
+- **Not verified:** in a film from the title; how the shoals look at the surface; Feast; a real player.
+- **Begun:** `game/Ui/MakerHud.cs`, the maker's screen (next entry).

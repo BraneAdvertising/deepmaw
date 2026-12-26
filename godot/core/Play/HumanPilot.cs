@@ -18,6 +18,8 @@ public sealed class HumanPilot
     float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ, chaseFrom, chaseAt = 1e9f, quit = -1; bool wound, held, wasBare; float takes = 1e9f;
     /// <summary>Set: it follows the sign to food as well (Lead); null: it does not look at it.</summary>
     public Lead Sign;
+    /// <summary>He knows nothing: when he sees nothing to eat he goes on where he looks, into the sea as well, instead of back to the town.</summary>
+    public bool Lost;
     /// <summary>The sign has once said "Houses" to one who can bite them: from then on it goes for houses as well.</summary>
     public bool Houses { get; private set; } int house = -1; float gnaw; readonly int[] doors = new int[64], bare = { -1, -1, -1, -1, -1, -1, -1, -1 }; int bares;
     public HumanPilot(Match m, uint seed) { g = m; rnd = new Rng(seed * 57 + 11); Array.Fill(skip, -1); nextRead = rnd.Range(12, 25); }
@@ -51,7 +53,7 @@ public sealed class HumanPilot
         if (prey < 0 && (think -= dt) <= 0) { prey = Seen(w, P); think = 0.4f; tries = 0; if (prey >= 0) Now = Doing.Eat; }
         if (prey >= 0) { float d = Dist(P, F.X[prey], F.Z[prey]); Head(P, MathF.Atan2(F.X[prey] - P.X, F.Z[prey] - P.Z)); P.In.Run = d > 4 * P.R + 2; Watch(w, P, dt); return; }
         /* nothing to eat in sight: a glance to the side, then on; from the edge back towards the town */
-        if (Now != Doing.Search || (look -= dt) <= 0) { Now = Doing.Search; look = rnd.Range(1.5f, 4); turnTo = P.Yaw + rnd.Range(-1.6f, 1.6f); if (w.Island.Inland(P.X, P.Z) < 4 * P.R && P.X * P.X + P.Z * P.Z < 9 * w.Island.R0 * w.Island.R0 /* not from the coast of another island */ && !(P.R > 40 && w.Isles is { Open: true }) /* a giant goes on over the sea */) turnTo = MathF.Atan2(-P.X, -P.Z) + rnd.Range(-0.5f, 0.5f); }
+        if (Now != Doing.Search || (look -= dt) <= 0) { Now = Doing.Search; look = rnd.Range(1.5f, 4); turnTo = P.Yaw + rnd.Range(-1.6f, 1.6f); if (!Lost && w.Island.Inland(P.X, P.Z) < 4 * P.R && P.X * P.X + P.Z * P.Z < 9 * w.Island.R0 * w.Island.R0 /* not from the coast of another island */ && !(P.R > 40 && w.Isles is { Open: true }) /* a giant goes on over the sea */) turnTo = MathF.Atan2(-P.X, -P.Z) + rnd.Range(-0.5f, 0.5f); }
         Head(P, turnTo); P.In.Run = true; Watch(w, P, dt);
     }
 
