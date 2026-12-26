@@ -96,6 +96,7 @@ Written by `tools/snd_src/proof.py`.
 | amb_city_night_wide | 120307_ManhattanWide01.wav | blaukreuz | https://freesound.org/s/212146/ | CC0 1.0 |
 | scream_m_4 | MAN SCREAM | queen_westeros | https://freesound.org/s/222589/ | CC0 1.0 |
 | drain_gurgle | drain gurgle 02.aiff | Kneedless | https://freesound.org/s/222879/ | CC0 1.0 |
+| call_swan_1, call_swan_2 | sangsvan-short.aiff | soundatADM | https://freesound.org/s/223697/ | CC0 1.0 |
 | beast_lion_lament_1, beast_lion_lament_2, beast_lion_lament_3, beast_lion_lament_4 | Lion lament | roman_cgr | https://freesound.org/s/223978/ | CC0 1.0 |
 | call_hen_1 | Chicken - Buck - 96kHz.wav | JarredGibb | https://freesound.org/s/233093/ | CC0 1.0 |
 | call_goose_1 | Goose - Horn 1 - 96kHz.wav | JarredGibb | https://freesound.org/s/233099/ | CC0 1.0 |
@@ -189,3 +190,22 @@ Written by `tools/snd_src/proof.py`.
 | dog_shepherd | dog growls.wav | klangfabrik | https://freesound.org/s/434049/ | CC0 1.0 |
 | anvil | Hammer hitting an anvil | draftcraft | https://freesound.org/s/434339/ | CC0 1.0 |
 <!-- /clips -->
+
+## Recordings of agencies of the United States
+
+Public domain by the word of the pages themselves, opened and read on 2026-12-26. The National Park Service and NOAA ask to be named; the credits do.
+
+| Our file(s) | Title | Author | Page | Terms |
+|---|---|---|---|---|
+| call_bear_1, call_bear_2, call_bear_3 | Grizzly Bear Vocalizations | NPS / Dan Bergum | https://www.nps.gov/yell/learn/photosmultimedia/grizzlysounds.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_deer_1 | Elk Bugle One | NPS / Neal Herbert | https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_deer_2 | Elk Bugle Two | NPS / Neal Herbert | https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_fawn_1, call_fawn_2, call_fawn_3 | Elk Calf | NPS / Shan Burson | https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_fox_1, call_fox_2, call_fox_3 | Red Fox | NPS / Shan Burson | https://www.nps.gov/yell/learn/photosmultimedia/sounds-redfox.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_wolf_1 | Wolf howling | NPS and MSU Acoustic Atlas / Jennifer Jerrett | https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_wolf_2 | Chorus of Wolves | NPS and MSU Acoustic Atlas / Jennifer Jerrett | https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm | public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library) |
+| call_crocodile_1, call_crocodile_2 | Alligator | NPS | https://www.nps.gov/subjects/sound/sounds-alligator.htm | public domain: "The files are in the public domain and may be downloaded" (NPS sound gallery) |
+| call_eagle_1 | Bald Eagle | NPS | https://www.nps.gov/subjects/sound/sounds-bald-eagle.htm | public domain: "The files are in the public domain and may be downloaded" (NPS sound gallery) |
+| call_gull_1 | Western Gull | NPS | https://www.nps.gov/subjects/sound/sounds-western-gull.htm | public domain: "The files are in the public domain and may be downloaded" (NPS sound gallery) |
+| call_dolphin_1, call_dolphin_2 | Bottlenose dolphin | NOAA Fisheries, Passive Acoustics Group | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals | public domain: work of a federal agency; NOAA says of its content "Most of NOAA's information is in the public domain and CANNOT be copyrighted" and asks to be named |
+| call_whale_1, call_whale_2, call_whale_3, call_whale_4 | Humpback whale song | NOAA Fisheries, Passive Acoustics Group | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals | public domain: work of a federal agency; NOAA says of its content "Most of NOAA's information is in the public domain and CANNOT be copyrighted" and asks to be named |

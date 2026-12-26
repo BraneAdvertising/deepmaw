@@ -1,15 +1,15 @@
 #!/bin/bash
-# The standing round of the play lane, one command:   bash tools/port/round.sh OUT [FILM ...]        (build first; no FILM: all of tools/port/round.txt)
-# Films one after the other (each program takes 8 to 12 GB), then numbers two at a time, then OUT/pairs/FILM.jpg: this state above, docs/art/port/round (the last state) below.
+# The standing round of the play lane, one command:   bash tools/port/round.sh OUT [FILM ...]        (builds and imports by itself; no FILM: all of tools/port/round.txt)
+# Films one after the other (each program takes 8 to 12 GB), then numbers two at a time, then OUT/round.jpg, the whole round on ONE sheet, and OUT/pairs/FILM.jpg: this state above, docs/art/port/round (the last state) below.
 #   SHORT=1: eight films, for every new state (under 45 minutes is the aim); all of them once or twice a day.
 #   ONLY=films|numbers|pairs does one part.   KEEP=1 makes this state the one to compare with next time (copies the strips to docs/art/port/round).   Interrupted? Start it again: finished films are skipped.
 cd "$(dirname "$0")/../.." || exit 1; . ~/.dmport/env.sh; O=$(realpath -m "${1:?OUT}"); shift; mkdir -p "$O"; P=${ONLY:-films numbers pairs}; [ -n "$SHORT" ] && [ $# = 0 ] && set -- first town4 town20 duel_Deepmaw meal swim4 isles night; trim() { echo "$1" | sed 's/^ *//;s/ *$//'; }
-[ -f "$O/state" ] || git log -1 --format='%h %cd' --date=format:'%d.%m. %H:%M' > "$O/state"
+[ "$ONLY" = pairs ] || (cd godot && dotnet build DEEPMAW.csproj 2>&1 | grep -E " error |Error\(s\)" | sort -u | head -5); [ -f "$O/state" ] || git log -1 --format='%h %cd' --date=format:'%d.%m. %H:%M' > "$O/state"
 export MESA_SHADER_CACHE_DIR=${MESA_SHADER_CACHE_DIR:-$HOME/.cache/mesa_$(grep -m1 "model name" /proc/cpuinfo | md5sum | cut -c1-8)}; mkdir -p "$MESA_SHADER_CACHE_DIR"   # machine code of one processor kills the program on another
 if [[ $P == *films* ]]; then while IFS='|' read -r n c a s <&3; do
   n=$(trim "$n"); [ -z "$n" ] || [ "${n:0:1}" = "#" ] && continue; [ $# = 0 ] || [[ " $* " == *" $n "* ]] || continue; grep -q "^exit 0" "$O/$n/log.txt" 2>/dev/null && continue
   a=$(trim "$a"); s=$(trim "$s"); go=""; [[ $a == --go=* ]] && { go=${a%% *}; go=${go#--go=}; a=${a#* }; }; rm -rf "${O:?}/$n"; b=$(date +%s); echo "$c" > "$O/$n.cols"
-  T=${T:-1500} MALLOC_ARENA_MAX=2 bash tools/port/play.sh "$O/$n" "$go" --quality=medium --win=768x432 $([ -n "$s" ] && echo --most=9999) $a ${s:+"--script=$s"} < /dev/null | grep -vE "PLAY (picture|HOUSE|buttons)|leaked" | cut -c1-200 | tail -4; echo "== $n $(($(date +%s) - b)) s"
+  T=${T:-1500} MALLOC_ARENA_MAX=2 bash tools/port/play.sh "$O/$n" "$go" $a --quality=medium --win=768x432 $([ -n "$s" ] && echo --most=9999) ${s:+"--script=$s"} < /dev/null | grep -vE "PLAY (picture|HOUSE|buttons)|leaked" | cut -c1-200 | tail -4; echo "== $n $(($(date +%s) - b)) s"
 done 3< tools/port/round.txt; fi
 if [[ $P == *numbers* ]]; then
   W="wait 1; walk 0; wait 4; run on; wait 3.5; end"

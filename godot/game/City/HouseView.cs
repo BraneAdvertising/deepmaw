@@ -14,7 +14,7 @@ public partial class HouseView : Node3D
     sealed class Drawn { /* near, with all that is in the rooms; from afar; its shadow */ public MeshInstance3D Node, Plain, Shade; /* the shadow mesh as numbers, for Together */ public float[] Pos = Array.Empty<float>(); public int[] Index = Array.Empty<int>(); /* lent; so many of them count */ public int Numbers, Corners; public float Since; public int Joined = -1; public Shadows In; public int Version = -1; public bool Busy; public int Pieces; public float Next; }
     /// <summary>A falling mass. It starts as one mesh; the lumps it breaks into are worked out while it leans, take over when it has turned a little, and slump into a pile where it lands.</summary>
     sealed class Piece { public MeshInstance3D Node; public Fall Fall; public House House; public float Rest = -1; public Chunk[] Lumps = Array.Empty<Chunk>(); public int Ready; public bool Apart, Still; }
-    sealed class Chunk { public MeshInstance3D Node; public Lump Is; public Vector3 Mid, Half, Axis, Rest; }
+    sealed class Chunk { public MeshInstance3D Node; public Lump Is; public Vector3 Mid, Half, Axis, Rest; /* how much later than the first it lets go, s */ public float Late; }
     /// <summary>The shadows of all torn houses of one region in one mesh. A house that has just been bitten throws its own until it has been quiet for a while.</summary>
     sealed class Shadows { public MeshInstance3D Node; public Vector3 At; public readonly List<int> Of = new(); public bool Busy; public ArrayMesh Made; public readonly List<(int Id, int Version)> Has = new(); public readonly List<(Vector3 At, float[] Pos, int Numbers, int[] Index, int Corners)> Parts = new(); public readonly RuinMesh All = new(); /* arrays a house has replaced while they were being joined: back on the shelf afterwards */ public readonly List<(float[], int[])> Old = new(); }
     readonly Dictionary<(bool, int, int), Shadows> regions = new(); const float Quiet = 0.6f;
@@ -147,14 +147,14 @@ public partial class HouseView : Node3D
         if (p.Node == null) return; var f = p.Fall; float a = Num.Lerp(f.PrevAngle, f.Angle, blend), drop = Num.Lerp(f.PrevDrop, f.Drop, blend), since = p.Rest < 0 ? 0 : breakingTime - p.Rest, gone = MathF.Max(0, breakingTime - f.GoneAt) * 2; if (f.Landed) { a = f.Angle; drop = f.Drop; }
         var axis = new Vector3(f.DirZ, 0, -f.DirX).Normalized(); var hinge = new Vector3(f.HingeX, f.HingeY, f.HingeZ); var b = new Basis(axis, a); var foot = Foot(p.House); var t = new Transform3D(b, hinge + b * (foot - hinge) - new Vector3(0, drop, 0));
         if (f.Time < f.Hold) t.Origin += new Vector3(MathF.Sin(f.Time * 61), 0, MathF.Cos(f.Time * 53)) * 0.05f * (f.Time / f.Hold);
-        if (!p.Apart && p.Lumps.Length > 0 && p.Ready == p.Lumps.Length && (a > 0.3f || f.Drop > 3 || f.Landed)) { p.Apart = true; p.Node.Visible = false; foreach (var l in p.Lumps) l.Node.Visible = true; }
+        if (!p.Apart && p.Lumps.Length > 0 && p.Ready == p.Lumps.Length && (a > 0.3f || f.Drop > (f.Straight ? 0.05f : 3) || f.Landed)) { p.Apart = true; float low = 1e9f, high = -1e9f; foreach (var l in p.Lumps) { low = MathF.Min(low, l.Mid.Y); high = MathF.Max(high, l.Mid.Y); } if (f.Straight) foreach (var l in p.Lumps) l.Late = 0.30f * (l.Mid.Y - low) / MathF.Max(high - low, 3) + 0.05f * l.Is.Turn; /* one floor gives way, the ones above follow */ p.Node.Visible = false; foreach (var l in p.Lumps) l.Node.Visible = true; }
         if (!p.Apart) { if (f.Landed) t.Origin -= new Vector3(0, (f.Sinks || f.Only ? 0 : MathF.Min(1.6f, f.Wide * 0.08f)) + gone, 0); p.Node.Transform = t; return; }
         // in the air the lumps work loose; on the ground each finds its own rest, half sunk into the pile, in about a second
         float k = Math.Clamp(since / 0.9f, 0, 1); k *= k * (3 - 2 * k); float loose = MathF.Min(MathF.Max(0, a - 0.3f), 1) * 0.16f;
         if (k >= 1 && !p.Still) { p.Still = true; float most = 0; foreach (var l in p.Lumps) most = MathF.Max(most, l.Half.X * l.Half.Y * l.Half.Z); foreach (var l in p.Lumps) if (l.Half.X * l.Half.Y * l.Half.Z < most * 0.5f) l.Node.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }   // in the pile only the big ones throw a shadow: every shadow is up to four more draw calls
         foreach (var l in p.Lumps)
         {
-            var turn = new Basis(l.Axis, l.Is.Turn * loose) * t.Basis; var at = t * l.Mid; if (k > 0)
+            var turn = new Basis(l.Axis, l.Is.Turn * loose) * t.Basis; var at = t * l.Mid; if (l.Late > 0) { float s = MathF.Max(0, f.Time + since - (f.Landed ? 0 : (1 - blend) / 60) - f.Hold - l.Late); at.Y += MathF.Max(0, drop - 13 * s * s); } if (k > 0)
             {
                 var rest = new Basis(l.Axis, l.Is.Turn) * t.Basis; at = at.Lerp(V(l.Is.Rest), k); turn = new Basis(turn.GetRotationQuaternion().Slerp(rest.GetRotationQuaternion(), k));
             }

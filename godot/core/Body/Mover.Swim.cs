@@ -7,16 +7,16 @@ namespace Deepmaw.Core.Body;
 /// GORMAUL paddles with its arms. FERROX lies flat like a torpedo, its thrusters drive it. The rules only know a swimmer that floats, so diving is not here yet.</summary>
 public sealed partial class Mover
 {
-    /// <summary>Strokes a second at 10 m, feet under the surface (and that much deeper in the first forms), how much lower the folded belly may lie over the bed, pitch under way and at rest (minus: the tail hangs), lean into turns, lying forward, neck up and head level (degrees); how shallow the water is where it stands up (a low body swims further in).</summary>
-    readonly record struct Water(float Beat, float Ride, float Young, float Keel, float Way, float Idle, float Bank, float Lie, float NeckUp, float Level, float Stand = 0.95f);
+    /// <summary>Strokes a second at 10 m, feet under the surface (and that much deeper in the first forms), how much lower the folded belly may lie over the bed, pitch under way and at rest (minus: the tail hangs), lean into turns, lying forward, neck up and head level (degrees); how shallow the water is where it stands up (a low body swims further in); how far the body rolls with each stroke (radians) and rises with each push (radii).</summary>
+    readonly record struct Water(float Beat, float Ride, float Young, float Keel, float Way, float Idle, float Bank, float Lie, float NeckUp, float Level, float Stand = 0.95f, float Roll = 0, float Heave = 0);
     static readonly Water[] water =
     {
-        /* level under the surface as a crocodile (the web's body hung down behind) */ new(0.5f, 1.33f, 0.1f, 0.4f, 0.3f, 0.16f, 0.42f, 0, 56, 0), new(0.42f, 0.5f, -0.1f, 0, -0.02f, -0.02f, 0.2f, 1.4f, 0, 0),
-        new(0.8f, 1.36f, 0, 0.3f, -0.07f, -0.17f, 0.3f, 0, 24, 0, 0.8f), new(1.05f, 0.94f, -0.05f, 0.1f, -0.05f, -0.15f, 0.36f, 0, 27, 4, 0.45f),
+        /* level under the surface as a crocodile (the web's body hung down behind) */ new(0.5f, 1.33f, 0.1f, 0.4f, 0.3f, 0.16f, 0.42f, 0, 56, 0, Roll: 0.17f, Heave: 0.035f), new(0.42f, 0.5f, -0.1f, 0, -0.07f, -0.02f, 0.3f, 1.4f, 0, 0, Roll: 0.07f, Heave: 0.03f),
+        new(0.56f, 1.36f, 0, 0.3f, -0.07f, -0.17f, 0.3f, 0, 24, 0, 0.8f, Roll: 0.26f, Heave: 0.06f), new(1.05f, 0.94f, -0.05f, 0.1f, -0.05f, -0.15f, 0.36f, 0, 27, 4, 0.45f, Roll: 0.08f, Heave: 0.01f),
     };
     /// <summary>The wave: sideways way of hips and tail tip (radii), how it grows, waves along the body, tail raised at its root and per bone (radians).</summary>
     readonly record struct Wave(float Hips, float Tip, float Power, float Waves, float Root, float Each);
-    static readonly Wave[] wave = { new(0.09f, 0.8f, 1.7f, 0.92f, 0.36f, -0.02f), default, default, new(0.07f, 0.74f, 1.5f, 1.35f, 0.16f, 0.012f) };
+    static readonly Wave[] wave = { new(0.13f, 0.98f, 1.7f, 0.92f, 0.36f, -0.02f), default, default, new(0.07f, 0.74f, 1.5f, 1.35f, 0.16f, 0.012f) };
 
     /// <summary>0 on foot .. 1 swimming; the beat of the strokes in turns.</summary>
     public float Swim { get; private set; }
@@ -27,8 +27,10 @@ public sealed partial class Mover
 
     /// <summary>1 fresh out of the water .. 0 dry, and how high on the model it is wet.</summary>
     public float Wet { get; private set; } public float WetLine { get; private set; }
+    /// <summary>0 lying in the water .. 1 upright on its screws: FERROX while he holds somebody, so that arms and prey are over the surface.</summary>
+    public float Treads { get; private set; } const float TreadRide = 0.72f;
     /// <summary>How far it swims, and how hard. Before the trunk is posed.</summary>
-    void Float(Monster m, float vm, float r, float dt)
+    void Float(Monster m, Combat.Fighter f, float vm, float r, float dt)
     {
         var W = water[(int)Species]; float deep = m.Depth / r, slow = MathF.Max(0.5f, soft); if (!m.Air) drops = false; else if (!aired) drops = m.Vy < 0.05f * r && m.Burst <= 0; aired = m.Air; /* it has run off an edge of the sea bed or an island: that is no leap, the water carries it on */
         leaps = m.Air && !drops && Swim > 0.5f && deep > 0.5f; /* out of the water in a leap: still a swimmer */ if (m.Air && !leaps && !(drops && deep > W.Stand) || deep < W.Stand && !leaps) afloat = false; else if (deep > W.Stand + 0.15f) afloat = true;
@@ -39,6 +41,7 @@ public sealed partial class Mover
         swimPitch = Num.Damp(swimPitch, Num.Lerp(W.Idle, W.Way, Num.Clamp01(vm / 0.8f)), 2.5f * slow, dt); bank = Num.Damp(bank, -Math.Clamp(omega * 0.35f, -1, 1) * W.Bank * 0.5f + 0.03f * MathF.Sin(Stroke * 0.25f * Num.Tau) * (1 - Num.Clamp01(vm)), 3 * slow, dt);
         if (fresh) { swimPitch = Num.Lerp(W.Idle, W.Way, Num.Clamp01(vm / 0.8f)); strength = 0.3f + 0.7f * Math.Clamp(vm / 1.1f, 0, 1.2f); }   // the first picture is a settled one
         Dived = Num.Damp(Dived, Num.Smooth(0.1f, 0.9f, m.Sunk / r), 6, dt); float way = -MathF.Atan2(m.Vy / r, MathF.Max(0.7f, vm)) * (leaps ? 1 : 0.8f); slant = Num.Damp(slant, leaps || m.Sunk > 0.05f * r ? Math.Clamp(way, -1.15f, 1.05f) : 0, (leaps ? 5 : 3.2f) * slow, dt); if (fresh) { Dived = Num.Smooth(0.1f, 0.9f, m.Sunk / r); slant = 0; }   // the body lies along its way: nose down when it dives, up when it rises, over in a leap
+        { bool up = C.Machine && Swim > 0.3f && lying <= 0 && f is { Victim: >= 0, Phase: Combat.Phase.Hold }; Treads = fresh ? up ? 1 : 0 : Num.Damp(Treads, up ? 1 : 0, (up ? 6 : 2.5f) * slow, dt); if (!up && Treads < 0.002f) Treads = 0; }
         Buoy(m, py, r, vm, dt);
         /* the skin: wet up to where the water stood, and dry again in half a minute */
         if (deep > 0.08f && !m.Space) { float line = Swim > 0.3f || m.Sunk > 0 || leaps ? 3.2f : (py + m.Depth - Root.Y) / r + 0.12f; WetLine = Wet > 0.05f ? MathF.Max(WetLine, line) : line; Wet = MathF.Min(1, Wet + 3 * dt); if (fresh) Wet = 1; } else Wet = MathF.Max(0, Wet - dt / 28);
@@ -66,7 +69,7 @@ public sealed partial class Mover
     /// <summary>Where the feet of the model are when it floats: under the surface by its ride, but not in the bed.</summary>
     float Afloat(Monster m, float y, float r)
     {
-        var W = water[(int)Species]; float sea = drops && Sea != null && r < Calm ? Sea(px, pz) : y + (leaps ? 1.25f * r : MathF.Min(m.Depth, 1.25f * r)), young = Num.Clamp01(1 - m.Form / 2f); return MathF.Max(sea + heave.X * r * (1 - Dived) - (W.Ride + W.Young * young) * r, leaps ? -1e9f : sea + m.Sunk - m.Depth - W.Keel * r);
+        var W = water[(int)Species]; float sea = drops && Sea != null && r < Calm ? Sea(px, pz) : y + (leaps ? 1.25f * r : MathF.Min(m.Depth, 1.25f * r)), young = Num.Clamp01(1 - m.Form / 2f); return MathF.Max(sea + heave.X * r * (1 - Dived) - Num.Lerp(W.Ride + W.Young * young, TreadRide, Treads) * r, leaps ? -1e9f : sea + m.Sunk - m.Depth - W.Keel * r);
     }
 
     float needWas, sinking;
@@ -91,16 +94,19 @@ public sealed partial class Mover
     /// <summary>Trunk, neck and hips in the water; the pose on foot is already there and gives way by Swim.</summary>
     void SwimTrunk()
     {
-        if (Swim <= 0) return; var P = Pose; var W = water[(int)Species]; float k = Swim, rest = Rig.Rest[Rig.Hips].Y, lie1 = W.Lie * k, at = (swimPitch * (1 - 0.6f * Dived) + slant + seaPitch.X * (1 - Dived) + (C.Machine ? 0.045f * MathF.Sin(Num.Tau * Stroke) : 0) /* a hull that rides the water */) * k, afloat1 = 1 - MathF.Max(Dived, leaps ? 1 : 0);
-        P.Turn[Rig.Hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (bank + seaRoll.X * (1 - Dived)) * k + rolls) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, at + lie1) * P.Turn[Rig.Hips];
+        if (Swim <= 0) return; var P = Pose; var W = water[(int)Species]; float k = Swim, rest = Rig.Rest[Rig.Hips].Y, lie1 = W.Lie * k * (1 - Treads), at = (swimPitch * (1 - 0.6f * Dived) + slant + seaPitch.X * (1 - Dived) + (C.Machine ? 0.045f * MathF.Sin(Num.Tau * Stroke) : 0) /* a hull that rides the water */) * k, afloat1 = 1 - MathF.Max(Dived, leaps ? 1 : 0);
+        P.Turn[Rig.Hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (bank + seaRoll.X * (1 - Dived) + Lean) * k + rolls) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, at + lie1) * P.Turn[Rig.Hips];
+        P.Hips.Y += W.Heave * strength * MathF.Sin(2 * Num.Tau * Stroke) * k; if (!C.Machine) Pose.Turn[Rig.Neck1] *= Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -0.75f * Lean * k);   // it rises with every push; the eyes stay level while the body rolls
         if (W.Lie > 0)
         {
-            P.Hips.Y -= rest * (1 - MathF.Cos(lie1)); P.Hips.Z += (rest - 1.5f) * MathF.Sin(lie1); P.NeckShift = new Vector3(0, 0.38f, -0.54f) * k;   // the head runs up its collar: at rest it sits low before the chest, lying down that is under it
-            float back = (0.7f * lie1 + Rad * 24 * k * (1 - 0.5f * Dived)) * 1.2f; Bend(Rig.Neck1, -0.35f * back); Bend(Rig.Neck2, -0.36f * back); Bend(Rig.Head, -0.29f * back);
+            P.Hips.Y -= rest * (1 - MathF.Cos(lie1)); P.Hips.Z += (rest - 1.5f) * MathF.Sin(lie1); P.NeckShift = new Vector3(0, 0.38f, -0.54f) * k * (1 - Treads);   // the head runs up its collar: at rest it sits low before the chest, lying down that is under it
+            float back = (0.7f * lie1 + Rad * 24 * k * (1 - 0.5f * Dived) * (1 - Treads)) * 1.2f; Bend(Rig.Neck1, -0.35f * back); Bend(Rig.Neck2, -0.36f * back); Bend(Rig.Head, -0.29f * back);
         }
         else { float up = Rad * W.NeckUp * (0.18f + 0.82f * afloat1) + 0.25f * Math.Clamp(-slant, -1, 1) * (1 - afloat1), level = (up - swimPitch) * afloat1 + Rad * W.Level;   /* under water the neck is stretched out and leads the way */ Bend(Rig.Neck1, -up * k); Bend(Rig.Neck2, 0.45f * level * k); Bend(Rig.Head, 0.55f * level * k); }
         if (wave[(int)Species].Tip > 0) SwimWave(true);
     }
+    /// <summary>The roll of the body with the stroke: toward the arm that pulls, or against the tail.</summary>
+    float Lean => water[(int)Species].Roll * strength * MathF.Sin(Num.Tau * (Stroke + (Species == Species.Gormaul ? 0.10f : 0.25f))) * (leaps ? 0.2f : 1);
     void Bend(int bone, float x) => Pose.Turn[bone] *= Quaternion.CreateFromAxisAngle(Vector3.UnitX, x);
 
     float waveTop, waveLong; Quaternion waveHips; float waveDir;
@@ -139,10 +145,10 @@ public sealed partial class Mover
         switch (Species)
         {
             case Species.Gormaul:
-                Paddle(Stroke + half, k, out arm, out raise, out elbow, out hip, out knee); fin = 0;
+                { Paddle(Stroke + half, k, out arm, out raise, out elbow, out hip, out knee); Crawl(Stroke + half, out float a1, out float r1, out float e1); float go = Num.Smooth(0.45f, 0.85f, k); arm = Num.Lerp(arm, a1, go); raise = Num.Lerp(raise, r1, go); elbow = Num.Lerp(elbow, e1, go); } fin = 0;
                 if (Dived > 0) { Breast(Stroke * 0.56f, out float a2, out float r2, out float e2, out float h2, out float n2); arm = Num.Lerp(arm, a2, Dived); raise = Num.Lerp(raise, r2, Dived); elbow = Num.Lerp(elbow, e2, Dived); hip = Num.Lerp(hip, h2, Dived); knee = Num.Lerp(knee, n2, Dived); } break;
-            case Species.Skritch: arm = -48 + 3 * s * k; raise = 4; elbow = 72; hip = -46 + 15 * s * k2; knee = 6 + 24 * MathF.Max(0, c) * k2; break;   // the hind feet kick small and quick
-            case Species.Ferrox: arm = -14; raise = -24; elbow = -68; hip = 38; knee = -96; spread = -27; fin = 0; break;   // no stroke: legs locked straight behind, arms along the flanks
+            case Species.Skritch: arm = -8 + 30 * s * k2; raise = 6 + 8 * MathF.Max(0, -c); elbow = 40 + 30 * MathF.Max(0, c) * k2; hip = -42 - 24 * s * k2; knee = 8 + 38 * MathF.Max(0, -c) * k2; break;   // a rat paddles with all four, quick and close under the body, the hind foot against the forefoot
+            case Species.Ferrox: arm = Num.Lerp(-14, 55, Treads); raise = Num.Lerp(-24, 12, Treads); elbow = Num.Lerp(-68, 45, Treads); hip = 38; knee = -96; spread = -27; fin = 0; break;   // no stroke: legs locked straight behind, arms along the flanks
             default: arm = -58 + 2 * s * k; raise = 4; elbow = 80; hip = -74 + 6 * s * k2; knee = -4 + 9 * MathF.Max(0, c) * k2; break;   // the legs trail beside the root of the tail
         }
         arm += ((Species == Species.Skritch ? 25 : 10) - arm) * fin; raise += (50 - raise) * fin; elbow += (22 - elbow) * fin;   // the small arms work as fins: the inner one in a turn, both to slow down
@@ -153,6 +159,13 @@ public sealed partial class Mover
         if (l.Fore && clipBone != null) { int k0 = l.Left ? 8 : 11; for (int i = 0; i < 3; i++) { int b = i == 0 ? l.Upper : i == 1 ? l.Lower : l.End; Pose.Turn[b] *= Quaternion.Slerp(Quaternion.Identity, ClipOf(k0 + i), Swim); Pose.Bone(b); } if (l.Toe >= 0) Pose.Bone(l.Toe); }
     }
     void To(int bone, Quaternion q) { Pose.Turn[bone] = Quaternion.Slerp(Pose.Turn[bone], q, Swim); Pose.Bone(bone); }
+    /// <summary>GORMAUL under way: the arm reaches far ahead, pulls down and back past the hip, and comes forward out of the water to the side, elbow first.</summary>
+    static void Crawl(float turns, out float arm, out float raise, out float elbow)
+    {
+        float u = turns - MathF.Floor(turns);
+        if (u < 0.52f) { float v = u / 0.52f, e = v * v * (3 - 2 * v); arm = 84 - 128 * e; raise = 4 + 8 * MathF.Sin(MathF.PI * v); elbow = 10 + 48 * MathF.Sin(MathF.PI * v); }
+        else { float v = (u - 0.52f) / 0.48f, e = v * v * (3 - 2 * v), up = MathF.Sin(MathF.PI * v); arm = -44 + 128 * e; raise = 4 + 86 * up * up; elbow = 10 + 58 * up * up; }
+    }
     /// <summary>GORMAUL under water: both arms sweep out and back together, a glide, a frog's kick.</summary>
     static void Breast(float turns, out float arm, out float raise, out float elbow, out float hip, out float knee)
     {

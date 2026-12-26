@@ -18,10 +18,17 @@ public static class Moved
     /// <summary>The program with the line in it: before the ground is bent, or else at the end of vertex().</summary>
     public static Shader Twin(Shader s)
     {
-        if (twins.TryGetValue(s, out var t)) return t; string c = System.Text.RegularExpressions.Regex.Replace(s.Code, "#include \"(?!res://)([^\"]+)\"", m => $"#include \"{(s.ResourcePath.GetBaseDir() + "/" + m.Groups[1].Value).SimplifyPath()}\""); /* the twin has no place of its own from which a way could start */ int v = c.IndexOf("void vertex()", StringComparison.Ordinal); if (v < 0) { v = c.IndexOf("void fragment()", StringComparison.Ordinal); c = c[..v] + Uniform + "void vertex() {" + Line + "}\n" + c[v..]; }
-        else { int open = c.IndexOf('{', v), end = open, deep = 0; for (; end < c.Length; end++) { if (c[end] == '{') deep++; else if (c[end] == '}' && --deep == 0) break; } int at = c.IndexOf("VERTEX = bend(", open, end - open, StringComparison.Ordinal); if (at < 0) at = end; c = c[..v] + Uniform + c[v..at] + Line + c[at..]; }
+        if (twins.TryGetValue(s, out var t)) return t; string c = Whole(s.Code, s.ResourcePath.GetBaseDir()); const string Head = "void vertex()"; bool own = c.Contains(Head);
+        /* a program that keeps its vertex() in a common file (make/all.gdshaderinc): that text is put in here */
+        for (int k = 0; k < 4 && !own; k++) { bool found = false; foreach (System.Text.RegularExpressions.Match m in Includes.Matches(c)) { string path = m.Groups[1].Value, text = ResourceLoader.Exists(path) ? GD.Load<ShaderInclude>(path)?.Code : null; if (text == null || !text.Contains(Head)) continue; c = c[..m.Index] + Uniform + Whole(text, path.GetBaseDir()) + c[(m.Index + m.Length)..]; own = found = true; break; } if (!found) break; }
+        int v = c.IndexOf(Head, StringComparison.Ordinal); if (v < 0) { v = c.IndexOf("void fragment()", StringComparison.Ordinal); if (v < 0) return twins[s] = s; c = c[..v] + Uniform + "void vertex() {" + Line + "}\n" + c[v..]; return twins[s] = new Shader { Code = c }; }
+        if (!c.Contains(Uniform)) { c = c[..v] + Uniform + c[v..]; v += Uniform.Length; }
+        while (v >= 0) { int open = c.IndexOf('{', v), end = open, deep = 0; for (; end < c.Length; end++) { if (c[end] == '{') deep++; else if (c[end] == '}' && --deep == 0) break; } int at = c.IndexOf("VERTEX = bend(", open, end - open, StringComparison.Ordinal); if (at < 0) at = end; c = c[..at] + Line + c[at..]; v = c.IndexOf(Head, end + Line.Length, StringComparison.Ordinal); }   /* with #ifdef there may be two */
         return twins[s] = new Shader { Code = c };
     }
+    static readonly System.Text.RegularExpressions.Regex Includes = new("#include \"(res://[^\"]+)\"");
+    /// <summary>With every way to another file written out in full: the twin has no place of its own from which one could start.</summary>
+    static string Whole(string code, string dir) => System.Text.RegularExpressions.Regex.Replace(code, "#include \"(?!res://)([^\"]+)\"", m => $"#include \"{(dir + "/" + m.Groups[1].Value).SimplifyPath()}\"");
     /// <summary>A twin of a surface; give it back with Return.</summary>
     public static ShaderMaterial Lend(Material m)
     {

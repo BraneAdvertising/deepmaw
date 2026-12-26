@@ -35,7 +35,22 @@ M = {
  'splash_bucket': (417752, 0.15, 3.0, 60, 'water that is thrown and pours down'), 'splash_dunk': (406665, 0.4, 1.4, 60, 'something heavy goes under'), 'horn_ferry': (261847, 0.1, 3.2, 60, 'horn of a ferry'), 'hull_knock': (100400, 9.0, 18.0, 60, 'hull of a boat, struck'), 'drain_gurgle': (222879, 10.0, 11.0, 80, 'throat of the squid, water that runs off'),
  'typewriter': (204465, 2.3, 3.4, 120, 'headlines at sea, chapter 10'), 'typewriter_ding': (204466, 0.1, 1.2, 120, 'the same'), 'press_paper': (388558, 0.0, 2.1, 60, 'printing press, headlines of chapter 9'), 'newspaper_open': (332112, 0.25, 1.6, 100, 'the same'), 'harbour_sails': (254130, 0.0, 26.5, 60, 'boats at anchor before the beach'), 'crank_squeak': (395041, 0.0, 7.3, 120, 'rotors and tank tracks between teeth'),
  # voices of animals made from words (tools/port/sound/stuff.py); looked at as spectrograms, not heard. Left out: howls, monkeys and an owl made by people, a wooden frog, a hawk cut from somebody else's clip
- 'call_horse_1': (385947, 5.0, 1.95, 200, 'horse'), 'call_horse_2': (347036, 1.3, 1.95, 200, 'the same'), 'call_cow_1': (233127, 0.7, 1.55, 60, 'cow'), 'call_cow_2': (233133, 0.62, 1.4, 60, 'the same'), 'call_cow_3': (401636, 0.5, 1.7, 60, 'the same'), 'call_cow_4': (401636, 2.45, 1.3, 60, 'the same'), 'call_pig_1': (233171, 0.24, 0.82, 100, 'pig'), 'call_pig_2': (233183, 0.28, 1.3, 100, 'the same'), 'call_goat_1': (385913, 2.68, 0.75, 200, 'goat'), 'call_goat_2': (200333, 1.42, 0.68, 200, 'the same'), 'call_goat_3': (200333, 4.95, 0.43, 200, 'the same'), 'call_duck_1': (233103, 0.1, 1.6, 250, 'duck'), 'call_duck_2': (233103, 2.2, 1.5, 250, 'the same'), 'call_goose_1': (233099, 0.25, 0.8, 150, 'goose'), 'call_owl_1': (415153, 0.4, 1.2, 150, 'owl'), 'call_owl_2': (415153, 3.75, 1.45, 150, 'the same'), 'call_owl_3': (398734, 1.1, 2.35, 200, 'the same'), 'call_frog_1': (251938, 0.0, 0.5, 100, 'frog'), 'call_cat_1': (110010, 0.1, 0.7, 200, 'cat'), 'call_cat_2': (145046, 9.65, 0.55, 200, 'the same'), 'call_cat_3': (145046, 14.95, 1.1, 200, 'the same'), 'call_hen_1': (233093, 0.28, 1.0, 200, 'hen'), 'call_hen_2': (316920, 0.0, 0.95, 200, 'the same'), 'call_raven_1': (66763, 0.28, 1.55, 400, 'crow and raven'), 'call_pigeon_1': (319512, 0.6, 3.95, 200, 'pigeon'), 'call_pigeon_2': (319512, 4.9, 2.75, 200, 'the same'), 'call_mouse_1': (143125, 6.35, 0.75, 800, 'mouse and rat'), 'call_mouse_2': (143125, 7.8, 0.95, 800, 'the same'), 'call_parrot_1': (66524, 1.18, 1.15, 300, 'parrot (a kea)'), 'call_parrot_2': (66524, 2.55, 1.1, 300, 'the same'), 'call_dog_1': (418156, 4.8, 0.5, 120, 'large dog'), 'call_dog_2': (418156, 7.9, 1.15, 120, 'the same'), 'call_dog_3': (418156, 10.3, 0.9, 120, 'the same')
+ 'call_horse_1': (385947, 5.0, 1.95, 200, 'horse'), 'call_horse_2': (347036, 1.3, 1.95, 200, 'the same'), 'call_cow_1': (233127, 0.7, 1.55, 60, 'cow'), 'call_cow_2': (233133, 0.62, 1.4, 60, 'the same'), 'call_cow_3': (401636, 0.5, 1.7, 60, 'the same'), 'call_cow_4': (401636, 2.45, 1.3, 60, 'the same'), 'call_pig_1': (233171, 0.24, 0.82, 100, 'pig'), 'call_pig_2': (233183, 0.28, 1.3, 100, 'the same'), 'call_goat_1': (385913, 2.68, 0.75, 200, 'goat'), 'call_goat_2': (200333, 1.42, 0.68, 200, 'the same'), 'call_goat_3': (200333, 4.95, 0.43, 200, 'the same'), 'call_duck_1': (233103, 0.1, 1.6, 250, 'duck'), 'call_duck_2': (233103, 2.2, 1.5, 250, 'the same'), 'call_goose_1': (233099, 0.25, 0.8, 150, 'goose'), 'call_owl_1': (415153, 0.4, 1.2, 150, 'owl'), 'call_owl_2': (415153, 3.75, 1.45, 150, 'the same'), 'call_owl_3': (398734, 1.1, 2.35, 200, 'the same'), 'call_frog_1': (251938, 0.0, 0.5, 100, 'frog'), 'call_cat_1': (110010, 0.1, 0.7, 200, 'cat'), 'call_cat_2': (145046, 9.65, 0.55, 200, 'the same'), 'call_cat_3': (145046, 14.95, 1.1, 200, 'the same'), 'call_hen_1': (233093, 0.28, 1.0, 200, 'hen'), 'call_hen_2': (316920, 0.0, 0.95, 200, 'the same'), 'call_raven_1': (66763, 0.28, 1.55, 400, 'crow and raven'), 'call_pigeon_1': (319512, 0.6, 3.95, 200, 'pigeon'), 'call_pigeon_2': (319512, 4.9, 2.75, 200, 'the same'), 'call_mouse_1': (143125, 6.35, 0.75, 800, 'mouse and rat'), 'call_mouse_2': (143125, 7.8, 0.95, 800, 'the same'), 'call_parrot_1': (66524, 1.18, 1.15, 300, 'parrot (a kea)'), 'call_parrot_2': (66524, 2.55, 1.1, 300, 'the same'), 'call_dog_1': (418156, 4.8, 0.5, 120, 'large dog'), 'call_dog_2': (418156, 7.9, 1.15, 120, 'the same'), 'call_dog_3': (418156, 10.3, 0.9, 120, 'the same'),
+ 'call_swan_1': (223697, 4.1, 0.8, 300, 'swan (whooper swans)'), 'call_swan_2': (223697, 6.1, 1.9, 300, 'the same')
+}
+# Recordings of agencies of the United States: public domain, as their own pages say (read 2026-12-26). purpose: (file, from s, length s, high-pass Hz, what for)
+A = 'https://www.nps.gov/nps-audiovideo/'; Y = A + 'legacy/mp3/imr/avElement/yell-'; N = A + 'legacy/mp3/nri/avElement/nri-'; YP = 'https://www.nps.gov/yell/learn/photosmultimedia/'; NP = 'https://www.nps.gov/subjects/sound/'
+NPS = 'public domain: "The files available here were recorded in the park and are in the public domain" (Yellowstone sound library)'; NSG = 'public domain: "The files are in the public domain and may be downloaded" (NPS sound gallery)'; NOAA = 'public domain: work of a federal agency; NOAA says of its content "Most of NOAA\'s information is in the public domain and CANNOT be copyrighted" and asks to be named'
+F = {   # file: (address, title, author, page, licence)
+ 'bear': (Y + 'YELLGrizzlyBearVocalizations20160520Android1.mp3', 'Grizzly Bear Vocalizations', 'NPS / Dan Bergum', YP + 'grizzlysounds.htm', NPS), 'elk1': (Y + 'ElkBugle1.mp3', 'Elk Bugle One', 'NPS / Neal Herbert', YP + 'sounds-elk.htm', NPS), 'elk2': (Y + 'ElkBugle2.mp3', 'Elk Bugle Two', 'NPS / Neal Herbert', YP + 'sounds-elk.htm', NPS),
+ 'elkcalf': (Y + 'YELLMJ23ElkCalf20051116.mp3', 'Elk Calf', 'NPS / Shan Burson', YP + 'sounds-elk.htm', NPS), 'fox': (Y + 'YELLMJ23200837redfox.mp3', 'Red Fox', 'NPS / Shan Burson', YP + 'sounds-redfox.htm', NPS), 'wolves': (Y + 'YELLWolves20160111T20ms2.mp3', 'Chorus of Wolves', 'NPS and MSU Acoustic Atlas / Jennifer Jerrett', YP + 'sounds-wolves.htm', NPS),
+ 'wolf1': (Y + 'YELLWolfvCar20160111T22ms2.mp3', 'Wolf howling', 'NPS and MSU Acoustic Atlas / Jennifer Jerrett', YP + 'sounds-wolves.htm', NPS), 'gator': (N + 'AlligatorEVER1.mp3', 'Alligator', 'NPS', NP + 'sounds-alligator.htm', NSG), 'eagle': (N + 'BaldEagleYELL.mp3', 'Bald Eagle', 'NPS', NP + 'sounds-bald-eagle.htm', NSG), 'gull': (A + 'audiovideo/588a7add-3839-4eb9-86f1-66cfd867224a.mp3', 'Western Gull', 'NPS', NP + 'sounds-western-gull.htm', NSG),
+ 'dolphin': ('https://www.fisheries.noaa.gov/s3/2023-04/Tutr-multisound-NOAA-PAGroup-03-bottlenose-dolphin-clip.mp3', 'Bottlenose dolphin', 'NOAA Fisheries, Passive Acoustics Group', 'https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals', NOAA), 'humpsong': ('https://www.fisheries.noaa.gov/s3/2023-04/Meno-song-NOAA-PAGroup-13-humpback-clip.mp3', 'Humpback whale song', 'NOAA Fisheries, Passive Acoustics Group', 'https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals', NOAA),
+}
+G = {
+ 'call_bear_1': ('bear', 16.7, 2.4, 60, 'bear and polar bear'), 'call_bear_2': ('bear', 42.5, 3.2, 60, 'the same'), 'call_bear_3': ('bear', 66.0, 3.2, 60, 'the same'), 'call_deer_1': ('elk1', 2.4, 3.4, 150, 'deer (an elk)'), 'call_deer_2': ('elk2', 12.6, 3.6, 150, 'the same'), 'call_fawn_1': ('elkcalf', 0.2, 2.0, 200, 'fawn (an elk calf)'), 'call_fawn_2': ('elkcalf', 3.45, 2.1, 200, 'the same'), 'call_fawn_3': ('elkcalf', 6.85, 2.1, 200, 'the same'),
+ 'call_fox_1': ('fox', 0.6, 0.6, 250, 'fox'), 'call_fox_2': ('fox', 4.25, 0.5, 250, 'the same'), 'call_fox_3': ('fox', 7.6, 0.55, 250, 'the same'), 'call_wolf_1': ('wolf1', 3.3, 3.0, 200, 'wolf; before a car drives into the recording'), 'call_wolf_2': ('wolves', 21.5, 3.9, 200, 'wolves'), 'call_crocodile_1': ('gator', 6.7, 3.2, 40, 'crocodile (an alligator)'), 'call_crocodile_2': ('gator', 14.9, 3.6, 40, 'the same'),
+ 'call_eagle_1': ('eagle', 0.2, 2.2, 700, 'eagle'), 'call_gull_1': ('gull', 0.15, 2.4, 400, 'gull'), 'call_dolphin_1': ('dolphin', 0.12, 0.35, 3000, 'dolphin'), 'call_dolphin_2': ('dolphin', 1.22, 0.33, 3000, 'the same'), 'call_whale_1': ('humpsong', 6.8, 1.4, 60, 'whale'), 'call_whale_2': ('humpsong', 17.6, 1.4, 60, 'the same'), 'call_whale_3': ('humpsong', 38.5, 1.7, 60, 'the same'), 'call_whale_4': ('humpsong', 51.0, 1.8, 60, 'the same'),
 }
 I = {}
 for s in ('dev', 'eval'):
@@ -43,18 +58,21 @@ for s in ('dev', 'eval'):
         p = os.path.join(d, f'{s}_clips_info_FSD50K.json')
         if os.path.exists(p): I.update({int(k): dict(v, split=s) for k, v in json.load(open(p)).items()})
 os.makedirs(OUT, exist_ok=True); os.makedirs(os.path.join(SRC, 'wav'), exist_ok=True); rows = []
-for name, (k, a, n, hp, use) in M.items():
-    v = I[k]; assert 'publicdomain/zero/1.0' in v['license'], (k, v['license']); w = os.path.join(SRC, 'wav', f'{k}.wav')
-    if not os.path.exists(w): subprocess.run(['curl', '-sfL', '-o', w, f'https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/{v["split"]}/{k}.wav'], check=True)
+os.makedirs(os.path.join(SRC, 'gov'), exist_ok=True); gov = []
+for name, (k, a, n, hp, use) in {**M, **G}.items():
+    if k in F: v = None; w = os.path.join(SRC, 'gov', f'{k}.mp3'); url = F[k][0]
+    else: v = I[k]; assert 'publicdomain/zero/1.0' in v['license'], (k, v['license']); w = os.path.join(SRC, 'wav', f'{k}.wav'); url = f'https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/{v["split"]}/{k}.wav'
+    if not os.path.exists(w): subprocess.run(['curl', '-sfL', '-o', w, url], check=True)
     cut = f'atrim={a}:{a + n},asetpts=PTS-STARTPTS,highpass=f={hp}'; pk = subprocess.run(['ffmpeg', '-hide_banner', '-threads', '1', '-i', w, '-af', cut + ',volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
     g = -1.0 - float(pk.split('max_volume:')[1].split('dB')[0]); f = min(0.02, n / 10); o = os.path.join(OUT, name + '.ogg')
     dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', w], capture_output=True, text=True).stdout); n2 = min(n, dur - a)
     if '--new' not in sys.argv or not os.path.exists(o): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '1', '-i', w, '-af', f'{cut},volume={g:.2f}dB,afade=t=in:d=0.004,afade=t=out:st={n2 - f:.3f}:d={f},aresample=48000', '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '7', o], check=True)
     if g > 32: print('QUIET', name, g)
+    if v is None: _, title, who, page, lic = F[k]; gov.append(f'| tools/snd_src/free/{name}.ogg | {title} | {who} | {page} | {a:g} to {a + n2:.1f} s, high-pass {hp} Hz, {g:+.0f} dB, 48 kHz | {use} | {lic} |'); continue
     rows.append(f'| tools/snd_src/free/{name}.ogg | {v["title"].strip().replace("|", "/")} | {v["uploader"]} | https://freesound.org/s/{k}/ | {a:g} to {a + n2:.1f} s, high-pass {hp} Hz, {g:+.0f} dB, 48 kHz | {use} |')
 open(LIC, 'w').write('''# Free sounds: where they come from
 
-Written by tools/snd_src/build.py; add a line there, not here. All of them are **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/): free for any use, no credit owed. The authors are named anyway.
+Written by tools/snd_src/build.py; add a line there, not here. Those of the first table are **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/): free for any use, no credit owed. The authors are named anyway.
 Licence, title and author were read on 2026-12-24 in the entry of each clip in the data set FSD50K (metadata/*_clips_info_FSD50K.json, https://huggingface.co/datasets/Fhrozen/FSD50k, E. Fonseca et al., Universitat Pompeu Fabra), from which the clips were fetched as well. The pages on freesound.org were not opened.
 The clips of the uploader qubodup (heli_loop, jet_long_pass, blast_line_charge, tank_shots_far, gun_howitzer, gun_tank_dry) were taken, as the uploader says, from public domain videos of the United States government.
 Clips that say they were mixed from other people's sounds were left out, and those whose origin was doubtful.
@@ -63,4 +81,12 @@ The owner's recordings in snd/ are not in this list. They are supplied by the ow
 
 | File | Title | Author | Clip | What we changed | Meant for |
 |---|---|---|---|---|---|
-''' + '\n'.join(rows) + '\n'); print(len(rows), 'masters')
+''' + '\n'.join(rows) + '''
+
+## Recordings of agencies of the United States
+
+In the public domain, as their own pages say; read there on 2026-12-26, not only in a list. They ask to be named where it fits.
+
+| File | Title | Author | Page | What we changed | Meant for | Terms |
+|---|---|---|---|---|---|---|
+''' + '\n'.join(gov) + '\n'); print(len(rows) + len(gov), 'masters')

@@ -182,8 +182,8 @@ public sealed class Mover
         var foot = Pose.To(V.Zero, Heading, flip - MathF.Atan(Math.Clamp(slope, -1, 1))); return foot with { At = q.Spot - foot.Way(l.At[4]) };
     }
     /// <summary>The first side of a triangle whose third side is known.</summary>
-    static V Corner(V way, V across, float first, float second, float far, float side) { float c = Math.Clamp((first * first + far * far - second * second) / (2 * first * far), -1, 1), s = MathF.Sqrt(1 - c * c); return way * (c * first) + V.Cross(across, way) * (s * first * side); }
-    static Pose Set(V at, V along, V across, V to, V nowAlong, V nowAcross)
+    internal static V Corner(V way, V across, float first, float second, float far, float side) { float c = Math.Clamp((first * first + far * far - second * second) / (2 * first * far), -1, 1), s = MathF.Sqrt(1 - c * c); return way * (c * first) + V.Cross(across, way) * (s * first * side); }
+    internal static Pose Set(V at, V along, V across, V to, V nowAlong, V nowAcross)
     {
         V a = along.Unit, c = (across - a * V.Dot(across, a)).Unit, e = V.Cross(a, c), a2 = nowAlong.Unit, c2 = (nowAcross - a2 * V.Dot(nowAcross, a2)).Unit, e2 = V.Cross(a2, c2); V T(V v) => a2 * V.Dot(v, a) + c2 * V.Dot(v, c) + e2 * V.Dot(v, e); var p = new Pose(T(V.Right), T(V.Up), T(V.Ahead), V.Zero); return p with { At = to - p.Way(at) };
     }

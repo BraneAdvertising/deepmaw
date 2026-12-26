@@ -16,9 +16,11 @@ thin: skinny, slim, slender, narrow, lanky, lean
 # stuff
 wooden: wood, oaken, oak, pine, ~wicker, ~bamboo
 stone: rocky, ~concrete, ~brick, granite
-metal: metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome
+metal: robot, robotic, mechanical, metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome
 golden: gold, gilded
-glass: glassy
+fur: hairy, furry, ~woolly
+upside-down: inverted, topsy-turvy, reversed
+glass: ~invisible, transparent, see-through, glassy
 ice: icy, ~snow, ~snowy
 rubber: ~plastic, rubbery, latex
 paper: ~cardboard, papery, origami
@@ -50,7 +52,7 @@ wheeled: rolling
 legged: walking, running, marching
 hatted: 
 spiky: spiked, spiny, thorny, prickly
-striped: stripy, stripey
+striped: ~tartan, ~checkered, ~chequered, ~plaid, ~rainbow, stripy, stripey
 spotted: spotty, dotted, speckled
 inflated: inflatable, puffy, swollen, bouncy, blown-up
 melted: melting, molten
