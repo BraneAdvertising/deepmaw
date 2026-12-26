@@ -9943,3 +9943,17 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 **Checks:** build 0 errors, loose PASS, all_shaders PASS (103, odd 0). Core, fight, city NOT run: no rule touched.
 **Not verified:** a real card (what the pit costs it), how much longer the translation at loading takes now, two stomps on one spot, somebody else walking through a pit, movement by eye.
 **Open:** thin, sharp, angular cracks in place of the soft ones; it would help Low most.
+
+## 2026-12-26 - Effects lane, step 40 (branch h33/fx): eaten trees and lamp posts are seen in the hand and the mouth
+
+**Goal (lead, found by the pc lane):** the body played the meal, but trees and posts were drawn neither in hand nor mouth. Merged first: join9 0f7211e4 (only the log clashed).
+**Changed, only drawn; small changes in other lanes' files:**
+- `game/World/PlantsView.cs` (Dine): a tree in the hand or jaws, crown with stem from the break up, held by its middle, drawn with the falling trees' mesh; it loses leaves with every bite. `shaders/plants/plant.gdshader`: a held one feels no wind and does not make way for the lens (else its leaves between lens and monster vanish).
+- `game/Look/Lamps.cs` (Dine), `Look.cs`, `World/Stage.cs`: one post with its arm, light out, at most 12 at once, a mesh that is there already.
+- `game/Camera/ChaseCamera.cs`: the meal camera now also counts trees and posts, as they are drawn now.
+- Size: by the rule for cars and people (CrowdView.Held), at most 1.4 times, less if it is large for the monster.
+- `game/Fx/FxGame.cs`: `--prey=tree|lamp --thing=2.4` for the staged bite; it now waits for the translation BEFORE the scene runs (in step 39 the scene ran on while it waited, films could start too late).
+**Looked at (own eyes, no reader):** DEEPMAW R 6 and FERROX R 4 with a tree, SKRITCH R 3 with a post: plain to see. GORMAUL R 6: the tree yes, the post hardly (thin, dark, before dark fur).
+**Sheet:** `docs/art/port/fx_step40_trees_eaten.jpg`.
+**Checks:** build 0 errors, loose PASS, all_shaders PASS (104, odd 0), no shader error in the films. Core, fight, city NOT run: no rule touched.
+**Not verified:** bushes, firs and birches in the hand, trees of the far towns, night, Low, Together, a real card.

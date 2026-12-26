@@ -60,10 +60,18 @@ public partial class FxGame : Node3D
         if (What == "bite")   // --prey=person|car|bus|rival: it stands before the jaws and the player bites; through the player's own camera
         {
             var c = w.Crowd; float from = Main.ArgF("from", 1.5f); /* later: what it stood on at the start is swallowed by then, and it bites once */ string prey = Main.Arg("prey", "car"); var b1 = w.Match.Brawl as Brawl; if (!asked) { p.X = p.PrevX = 0; p.Z = p.PrevZ = Main.ArgF("z", 190); p.Y = p.PrevY = w.Island.HeightAt(0, p.Z); p.Yaw = p.PrevYaw = 0; } p.In.AimYaw = 0;
-            if (prey == "rival" && w.Monsters.Count > 1) { var o = w.Monsters[1]; o.In = default; if (!asked) { o.R = o.PeakR = Main.ArgF("size", 1) * p.R; o.Mass = Growth.MassOf(o.R); o.X = o.PrevX = 0.25f * p.R; o.Z = o.PrevZ = p.Z + 0.95f * (p.R + o.R); o.Y = o.PrevY = w.Island.HeightAt(o.X, o.Z); o.Yaw = o.PrevYaw = Main.ArgF("turned", 2.2f); } if (b1?[o.Id] is { } f1) { f1.Health = 0.8f; f1.Safe = 0; } }
+            if (prey is "tree" or "lamp")   /* --thing=2.4: how large; it is set before the monster as the cars are, all others round it go */
+            {
+                var F = w.Food; float like = Main.ArgF("thing", 2.4f); if (!asked && t > from - 0.02f)
+                {
+                    for (int i = 0; i < F.Count; i++) if (F.Alive[i] && F.Kind[i] == (byte)(prey == "tree" ? FoodKind.Tree : FoodKind.Lamp) && (spot < 0 || MathF.Abs(F.Size[i] - like) < MathF.Abs(F.Size[spot] - like))) spot = i;
+                    for (int i = 0; i < F.Count; i++) if (i != spot && F.Alive[i] && MathF.Abs(F.X[i] - p.X) + MathF.Abs(F.Z[i] - p.Z) < 5 * p.R) F.Remove(i); F.Move(spot, 0.15f * p.R, p.Y, p.Z + 1.1f * p.R + 0.5f, 0); GD.Print($"READY {prey} {spot} of {F.Size[spot]:F2}");
+                }
+            }
+            else if (prey == "rival" && w.Monsters.Count > 1) { var o = w.Monsters[1]; o.In = default; if (!asked) { o.R = o.PeakR = Main.ArgF("size", 1) * p.R; o.Mass = Growth.MassOf(o.R); o.X = o.PrevX = 0.25f * p.R; o.Z = o.PrevZ = p.Z + 0.95f * (p.R + o.R); o.Y = o.PrevY = w.Island.HeightAt(o.X, o.Z); o.Yaw = o.PrevYaw = Main.ArgF("turned", 2.2f); } if (b1?[o.Id] is { } f1) { f1.Health = 0.8f; f1.Safe = 0; } }
             else if (c != null && prey == "person") { if (spot < 0) spot = (int)Main.ArgF("which", 7); if (t > from && since < 0.05f) { c.Fear[spot] = 0; c.X[spot] = 0.1f * p.R; c.Z[spot] = p.Z + 0.9f * p.R + 0.3f; c.Y[spot] = p.Y; } }
             else if (c != null && !asked && t > from - 0.02f) { if (spot < 0) for (int i = 0; i < c.Cars; i++) if (c.Wreck[i] == 0 && w.Food.Alive[c.CarFood[i]] && MathF.Abs(c.Cz[i] - p.Z) > 40 /* one that is still there */ && (prey == "bus" ? c.CarKind[i] == 2 : Core.Crowd.Half(c.CarKind[i]) < 2.5f)) { spot = i; break; } int k = spot; float at = p.Z + 1.1f * p.R + (prey == "bus" ? 1.4f : 1); c.Cx[k] = 0; c.Cz[k] = at; c.Cy[k] = p.Y; c.Cv[k] = 0; c.Cyaw[k] = MathF.PI / 2 + 0.25f; c.Wreck[k] = 2; w.Food.Move(c.CarFood[k], 0, p.Y, at, c.Cyaw[k]); if (since < 0) GD.Print($"READY car {k}, alive {w.Food.Alive[c.CarFood[k]]}, {at - p.Z:F1} m before it"); }
-            if (from > 1.5f && !asked && t > from - 0.02f && prey != "rival") { var eats = w.Food; for (int i = 0; i < eats.Count; i++) if (eats.Alive[i] && (FoodKind)eats.Kind[i] is FoodKind.Lamp or FoodKind.Tree or FoodKind.Bench or FoodKind.Truck && eats.Alive[i] && MathF.Abs(eats.X[i] - p.X) + MathF.Abs(eats.Z[i] - p.Z) < 6 * p.R) eats.Remove(i); }   /* or it has a lamp post in its hand */
+            if (from > 1.5f && !asked && t > from - 0.02f && prey is not ("rival" or "tree" or "lamp")) { var eats = w.Food; for (int i = 0; i < eats.Count; i++) if (eats.Alive[i] && (FoodKind)eats.Kind[i] is FoodKind.Lamp or FoodKind.Tree or FoodKind.Bench or FoodKind.Truck && eats.Alive[i] && MathF.Abs(eats.X[i] - p.X) + MathF.Abs(eats.Z[i] - p.Z) < 6 * p.R) eats.Remove(i); }   /* or it has a lamp post in its hand */
             if (t > from) { asked = true; p.In.Bite = since < (from > 1.5f ? 0 : 0.1f) || Main.Arg("again") != null; } return;
         }
         if (What == "sight" && w.Crowd is { } folk)   // three out of the densest crowd stand in for people who play; the first of them is aimed at
@@ -124,8 +132,8 @@ public partial class FxGame : Node3D
     }
     public override void _Process(double delta)
     {
-        if (busy) return; if (frames++ < 3) { main._Process(1 / 60.0); return; } const float dt = 1 / 30f;
-        if (since < 0) { for (int i = 0; i < 40; i++) { main._Process(dt); waited += dt; if (Ready1() && !Beforehand.Start().IsAlive /* as in a match: everything is translated first */) { since = 0; main.Effects.Watch(); GD.Print($"READY {scene} after {waited:F1} s"); break; } } if (waited > (scene == "duel" ? 400 : 90)) { GD.Print($"ERROR {scene} did not happen in {waited:F0} s"); busy = true; QuitGuard.Now(GetTree()); } if (since < 0) return; }
+        if (busy) return; if (frames++ < 3) { main._Process(1 / 60.0); return; } if (Beforehand.Start().IsAlive) return; /* as in a match: everything is translated first */ const float dt = 1 / 30f;
+        if (since < 0) { for (int i = 0; i < 40; i++) { main._Process(dt); waited += dt; if (Ready1()) { since = 0; main.Effects.Watch(); GD.Print($"READY {scene} after {waited:F1} s"); break; } } if (waited > (scene == "duel" ? 400 : 90)) { GD.Print($"ERROR {scene} did not happen in {waited:F0} s"); busy = true; QuitGuard.Now(GetTree()); } if (since < 0) return; }
         while (since < times[taken]) { if (scene == "strip") Shoot(); main._Process(dt); since += dt; if (since > times[taken] - 6 && (scene is "town" or "tower")) { View(); main.Again(); } /* the smoke is held within its limit for the camera that looks: let that be this one */ } View(); main.Again(); busy = true; Take();
     }
     void View()
