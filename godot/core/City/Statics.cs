@@ -86,11 +86,12 @@ public static class Statics
         var c = h.Cells; int n = c.Length, L = h.Layer, nx = h.Nx, nz = h.Nz; if (weak == null || weak.Length < n) weak = new byte[n * 2]; var w = weak; Array.Clear(w, 0, n); foreach (int k in outRooms) w[k] = 1; bool emptied = h.Count < Emptied * h.Whole;   /* the house has lost what held its walls together: rows one room thick do not stand above the ground floor, and what lies on them comes too */
         for (int y = 1; y < h.Ny; y++) for (int z = 0, k = y * L; z < nz; z++) for (int x = 0; x < nx; x++, k++)
                 {
-                    if (c[k] == 0 || w[k] != 0) continue; if (Carried(k)) { if ((emptied || y >= 4 /* a sliver of a tower stood for seconds like a plank */) && (Alone(k, x, nx, 1) || Alone(k, z, nz, nx))) { w[k] = 2; outRooms.Add(k); } continue; }
+                    if (c[k] == 0 || w[k] != 0) continue; if (Carried(k)) { if (emptied && (Alone(k, x, nx, 1) || Alone(k, z, nz, nx)) || y >= 4 && (Sliver(k, x, nx, 1) || Sliver(k, z, nz, nx))) { w[k] = 2; outRooms.Add(k); } continue; }
                     int a = Way(k, -1, x), b = Way(k, 1, nx - 1 - x), e = Way(k, -nx, z), f = Way(k, nx, nz - 1 - z); if (a == 1 || b == 1 || e == 1 || f == 1) continue;
                     int beam = 2; for (int j = k + L; j < n && c[j] != 0 && beam < 9; j += L) beam++; for (int j = k - L; j >= 0 && c[j] != 0; j -= L) beam++; /* of a low house over a tunnel only the roof is left: it spans two rooms, not three */
                     if (a > 0 && b > 0 && a + b - 1 <= Math.Min(beam, Math.Max(2, nx / 2)) || e > 0 && f > 0 && e + f - 1 <= Math.Min(beam, Math.Max(2, nz / 2))) continue; w[k] = 2; outRooms.Add(k);
                 }
+        bool Sliver(int k, int at, int of, int step) => Alone(k, at, of, step) && c[k - L] != 0 && Alone(k - L, at, of, step) && c[k - 2 * L] != 0 && Alone(k - 2 * L, at, of, step);   /* three storeys and more, one room thick: it stood for seconds like a plank */
         bool Alone(int k, int at, int of, int step) { bool a = at > 0, b = at < of - 1; return (a && h.Was[k - step] != 0 || b && h.Was[k + step] != 0) && !(a && c[k - step] != 0) && !(b && c[k + step] != 0); }
         bool Carried(int k) => c[k - L] != 0 ? w[k - L] == 0 : h.Was[k - L] == 0;   // built to reach out: that holds
         int Way(int k, int step, int most) { for (int i = 1; i <= most; i++) { k += step; if (c[k] == 0) return 0; if (w[k] != 1 && Carried(k)) return i; } return 0; }   // rooms to the next carried one, 0: none
