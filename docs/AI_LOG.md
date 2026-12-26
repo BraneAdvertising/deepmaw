@@ -8879,3 +8879,10 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Tests, this state:** same 24, net_houses 64, net_giants 84, city 50, core 977, scale 28, perf 18 passed; Breaking at most 0.053 ms a step; modes 85 passed, 1 FAILED: "on the meadow this test player wins most Normal duels" 57 / 52 / 31 %; see the next line. net_houses failed once beside other tests (behind the picture in 2.4 %, limit 2) and passed alone.
 - **Open:** at R 4 the rubble is a flat carpet, a higher heap is wanted; at R 20 some torn houses stand as roofless boxes; at R 60 hardly a tower is seen to fall; neighbours keep no lasting damage (cracks, lost windows).
 - **Not tested:** real card, High, Low, night, snow; programs.sh; the last change of the sliver rule was not filmed.
+
+## 2026-12-26 (07:37 UTC) Port, speed lane: memory split by who holds it
+- Goal (lead): split the 11.8 GB of High and 6.2 of Low, the largest pictures, cut without visible loss. Result and table: docs/PORT_SPEED.md, "Memory, split by who holds it".
+- Changed: game/Make/Depot.cs and MakerView.cs (the picture of the made things grows with need, 64 > 16 MB in Free Play), CardBook.cs (--cardlist names the shaders held), tools/port/who.c (allocator, WHO_STEP), tools/port/shadersize.py (new).
+- Tests: people and street furniture the same point for point with 64 pages, 16 and one at a time; Low R 8 pictures on the card 541 > 485 MB, no errors.
+- Not verified: a real PC; the Maker drawn after this change; the ten largest sounds (the packs are 60 MB on disk in all, not looked into).
+- Decision asked of the lead: merging about 20 look-alike shaders (about 0.8 GB on High and Ultra) or a default of Medium for PCs with little main memory.

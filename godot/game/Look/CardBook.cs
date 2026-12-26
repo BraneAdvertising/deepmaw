@@ -36,6 +36,8 @@ public partial class CardBook : Node
         var d = RenderingServer.GetRenderingDevice(); if (d == null) return; var seen = new HashSet<ulong>(); var all = new List<Thing>(); void Walk(Node n) { Look(n, n.Name, d, seen, all); foreach (var c in n.GetChildren(true)) Walk(c); } Walk(GetTree().Root);
         double sum = all.Sum(x => x.Bytes); GD.Print(FormattableString.Invariant($"CARDLIST {at:F0} s, {Quality.Now.Id}: {all.Count} things in the scene, {Mb(sum):F0} MB; {Line()}"));
         foreach (var g in all.GroupBy(Group).OrderByDescending(g => g.Sum(x => x.Bytes)).Take(16)) GD.Print(FormattableString.Invariant($"  group {Mb(g.Sum(x => x.Bytes)),7:F1} MB  {g.Count(),4}  {g.Key}"));
+        /* each costs the engine about 40 MB of main memory on High and Ultra (FSR 2), much less without it, whether it is drawn or not (docs/PORT_SPEED.md) */
+        var held = new List<string>(); void Dir(string d2) { foreach (var f in DirAccess.GetFilesAt(d2)) if (f.TrimSuffix(".remap").EndsWith(".gdshader") && ResourceLoader.HasCached($"{d2}/{f.TrimSuffix(".remap")}")) held.Add($"{d2}/{f.TrimSuffix(".remap")}"["res://shaders/".Length..]); foreach (var k in DirAccess.GetDirectoriesAt(d2)) Dir($"{d2}/{k}"); } Dir("res://shaders"); GD.Print($"  shaders held: {held.Count}: {string.Join(" ", held)}");
         foreach (var x in all.OrderByDescending(x => x.Bytes).Take((int)Main.ArgF("top", 20))) GD.Print(FormattableString.Invariant($"  large {Mb(x.Bytes),7:F1} MB  {x.Kind,-8} {x.Name}  {x.What}"));
     }
     static string Group(Thing x) { string s = x.Name; int i = s.IndexOf("res://"); if (i < 0) return x.Kind + " made by the game"; s = s[(i + 6)..]; var p = s.Split('/'); return x.Kind + " " + string.Join('/', p.Take(Math.Min(2, p.Length - 1))); }
