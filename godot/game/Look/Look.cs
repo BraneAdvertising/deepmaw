@@ -63,7 +63,7 @@ public partial class Look : Node3D
         if (MathF.Abs(arm - stand) > .03f * stand) { stand = arm; Air(); env.FogDensity = Hazy(); } if (far < 0 || MathF.Abs(k - far) > 0.002f * far) { far = k; env.FogDensity = Hazy(); env.SsaoRadius = MathF.Min(16, 1.6f * far); }
     }
     /// <summary>From over the roofs the air shows: what stands farther off is paler and bluer, or a town from above is one even brown. Not in the street, and no longer once the whole island is in view.</summary>
-    float Hazy() => haze * thin / MathF.Pow(far, 0.85f) * (1 - high) * (1 + .7f * Mathf.SmoothStep(35, 110, stand) * (1 - Mathf.SmoothStep(260, 700, stand)));
+    float Hazy() => haze * thin / MathF.Pow(far, 0.85f) * (1 - high) * (1 + .7f * Mathf.SmoothStep(.12f, .42f, Tone.Up) /* a low sun is hazy enough by itself */ * Mathf.SmoothStep(35, 110, stand) * (1 - Mathf.SmoothStep(140, 320, stand))) * (1 - .5f * Mathf.SmoothStep(140, 700, stand) * (1 - MathF.Min(1, Now.Fog + Now.Rain + Now.Snow))) /* from as high as a mountain a clear day is clear: islands and sea keep their colours */;
     /// <summary>Switches the quality. Only values change, no shader is compiled.</summary>
     public void Use(LookLevel l)
     {
@@ -97,8 +97,8 @@ public partial class Look : Node3D
     static readonly float SunZ = Main.ArgF("sunz", -.02f), SunHigh = Main.ArgF("sunhigh", .66f), Bounce = Main.ArgF("bounce", .13f), ShadeK = Main.ArgF("shade", .85f), SunK = Main.ArgF("sunk", 1.65f), ExpK = Main.ArgF("expk", .97f), TownK = Main.ArgF("town", .06f), WetBody = Main.ArgF("wetbody", .20f);
     void Aim()
     {
-        float a = (Hour - 6) / 12 * MathF.PI, up = MathF.Sin(a) * (MathF.Sin(a) > 0 ? SunHigh : 0.92f), n = Mathf.SmoothStep(-0.03f, -0.10f, up); Tone = Tone.At(up).Under(Now.Dark);
-        var s = new Vector3(MathF.Cos(a), up, up <= 0 ? .45f : SunZ + (.54f - SunZ) * Mathf.SmoothStep(.75f, 1, MathF.Sin(a))).Normalized(); /* across the avenues in the morning and evening: with the sun behind one's back every wall was equally bright */ if (toStar > 0) s = s.Lerp(star, toStar).Normalized(); var m = new Vector3(0.62f, 0.42f, -0.55f).Normalized(); SunDir = n > 0.5f ? m : s; if (skyToo) { sky?.SetShaderParameter(Names.Of("moon_dir"), m); sky?.SetShaderParameter(Names.Of("sun_dir"), s); }
+        float a = (Hour - 6) / 12 * MathF.PI, up = MathF.Sin(a) * (MathF.Sin(a) > 0 ? Mathf.Lerp(SunHigh, .92f, high) /* above the air there are no streets to light: the lower sun only lay as a white glare on the sea */ : 0.92f), n = Mathf.SmoothStep(-0.03f, -0.10f, up); Tone = Tone.At(up).Under(Now.Dark);
+        var s = new Vector3(MathF.Cos(a), up, up <= 0 ? .45f : Mathf.Lerp(SunZ + (.54f - SunZ) * Mathf.SmoothStep(.75f, 1, MathF.Sin(a)), .45f, high)).Normalized(); /* across the avenues in the morning and evening: with the sun behind one's back every wall was equally bright */ if (toStar > 0) s = s.Lerp(star, toStar).Normalized(); var m = new Vector3(0.62f, 0.42f, -0.55f).Normalized(); SunDir = n > 0.5f ? m : s; if (skyToo) { sky?.SetShaderParameter(Names.Of("moon_dir"), m); sky?.SetShaderParameter(Names.Of("sun_dir"), s); }
     }
     /* Every new value of the sky makes the card take its light again, over several pictures. While a day passes the lamp moves in fine steps, the sky in coarser ones. */
     bool skyToo = true; float skyAt = float.NaN;
@@ -156,7 +156,7 @@ public partial class Look : Node3D
     public override void _Process(double delta)
     {
         float dt = (float)Math.Min(delta, 0.1); seconds += dt; Wet = Now.Rain > 0.05f ? MathF.Min(1, Wet + dt * Now.Rain / 22) : MathF.Max(0, Wet - dt / 130);
-        Lay(); var now = Now; now.White = 0; /* what lies is no new light of the sky */
+        High(star, toStar); /* above the air before there is a space to eat (chapter 11): nobody called it, and bodies were black away from the sun */ Lay(); var now = Now; now.White = 0; /* what lies is no new light of the sky */
         if (!last.Equals(now) || MathF.Abs(Hour - shown) > 0.002f || float.IsNaN(shown)) { shown = Hour; last = now; Apply(); }
         dome.Step(dt, seconds % 4096); if (next != null) { next.Step(dt, seconds % 4096); if (next.Whole) { dome.QueueFree(); dome = next; next = null; dome.Changed = Pictures; Pictures(); dome.Step(0, seconds % 4096); } }
         Flash(dt); { var e = GetViewport().GetCamera3D(); float low = Mathf.SmoothStep(.42f, .12f, Tone.Up) * (1 - Tone.Night) * (1 - Now.Dark), k = MathF.Max(MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)), MathF.Max(1.9f * low, .7f * high)); edge.LightColor = cold.Lerp(warm, low * (1 - high)); /* a low sun draws the outline of the monsters in its own colour, or they sink into the street */ edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }

@@ -7981,3 +7981,19 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Memory:** the speed test (`speed.tscn`, two levels, 1280x720) no longer fits this machine after the merge: killed at 15 GB, 12.9 GB before it. Which lane's part it is was not looked for.
 - **Tests:** 92 shaders compile, programs.sh duel R 8, 8 s: PASS. core not run again (no core file of this lane changed).
 - **Open:** stripes of its own shadow on the church spire at R 20 on High (not on Ultra), bias hardly helps; bricks repeat; what could make Ultra worth its name.
+
+### Part 5: the 13 story chapters, the large sizes (R 100, 1,000, 100,000), sunrise and sunset
+Goal (lead): sunrise, sunset, Medium and every story chapter after the change of the light, before and after; then light at R 100, 1,000 and 100,000. Pictures: `docs/art/port/look_chapters.jpg` (left before, right now), `look_far.jpg`.
+- **"Before"** is the tree of 6e6944b4 with only this lane's five light commits taken out, 8 s into play, High. The shader of the ruins did not compile in that mixture, so ruins in those pictures do not count; the game itself was never in that state.
+- **Burnt out or black by the new light:** no chapter burnt out. Four had got worse and are mended: chapter 3 darker (black points in the middle 8.0 -> 10.6 %), chapters 8 and 9 veiled by the haze from above, chapter 11 with a white glare on the sea.
+- **Night** (`Look.cs`, --town, --wetbody): lamps and shop windows give light back to walls and street; the hero gets a little more in the rain.
+- **Older fault, chapter 11:** `Look.High` was only called once there is a space to eat; above the air before that the sun kept the strength of the town and the hero's shaded sides were black. Look now follows the height by itself. The sun above the air has its old path again.
+- **Haze:** none added at a low sun; gone by 320 m of camera distance instead of 700; on a clear day thinner from there on (R 100: island and sea keep their colours).
+- **Clouds from above** (`look/deck.gdshader`): a sunlit and a shaded side, lumps that change with the height (they hung down like curtains), finer steps and a wider spread of them (rows of lines along the edges). Low keeps the old steps and gets no lumps. Shadows of clouds on the sea stay visible from high up (`shade.gdshaderinc`).
+- **Shadow of a giant on the Earth** is dark blue instead of black (`FarSea.cs`).
+- **Cost, software card, R 1,000, 1120x630, 60 pictures, new and old deck in turn, two rounds:** High .938 and 1.003 s a picture, old .881 and .923 (+6 to 9 %); Low .433 and .438, old .458 and .455 (no slower). Ultra and Medium not measured. No frame rate of a real card follows from this.
+- **Flicker**, camera still, two pictures one after the other: points that change by more than 8 of 255: 3.8 %, before 4.5 %. In motion not looked at.
+- **New check:** `tools/port/all_shaders.sh`. `all_shaders.gd` alone said "odd 0" although a shader did not compile; the "94 compile" of the earlier parts was therefore weaker than it sounded. The new one: 94 shaders, PASS; with a mistake put in on purpose it FAILS.
+- **Tests:** programs.sh duel R 8, 8 s, High: PASS, 0 pictures waited. wobble.sh 1000 and 100000: PASS (60 passed before the last changes). core not run (no core file changed). Sunrise 6.4 h, sunset 17.5 h on High, sunset and 16 h on Medium: looked at before these changes, nothing burnt or black.
+- **Not verified:** chapters 1, 2, 4, 5, 7, 12, 13 were not taken again after the last changes, chapter 3 not after the change for chapter 11; a real graphics card; h33/join9 is 33 commits ahead and not merged here.
+- **Open:** at R 1,000 thin veils of cloud round the legs are still flat; the town at R 100 is one brown from afar; stripes on the church spire at R 20.
