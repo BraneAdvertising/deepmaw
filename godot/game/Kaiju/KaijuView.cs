@@ -26,6 +26,8 @@ public partial class KaijuView : Node3D
         return (up, low);
     }
     public Monster Whose => m;
+    /// <summary>Every joint of the body that is shown, in the world: from them the interface knows where in the picture it stands (game/Ui/Outline.cs).</summary>
+    public void Joints(List<Vector3> to) { if (shown < 0 || !IsVisibleInTree() || !bodies[shown].Node.Visible) return; var b = bodies[shown].Bones; var t = b.GlobalTransform; for (int i = b.GetBoneCount() - 1; i >= 0; i--) to.Add(t * b.GetBoneGlobalPose(i).Origin); }
     /// <summary>On the Earth as it is drawn, a ball (core/Body/RoundGround.cs).</summary>
     void Stand() { var (at, q) = round.Place(new System.Numerics.Vector3(placed.X, placed.Y, placed.Z)); Transform = new Transform3D(new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)) * plain, new Vector3(at.X, at.Y, at.Z)); }
     FootShade foot; readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Body[] bodies = new Body[4]; int shown = -1; bool stumps; static readonly List<KaijuView> live = new();

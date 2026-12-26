@@ -72,20 +72,22 @@ public static class UiStyle
 /// <summary>A big word of a list, with the lure's light beside the one under the cursor or the focus.</summary>
 public partial class MenuItem : Button
 {
-    readonly string sub; float lit; readonly int size;
+    readonly string sub; float lit; int size, small = 14; readonly int full; StyleBoxEmpty pad;
     public MenuItem() { }
     public MenuItem(string word, int size = 30, string sub = "")
     {
-        this.sub = sub; this.size = size; Text = word.ToUpper(); Alignment = HorizontalAlignment.Left; Flat = false; MouseDefaultCursorShape = CursorShape.PointingHand;
+        this.sub = sub; this.size = full = size; Text = word.ToUpper(); Alignment = HorizontalAlignment.Left; Flat = false; MouseDefaultCursorShape = CursorShape.PointingHand;
         var e = new StyleBoxEmpty { ContentMarginLeft = 26, ContentMarginRight = 8, ContentMarginTop = 2, ContentMarginBottom = sub.Length > 0 ? 24 : 2 };
-        foreach (var s in new[] { "normal", "hover", "pressed", "focus", "hover_pressed" }) AddThemeStyleboxOverride(s, e);
+        pad = e; foreach (var s in new[] { "normal", "hover", "pressed", "focus", "hover_pressed" }) AddThemeStyleboxOverride(s, e);
         AddThemeFontOverride("font", UiStyle.Font(900)); AddThemeFontSizeOverride("font_size", size); AddThemeColorOverride("font_color", UiStyle.Bone); AddThemeColorOverride("font_pressed_color", Colors.White);
         MouseEntered += () => GrabFocus();   // one light, never two: the mouse moves the focus
     }
+    /// <summary>In a window too low for the whole list every item is drawn so much smaller (0.55 to 1).</summary>
+    public void Shrink(float f) { size = Mathf.Max(13, (int)(full * f)); small = f > 0.95f ? 14 : f > 0.75f ? 13 : 12; AddThemeFontSizeOverride("font_size", size); pad.ContentMarginTop = f > 0.95f ? 2 : 0; pad.ContentMarginBottom = sub.Length > 0 ? small + (f > 0.95f ? 10 : f > 0.75f ? 7 : 4) : pad.ContentMarginTop; UpdateMinimumSize(); QueueRedraw(); }
     public override void _Process(double dt) { float to = HasFocus() || IsHovered() ? 1 : 0; if (lit == to) return; lit = Mathf.MoveToward(lit, to, (float)dt * 6); QueueRedraw(); }
     public override void _Draw()
     {
-        if (sub.Length > 0) DrawString(UiStyle.Font(600), new Vector2(26, Size.Y - 8), sub, HorizontalAlignment.Left, -1, 14, UiStyle.Dim);
+        if (sub.Length > 0) DrawString(UiStyle.Font(600), new Vector2(26, Size.Y - (small < 14 ? 4 : 8)), sub, HorizontalAlignment.Left, -1, small, UiStyle.Dim);
         if (lit <= 0) return; float y = (Size.Y - (sub.Length > 0 ? 22 : 0)) / 2; var c = new Vector2(9, y);
         for (int i = 6; i > 0; i--) DrawCircle(c, 4 + i * 2.2f * lit, new Color(UiStyle.Lure, 0.09f * lit), true, -1, true);
         DrawCircle(c, 4.5f * lit, new Color("effdff"), true, -1, true);

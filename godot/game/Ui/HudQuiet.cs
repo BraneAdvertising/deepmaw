@@ -39,13 +39,14 @@ public partial class HudQuiet : Hud
     {
         const float s = 62, gap = 30; bool all = Calm.All; for (int n = 0; n < 5; n++)
         {
+            if (only >= 0 && n != only) continue;
             var p = S.Powers[n]; if (Calm.In(n) <= 0) continue; var (x, down) = Slot(b, n, s, gap); b.DrawSetTransform(new Vector2(0, down)); string under = all ? "" : Calm.Under(p);
             bool lk = p.Level == 0; var box = new Rect2(x, 12, s, s); b.Box(box, Coach?.Pointed == p.Id ? SlotCoach : p.Ready ? SlotOn : Slot); b.Icon(p.Id, box.GetCenter(), 34, lk ? new Color(UiStyle.Bone, 0.38f) : p.Cooldown > 0 ? new Color(UiStyle.Bone, 0.16f) /* the number stands on it */ : p.Id == "atomic" ? new Color("d8ff3a") : Colors.White);
             if (lk && p.Need > 0) { b.Rect(x + 6, 12 + s - 8, s - 12, 3, new Color(UiStyle.Bone, 0.16f)); b.Rect(x + 6, 12 + s - 8, (s - 12) * Mathf.Min(1, p.Have / (float)p.Need), 3, UiStyle.Lure); }
             if (!lk && p.Cooldown > 0) { b.Pie(box, p.Cooldown / Mathf.Max(0.1f, p.CooldownMax), new Color(0, 0, 0, 0.66f)); b.Say(p.Cooldown >= 60 ? $"{(int)p.Cooldown / 60}:{(int)p.Cooldown % 60:00}" : $"{Mathf.CeilToInt(p.Cooldown)}", x + s / 2, 52, 22, 900, Colors.White, 0, 0.6f); }
             if (!lk && p.Heat < 0.99f && p.Cooldown <= 0) { b.Rect(box.Position.X + 6, box.End.Y - 9, s - 12, 4, new Color(0, 0, 0, 0.55f)); b.Rect(box.Position.X + 6, box.End.Y - 9, (s - 12) * p.Heat, 4, p.Heat < 0.25f ? Danger : UiStyle.Lure); }
             var k = UiSettings.Label(p.Id); Glyph.Draw(b, k, x - 6, 13, 12);
-            float plate = under.Length > 0 ? Mathf.Max(s + 26, b.Wide(under, 13, 700) + 12) : s + 26; if (lk || under.Length > 0) b.Box(new Rect2(x + s / 2 - plate / 2, 77, plate, 37), Slot); /* on bright sand the words were gone */ b.Say(p.Name, x + s / 2, 91, 14, 800, lk ? new Color(UiStyle.Bone, 0.8f) : Colors.White, 0, 0.55f); if (lk) b.Say(p.NeedHeight > 0 ? "at " + UiSettings.Length(p.NeedHeight) : p.Food, x + s / 2, 109, 13, 700, UiStyle.Bone, 0, 0.6f); else if (under.Length > 0) b.Say(under, x + s / 2, 109, 13, 700, UiStyle.Lure, 0, 0.6f); else if (all || p.Level > 1) for (int i = 0; i < 3; i++) b.Rect(x + s / 2 - 17 + i * 12, 99, 10, 3, i < p.Level ? UiStyle.Lure : new Color(UiStyle.Bone, 0.25f));
+            int fine = 13; while (fine > 9 && b.Wide(under, fine, 700) > s + 20) fine--; float plate = s + 26; if (lk || under.Length > 0) b.Box(new Rect2(x + s / 2 - plate / 2, 77, plate, 37), Slot); /* on bright sand the words were gone */ b.Say(p.Name, x + s / 2, 91, 14, 800, lk ? new Color(UiStyle.Bone, 0.8f) : Colors.White, 0, 0.55f); if (lk) b.Say(p.NeedHeight > 0 ? "at " + UiSettings.Length(p.NeedHeight) : p.Food, x + s / 2, 109, 13, 700, UiStyle.Bone, 0, 0.6f); else if (under.Length > 0) b.Say(under, x + s / 2, 109, fine, 700, UiStyle.Lure, 0, 0.6f); else if (all || p.Level > 1) for (int i = 0; i < 3; i++) b.Rect(x + s / 2 - 17 + i * 12, 99, 10, 3, i < p.Level ? UiStyle.Lure : new Color(UiStyle.Bone, 0.25f));
         }
         b.DrawSetTransform(Vector2.Zero);
     }
