@@ -32,8 +32,11 @@ void sk_skin(int what, vec3 p, vec3 n, float fine, float px, float view, inout v
 		else if (what == 3 || what == 4) { float k = what == 3 ? 1.0 : 0.45; vec3 q = sk_tiles(u, 0.044 * k / fine, 0.056 * k / fine, px, what == 3 ? 1.0 : 0.3); H += w[i] * q.x; L += w[i] * (q.y + 0.16 * (q.z - 0.5)); }
 		else if (what == 5) { vec3 q = sk_tiles(u, 0.034 / fine, 0.030 / fine, px, 0.0); H += w[i] * (0.4 + 0.6 * q.x); L += w[i] * (q.y + 0.22 * (q.z - 0.5)); }
 		else { float q = sk_folds(u, what == 6 ? fine : fine * 2.0, px); H += w[i] * q; L += w[i] * q; } }
+	if (what == 1 || what == 6) {   // muscle and bone under the skin: long soft swellings that run with the limb, darker between them
+		float m = 0.0; for (int i = 0; i < 3; i++) if (w[i] > 0.02) { vec2 u = sk_lie(p, i); u += 0.05 / fine * vec2(sk_noise(u * 4.0 * fine), sk_noise(u * 4.0 * fine + 5.0)); m += w[i] * (0.65 * sk_noise(vec2(u.x * 9.5, u.y * 3.6) * fine + 31.0) + 0.35 * sk_noise(vec2(u.x * 21.0, u.y * 6.0) * fine + 41.0)); }
+		m = smoothstep(0.22, 0.72, m); h += 0.013 / fine * m; old = c; c *= 0.74 + 0.42 * m; }
 	float rim = pow(1.0 - clamp(view, 0.0, 1.0), 3.0); if (what != 7) { float grey = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(grey), c, 0.74); old = c; }   // no coat is as loud as a tin of paint
-	if (what == 1) { c *= (0.62 + 0.76 * L + 0.30 * broad) * (1.0 + 0.85 * clump); H += 1.6 * clump; c = mix(c, old * 1.25 + 0.012, 0.35 * rim); r = 0.92; sp = 0.3; r = 0.74 - 0.2 * L; h += 0.0024 / fine * H; } else if (what == 2) { c *= 0.50 + 0.52 * L; r = 1.0; sp = 0.1; h += 0.006 / fine * H; c = mix(c, old * 1.1, 0.3 * rim); }
+	if (what == 1) { c *= (0.62 + 0.76 * L + 0.30 * broad) * (1.0 + 0.85 * clump); H += 1.6 * clump; c = mix(c, old * 1.25 + 0.03, 0.5 * rim); c += 0.010 * L; r = 0.92; sp = 0.3; r = 0.74 - 0.2 * L; h += 0.0024 / fine * H; } else if (what == 2) { c *= 0.50 + 0.52 * L; r = 1.0; sp = 0.1; h += 0.006 / fine * H; c = mix(c, old * 1.1, 0.3 * rim); }
 	else if (what == 3 || what == 4) { c *= 0.22 + 1.05 * L + 0.14 * broad; r = what == 3 ? 0.78 : 0.55; sp = 0.35; h -= (what == 3 ? 0.0016 : 0.0008) / fine * H; } else if (what == 5) { c *= 0.35 + 0.9 * L + 0.18 * broad; r = 0.46; sp = 0.45; h -= 0.0022 / fine * H; }
 	else if (what == 6) { c *= 0.50 + 0.60 * L + 0.24 * broad; r = 0.86; sp = 0.25; h += 0.0034 / fine * H; } else { c *= 0.8 + 0.22 * L + 0.2 * broad; r = 0.38; sp = 0.5; h += 0.0008 / fine * H; }
 }
