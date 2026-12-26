@@ -1,4 +1,5 @@
 using System;
+using System;
 using System.Collections.Generic;
 using Deepmaw.Core.Modes;
 using Godot;
@@ -9,7 +10,7 @@ namespace Deepmaw;
 /// <summary>Draws what the person of the maker's mode has made (core/Modes/Maker): the mesh of the recipe where the rules say the thing is; fire, current, slippery and sticky ground by the states of Fx (game/Fx/FxStates.cs).</summary>
 public partial class MakerView : Node3D
 {
-    sealed class One { public MeshInstance3D Mesh; /* the limbs of a living thing (game/Make/Walker.cs) */ public Walker Walks; public float Born, Shocks; public bool Lit, Wet; }
+    sealed class One { public MeshInstance3D Mesh; /* the limbs of a living thing (game/Make/Walker.cs) */ public Walker Walks; public Limbs Moves; public float Born, Shocks; public bool Lit, Wet; }
     public Maker Maker; public Fx Fx; readonly Dictionary<Maker.Made, One> shown = new(); readonly List<Maker.Made> gone = new();
     public override void _Ready() { MakeView.Skin(); MakeView.Clear(); }
     static Transform3D At(Body b, float t)
@@ -19,6 +20,27 @@ public partial class MakerView : Node3D
     /// <summary>Meshes that were worked out with the preview (MakerPanel); all others are made beside the picture and come some pictures later.</summary>
     public static readonly Dictionary<Making.Thing, ArrayMesh> Shapes = new(); sealed class Job { public Maker.Made M; public One O; public MakeView.Raw Raw; } readonly System.Collections.Concurrent.ConcurrentQueue<Job> done = new();
     void Wear(Maker.Made m, One o, ArrayMesh mesh) { var b = m.Body; if (b.Gone) return; o.Mesh.Mesh = mesh; if (b.Piece) return; o.Walks = Walker.Of(o.Mesh, b.Thing, m.Age, mesh); Fx.Build(o.Mesh, b.Thing); }
+    /// <summary>Wings that beat and wheels that turn: each part with what hangs on it, about the place where it is fastened.</summary>
+    sealed class Limbs
+    {
+        readonly Moved.One parts; readonly Making.Thing t; readonly int[] of; readonly bool[] wheel; float roll; public readonly bool Any;
+        public Limbs(MeshInstance3D node, Making.Thing thing, bool flaps)
+        {
+            t = thing; int n = Math.Min(Moved.Most, t.Parts.Count); of = new int[n]; wheel = new bool[n]; for (int i = 0; i < n; i++) { of[i] = -1; for (int k = i, c = 0; k >= 0 && c < 40; k = t.Parts[k].Parent, c++) { var p = t.Parts[k]; if (p.Joint.Kind == Hold.Wheel && p.Parent >= 0) { of[i] = k; wheel[i] = true; } else if (flaps && (p.Jobs & Making.Job.Flies) != 0 && p.Name.Contains("wing")) of[i] = k; } Any |= of[i] >= 0; }
+            if (Any) { float far = 2 * t.Size.Length; parts = new Moved.One(node, n, new Aabb(new Vector3(-far, -far, -far), 2 * far * Vector3.One)); }
+        }
+        public void Show(float beat, float went)
+        {
+            roll += went; for (int i = 0; i < of.Length; i++)
+            {
+                if (of[i] < 0) continue; var p = t.Parts[of[i]]; V mid = p.Pose.Place(p.Middle); Transform3D x; if (wheel[i]) { float r = MathF.Max(0.05f, MathF.Max(p.Half.Y, p.Half.Z)); var c = To(mid); x = Turned(c, new Basis(Vector3.Right, roll / r)); }
+                else { V j = p.Joint.At; float side = mid.X >= t.Balance.X ? 1 : -1; x = Turned(new Vector3(j.X, j.Y, j.Z), new Basis(Vector3.Back, side * (0.12f + 0.62f * MathF.Sin(MathF.Tau * beat)))); } Moved.Put(parts.Rows, i, x);
+            }
+            parts.Show();
+        }
+        static Transform3D Turned(Vector3 about, Basis b) => new(b, about - b * about);
+        public void End() => parts?.End();
+    }
     static Vector3 To(V v) => new(v.X, v.Y, v.Z);
     public void Draw(float blend, float dt)
     {
@@ -27,10 +49,11 @@ public partial class MakerView : Node3D
         {
             var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D(), Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; AddChild(o.Mesh); if (Shapes.Remove(b.Thing, out var mesh)) Wear(m, o, mesh); else { var job = new Job { M = m, O = o }; System.Threading.Tasks.Task.Run(Crew.Of(() => { job.Raw = MakeView.Work(job.M.Body.Thing, 0, job.M.Age, bones: !job.M.Body.Piece && job.M.Body.Thing.Alive != null); done.Enqueue(job); })); } }
             o.Born += dt; var at = At(b, blend); if (o.Walks == null) o.Mesh.Transform = at; else o.Walks.Show(at, dt, o.Born >= 0.5f && b.Turn.Up.Y > 0.9f && MathF.Abs(b.Speed.Y) < 2); if (o.Born < 0.5f || o.Mesh.Mesh == null) continue;
+            if (o.Born > 1 && o.Walks == null && !b.Piece) { var d = Maker.Doings.Of(b); o.Moves ??= new Limbs(o.Mesh, b.Thing, d.Nature.Flaps); if (o.Moves.Any) o.Moves.Show(d.Beat, V.Dot(b.At - b.Was, b.Turn.Ahead)); }
             bool lit = m.Burn > 0 && m.Sense.Fire > 0; if (lit != o.Lit) { o.Lit = lit; Fx.Set(o.Mesh, State.Burning, lit ? Mathf.Max(0.4f, m.Sense.Fire) : 0, To(b.Centre), b.Thing); }
             if (m.Shocks > 0 && !o.Wet) { o.Wet = true; Fx.Set(o.Mesh, State.Charged, 0.6f, null, b.Thing); } if (m.Shocks < o.Shocks) { o.Shocks = m.Shocks; var a = Maker.Moods[0].Hunter.M; Fx.Leap(To(b.Centre), new Vector3(a.X, a.Y + 0.6f * a.R, a.Z), 1); if (m.Shocks <= 0) Fx.Set(o.Mesh, State.Charged, 0); }
             if (b.Rests && !o.Wet && (m.Sense.Slip > 0 || m.Sense.Stick > 0) && b.Reach > 0.8f) { o.Wet = true; Fx.Patch(To(b.Centre), b.Reach * 0.95f, m.Sense.Stick > 0, 1, 120); }
         }
-        gone.Clear(); foreach (var m in shown.Keys) if (m.Body.Gone || !Maker.All.Contains(m)) gone.Add(m); foreach (var m in gone) { var o = shown[m]; if (m.Broken) Fx.Splinters(m.Body.Thing, o.Mesh.Transform, To(m.Body.Centre), 0.8f); Fx.Clear(o.Mesh); o.Walks?.End(); o.Mesh.QueueFree(); shown.Remove(m); }
+        gone.Clear(); foreach (var m in shown.Keys) if (m.Body.Gone || !Maker.All.Contains(m)) gone.Add(m); foreach (var m in gone) { var o = shown[m]; if (m.Broken) Fx.Splinters(m.Body.Thing, o.Mesh.Transform, To(m.Body.Centre), 0.8f); Fx.Clear(o.Mesh); o.Walks?.End(); o.Moves?.End(); o.Mesh.QueueFree(); shown.Remove(m); }
     }
 }
