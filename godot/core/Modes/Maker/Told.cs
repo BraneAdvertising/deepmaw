@@ -20,6 +20,9 @@ public sealed partial class Maker
             {
                 case Verb.Shine: m.Sense.Bright = MathF.Max(m.Sense.Bright, 0.6f * much); break;
                 case Verb.Sound: m.Sense.Loud = MathF.Max(m.Sense.Loud, 0.6f * much); break;
+                case Verb.Carry: if (o.To is { Gone: false, Held: false } pack) { var t = o.By.Thing; Seat(pack, o.By, new V((t.Low.X + t.High.X) * 0.5f, t.Alive != null ? t.Low.Y + 0.82f * t.Size.Y : t.High.Y, (t.Low.Z + t.High.Z) * 0.5f)); Tell(Met.Carried, o.By, pack, pack.At); } break;
+                case Verb.Eat: if (o.To is { } dish && Of(dish.Id) is { } eaten && (eaten.Sense.Food > 0 || dish.Weight < 0.8f * o.By.Weight)) { if ((eaten.chewed += 1.4f) > 1 + 0.6f * MathF.Cbrt(dish.Weight)) { dish.Gone = true; Tell(Met.Eaten, o.By, dish, dish.Centre); if (o.By.Size < 1.6f) o.By.Grow(1.06f); } else dish.Grow(0.82f); } else if (foe) Feel(q, Effect.Bite, m, 0.35f * size * much, 0.2f); break;
+                case Verb.Become: if (Changed(m, Verb.Become, o.Deed.Of ?? o.Deed.Object, 1)) return; break;
                 case Verb.Lure: m.Sense.Bright = MathF.Max(m.Sense.Bright, 0.6f); break;
                 case Verb.Move: m.Sense.Bright = MathF.Max(m.Sense.Bright, 0.6f); if (q != null && Game.Open && near < 15 && q.Gaze <= 0 && q.Stuck <= 0 && q.Hunter.M.Downed <= 0 && Fresh(q, Effect.Watch, m.Word) > 0.45f && !Blocks(o.At.X, o.At.Y + 0.4f, o.At.Z, q.Hunter.M.X, q.Hunter.M.Y + 1.4f * q.Hunter.M.R, q.Hunter.M.Z)) { q.Gaze = 5.5f * Feel(q, Effect.Watch, m, 1, 0.02f); q.show = m; } break;   /* it has never seen such a thing: it stops and looks, once */
                 case Verb.Blow: { var w = What(o.Deed.Object, out _); if (q == null || near > 7 * size) break; var a = q.Hunter.M; float dx = a.X - o.At.X, dz = a.Z - o.At.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, push = 1.6f * size * much * (1 - near / (7 * size)) / MathF.Max(1, 0.4f * a.R); a.KnockX += dx / l * push; a.KnockZ += dz / l * push; if (q.Struck < World.Time - 2) { if (w.Fire > 0) Feel(q, Effect.Fire, m, 0.8f * w.Fire, 0.22f); else Feel(q, Effect.Push, m, 0.2f * size, 0.08f); } break; }
@@ -35,5 +38,10 @@ public sealed partial class Maker
                 case Verb.Burst: if (q != null && near < 5 * size) { var a = q.Hunter.M; Feel(q, What(o.Deed.Object, out _).Fire > 0 ? Effect.Fire : Effect.Scare, m, 0.6f * size, 0.24f); World.Emit(EventKind.Boom, o.At.X, o.At.Y, o.At.Z, 0.5f * size, -1); } break;
             }
         }
+    }
+    /// <summary>A thing turns into something else where it stands: the same on every computer for the same words, seed and place; no dice.</summary>
+    public bool Changed(Made m, Verb what, string to, float much)
+    {
+        if (what is Verb.Grow or Verb.Shrink) { m.Body.Grow(much); return true; } if (what != Verb.Become || string.IsNullOrEmpty(to)) return false; var f = Meant(to); if (f.Recipe == null || f.Recipe == m.Word) return false; var b = m.Body; var t = f.Make(b.Thing.Seed); if (t.Size.Length > Largest) return false; float yaw = MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z); b.Gone = true; Take(Things.Put(t, new V(b.At.X, b.Foot + 0.03f, b.At.Z), yaw), f.Recipe).Age = f.Age; return true;
     }
 }

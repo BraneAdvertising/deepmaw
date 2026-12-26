@@ -13,10 +13,11 @@ public readonly record struct Seat(Phrase Said, Thing Thing, V At, float Turn, i
 public sealed class Plan
 {
     public Phrase First; public readonly List<Seat> Seats = new(); public string Note = ""; public Thing Thing => Seats.Count > 0 ? Seats[0].Thing : null; /// <summary>The first two seats are tied to each other by this; the thing is one metre long.</summary>
-    public Thing Rope; /// <summary>It is to come down over the monster, large enough for it.</summary>
+    public Thing Rope; /// <summary>It starts so many metres up in the air.</summary>
+    public float High; /// <summary>It is to come down over the monster, large enough for it.</summary>
     public bool Over; public const int Most = 10; readonly uint seed; Plan(uint s) => seed = s;
 
-    enum Order { Crowd, Row, Pile, Ring }
+    float room = Maker.Largest; enum Order { Crowd, Row, Pile, Ring }
     static readonly Dictionary<string, (Order How, int Count)> groups = new(StringComparer.Ordinal)
     {
         ["row"] = (Order.Row, 6), ["line"] = (Order.Row, 6), ["queue"] = (Order.Row, 6), ["column"] = (Order.Row, 6), ["convoy"] = (Order.Row, 4), ["parade"] = (Order.Row, 6), ["string"] = (Order.Row, 6), ["fence"] = (Order.Row, 7), ["tower"] = (Order.Pile, 5), ["pile"] = (Order.Pile, 6), ["stack"] = (Order.Pile, 5), ["heap"] = (Order.Pile, 6), ["mountain"] = (Order.Pile, 9), ["circle"] = (Order.Ring, 7), ["ring"] = (Order.Ring, 7),
@@ -47,13 +48,15 @@ public sealed class Plan
     }
     void Read(string text, string q, float beast)
     {
-        var p = this; q = Regex.Replace(text.Trim().ToLowerInvariant(), @"\s+", " ").TrimEnd('.', '!', '?'); if (q.Length > 160) q = q[..160]; if (!p.Tied(q) && !p.Above(q, beast) && !p.Holds(q) && !p.Led(q) && !p.Many(q)) p.Plain(Maker.Meant(text)); if (p.Note == "" && p.First?.Note is { } n) p.Note = n;
+        var p = this; q = Regex.Replace(text.Trim().ToLowerInvariant(), @"\s+", " ").TrimEnd('.', '!', '?'); if (q.Length > 160) q = q[..160]; if (!p.Tied(q) && !p.Above(q, beast) && !p.Hangs(q) && !p.Led(q) && !(lined.IsMatch(q) && p.Many(q)) && !p.Holds(q) && !p.Many(q)) p.Plain(Maker.Meant(text)); if (p.Note == "" && p.First?.Note is { } n) p.Note = n;
     }
     public static Plan Of(Phrase f, uint seed) { var p = new Plan(seed); p.Plain(f); p.Note = f.Note ?? ""; return p; }
 
     // ---------------------------------------------------------------- a thing as large as the street allows
     static Phrase Sized(Phrase f, float k) => f with { Wish = (f.Wish ?? new Making.Wish()) with { Size = (f.Wish?.Size ?? 1) * k } };
-    Thing Make(ref Phrase f, float most = Maker.Largest) { var t = f.Make(seed + (uint)Seats.Count); for (int i = 0; i < 3 && t.Size.Length > most; i++) { f = Sized(f, 0.96f * most / t.Size.Length); t = f.Make(seed + (uint)Seats.Count); if (Seats.Count == 0) Shrunk = true; } return t; } /// <summary>It came smaller than it was meant: there is no room for more.</summary>
+    /// <summary>What is said without a size is large enough to be seen across a street: a pizza as wide as an arm is long, a brick a little larger than life. "Tiny" and "small" stay as they are.</summary>
+    const float Seen = 0.75f; static float Larger(Phrase f, Thing t) { float l = t.Size.Length; if (l >= Seen || (f.Wish?.Size ?? 1) < 0.99f || l < 1e-3f) return 1; return MathF.Min(MathF.Min(3, Seen / l), MathF.Cbrt(MathF.Max(1, 9 / MathF.Max(0.01f, t.Weight)))); }
+    Thing Make(ref Phrase f, float most = Maker.Largest) { var t = f.Make(seed + (uint)Seats.Count); if (Larger(f, t) is > 1.05f and var more) { f = Sized(f, more); t = f.Make(seed + (uint)Seats.Count); } for (int i = 0; i < 3 && t.Size.Length > most; i++) { f = Sized(f, 0.96f * most / t.Size.Length); t = f.Make(seed + (uint)Seats.Count); if (Seats.Count == 0) Shrunk = true; } return t; } /// <summary>It came smaller than it was meant: there is no room for more.</summary>
     public bool Shrunk;
     static bool Knows(string q, out Phrase f) { f = Maker.Meant(q); return f.Recipe != null; }
     /// <summary>It lives or goes about like one that does: an animal, a person, a robot.</summary>
@@ -75,7 +78,7 @@ public sealed class Plan
     {
         int first = Seats.Count; float y = 0, z = 0, x = 0; for (int i = 0; i < n; i++)
         {
-            var t = Make(ref p, n > 1 ? Maker.Largest / MathF.Sqrt(MathF.Min(n, 4)) : Maker.Largest); if (first == 0 && i == 0) First = p with { Wish = (p.Wish ?? new Making.Wish()) }; float w = t.Size.X, l = t.Size.Z, r = 0.5f * MathF.Max(w, l) + 0.12f; V at; float turn = 0;
+            var t = Make(ref p, n > 1 ? Maker.Largest / MathF.Sqrt(MathF.Min(n, 4)) : room); if (first == 0 && i == 0) First = p with { Wish = (p.Wish ?? new Making.Wish()) }; float w = t.Size.X, l = t.Size.Z, r = 0.5f * MathF.Max(w, l) + (n > 1 ? 0.22f : 0.12f); V at; float turn = 0;
             switch (how)
             {
                 case Order.Row: at = new V(x + 0.5f * w, 0, 0); x += w + 0.1f + 0.15f * w; break;
@@ -92,11 +95,17 @@ public sealed class Plan
     bool Many(string q)
     {
         string end = null; if (lined.Match(q) is { Success: true } l) { end = l.Groups[1].Value is "circle" or "ring" ? "circle" : "row"; q = q[..l.Index]; } if (Whole(q) && end == null) return false; string word = end, adj = ""; if (group.Match(q) is { Success: true } g && groups.ContainsKey(g.Groups[2].Value)) { word = end ?? g.Groups[2].Value; adj = g.Groups[1].Value; q = g.Groups[3].Value; } else if (suffix.Match(q) is { Success: true } s && !s.Groups[1].Value.EndsWith("ing")) { word = s.Groups[2].Value; q = s.Groups[1].Value; } else if (end == null) return false;
-        if (q.StartsWith("a ")) q = q[2..]; if (!groups.TryGetValue(word, out var how)) return false; if (!Knows(q, out var f)) return false; int n = f.Count > 1 && (end != null || Regex.IsMatch(q, @"^(two|three|four|five|six|seven|eight|nine|ten|\d+) ")) ? f.Count : how.Count; if (adj.Contains("small") || adj.Contains("little")) n = Math.Max(3, n / 2); if (adj.Contains("huge") || adj.Contains("large") || adj.Contains("big") || adj.Contains("whole")) n += 3;
+        if (q.StartsWith("a ")) q = q[2..]; if (!groups.TryGetValue(word, out var how)) return false; if (!Knows(q, out var f)) return false; int n = f.Count > 1 && Regex.IsMatch(q, @"^(two|three|four|five|six|seven|eight|nine|ten|\d+) ") ? f.Count : how.Count; if (adj.Contains("small") || adj.Contains("little")) n = Math.Max(3, n / 2); if (adj.Contains("huge") || adj.Contains("large") || adj.Contains("big") || adj.Contains("whole")) n += 3;
         Stand(f, Math.Min(Most, n), how.How); First = First with { Count = Math.Min(Most, n) }; return true;
     }
     /// <summary>It is one thing by that name: a pair of glasses, a chest of drawers, a glass of water.</summary>
     static bool Whole(string q) => q.Contains(" of ") && Maker.Meant(q) is { Recipe: { } r, Sure: true, Count: 1, Note: "" } && (r.Contains(" of ") || !groups.ContainsKey(group.Match(q).Groups[2].Value));
+    static readonly Regex hangs = new(@"^(.+?) (?:(?:that is |which is )?(?:drifting|floating|falling|coming|gliding|sailing|hanging|dangling|jumping)(?: slowly| gently)?(?: down)? )?(?:on|under|with|from|by) (?:an? |its |his |her )?((?:[\w-]+ )*?(?:parachute|umbrella|paraglider|balloons?|kite))$", quick);
+    /// <summary>Somebody under a parachute: it carries them down, from high up.</summary>
+    bool Hangs(string q)
+    {
+        if (hangs.Match(q) is not { Success: true } m || !Knows(m.Groups[1].Value, out var b) || !Knows(m.Groups[2].Value, out var a)) return false; a = a with { Count = 1 }; b = b with { Count = 1 }; var t = Make(ref a); if ((Making.Nature.Of(t).Can & (Can.Glide | Can.Fly)) == 0) return false; var small = b.Make(seed + 1); float need = 0.9f * small.Size.X / t.Size.X; if (need > 1) { a = Sized(a, need); t = Make(ref a); } if (t.Size.X < 0.8f * small.Size.X) return false; First = a; Seats.Add(new(a, t, V.Zero, 0)); var s = Make(ref b, 4); V mid = (t.Low + t.High) * 0.5f; Seats.Add(new(b, s, new V(mid.X, t.Low.Y - 0.75f * s.Size.Y, mid.Z), 0, 0)); High = 7; return true;
+    }
     bool Led(string q)
     {
         string line = lined.Match(q) is { Success: true } l ? q[..l.Index] : q; if (leads.Match(line) is not { Success: true } m) return false; bool said = q.Contains("leading") || q.Contains("followed by"); if (!said) return false; string who = m.Groups[1].Value, whom = m.Groups[2].Value; if (!Knows(who.Replace("mother ", "").Replace("mama ", "").Replace("father ", ""), out var a)) return false;
@@ -132,7 +141,7 @@ public sealed class Plan
     public static Thing Line(string kind, uint seed) { bool metal = kind is "chain" or "cable" or "wire" or "tripwire"; var b = new Bench(kind, seed, 0.2f, 0.5f); float r = kind == "chain" ? 0.05f : metal ? 0.02f : 0.035f; for (int i = 0; i < 3; i++) { var w = new V[13]; for (int k = 0; k < 13; k++) { float a = MathF.Tau * (k / 6f + i / 3f); w[k] = new V(0.6f * r * MathF.Cos(a), 0.6f * r * MathF.Sin(a), k / 12f - 0.5f); } b.Pipe("strand", metal ? "steel" : "rope", w, 0.62f * r, sides: 6); } b.Thing.Finish(); return b.Thing; }
     bool Above(string q, float beast)
     {
-        if (over.Match(q) is not { Success: true } m || !Knows(m.Groups[1].Value, out var f) || f.Wish?.Deeds is { Count: > 0 }) return false; f = f with { Count = 1 }; var t = f.Make(seed); if (Hollow(t)) { float need = MathF.Max(1.7f * beast / MathF.Min(t.Size.X, t.Size.Z), 0.75f * Growth.ModelHeight * beast / t.Size.Y); if (need > 1) f = Sized(f, need); } Plain(f); Over = true; return true;
+        if (over.Match(q) is not { Success: true } m || !Knows(m.Groups[1].Value, out var f) || f.Wish?.Deeds is { Count: > 0 }) return false; f = f with { Count = 1 }; var t = f.Make(seed); if (Hollow(t)) { float need = MathF.Max(1.7f * beast / MathF.Min(t.Size.X, t.Size.Z), 0.75f * Growth.ModelHeight * beast / t.Size.Y); if (need > 1) f = Sized(f, need); room = 14; /* it has to go over it */ } Plain(f); Over = true; return true;
     }
     /// <summary>Something that can be put over somebody: it holds others, and one sees through or into it.</summary>
     public static bool Hollow(Thing t) { if (t.Alive != null || t.Size.Y < 0.12f) return false; foreach (var p in t.Parts) if (p.Name.Contains("bars") || p.Name.Contains("bar") && t.Name.Contains("cage")) return true; return t.Name.Contains("cage") || (t.Use & Use.Rolls) == 0 && (t.Use & Use.Holds) != 0 && t.Weight < 260 * t.Size.X * t.Size.Y * t.Size.Z; }
