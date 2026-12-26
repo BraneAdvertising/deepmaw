@@ -5,18 +5,17 @@ using Godot;
 
 namespace Deepmaw;
 
-/// <summary>Hunted (core/Modes/Prey.cs) on the screen: for the monster's player a red glow about each player in plain sight and the brackets of the aim; for a person the red edge that says: you are seen. A first look; the effects lane may put its own in place of it. Hooks: SurvivalGame.Glow(person) 0 to 1, Lock() whom the aim holds, Spotted() 0 to 1; all of them 0 and -1 on every PC they do not concern.</summary>
+/// <summary>Hunted (core/Modes/Prey.cs) on the screen: for the monster's player a red glow about each player in plain sight and the brackets of the aim; for a person the red edge that says: you are seen. The glow itself is drawn by the effects (Fx/FxSighted.cs). Hooks: SurvivalGame.Glow(person) 0 to 1, Lock() whom the aim holds, Spotted() 0 to 1; all of them 0 and -1 on every PC they do not concern.</summary>
 public partial class HuntView : Control
 {
-    public SurvivalGame Of; readonly Sprite3D[] glows = new Sprite3D[4]; float edge; /* since when this person is seen, for the sting */ public Action Stung; bool was;
+    public SurvivalGame Of; float edge; /* since when this person is seen, for the sting */ public Action Stung; bool was;
     public override void _Ready()
     {
-        SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; var g = new Gradient(); g.SetColor(0, new Color(1, 0.16f, 0.08f, 0.55f)); g.SetColor(1, new Color(1, 0.05f, 0, 0)); g.AddPoint(0.35f, new Color(1, 0.12f, 0.05f, 0.3f)); var t = new GradientTexture2D { Gradient = g, Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(0.5f, 0) };
-        for (int i = 0; i < 4; i++) Of.AddChild(glows[i] = new Sprite3D { Texture = t, PixelSize = 3f / 128, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Shaded = false, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore;
     }
     public void Draw(float dt)
     {
-        for (int i = 0; i < 4; i++) { float v = i < Of.Game.People.Count ? Of.Glow(i) : 0; glows[i].Visible = v > 0.02f; if (v <= 0.02f) continue; var p = Of.Game.People[i]; var at = new Vector3(p.X, p.Y + 0.95f - 0.3f * p.Crouch, p.Z); var eye = Of.Eye.GlobalPosition; /* just perceivable from afar as well: it does not shrink as fast as the person */ glows[i].Position = at + (eye - at).Normalized() * -0.35f; glows[i].Scale = Vector3.One * (1 + 0.012f * eye.DistanceTo(at)); glows[i].Modulate = new Color(1, 1, 1, v); }
+        for (int i = 0; i < Of.Game.People.Count && i < 4; i++) if (Of.Glow(i) is > 0.02f and var v) { var p = Of.Game.People[i]; Of.Effects.Sighted(i, new Vector3(p.X, p.Y, p.Z), v, Of.Lock() == i, 1.75f - 0.65f * p.Crouch); }
         float s = Of.Spotted(); bool now = s > 0.05f; if (now && !was) Stung?.Invoke(); was = now; edge = Mathf.MoveToward(edge, s, dt * (s > edge ? 6 : 2.5f)); QueueRedraw();
     }
     public override void _Draw()

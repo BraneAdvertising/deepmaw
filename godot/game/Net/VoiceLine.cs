@@ -15,7 +15,7 @@ namespace Deepmaw.Game.Net;
 /// How a voice sounds, near, over the radio, under water, is the sound lane's (game/Audio/SoundSpeech.cs); while no world can be heard yet, nobody is.</summary>
 public sealed partial class VoiceLine : Node
 {
-    public Action<byte[]> Send = _ => { }; public Func<bool, string, bool> Say = (_, _) => false; public Func<Queue<Spoken>?> Heard = () => null; public Func<Queue<Deepmaw.Net.Line>?> Read = () => null; /* a name by seat; where that one's voice comes from, null: nowhere to be seen */ public Func<int, string> Name_ = s => $"Player {s + 1}"; public Func<int, Vector3?> Place = _ => null; public Func<bool> Making = () => false; public Func<Sounds.SoundSpeech?> Sound = () => null; /* how far a friend can be heard in the air, in metres */ public Func<int, float> Reach = _ => 30;
+    public Action<byte[]> Send = _ => { }; public Func<bool, string, bool> Say = (_, _) => false; public Func<Queue<Spoken>?> Heard = () => null; public Func<Queue<Deepmaw.Net.Line>?> Read = () => null; /* a name by seat; where that one's voice comes from, null: nowhere to be seen */ public Func<int, string> Name_ = s => $"Player {s + 1}"; public Func<int, Vector3?> Place = _ => null; public Func<bool> Making = () => false; public Func<Sounds.SoundSpeech?> Sound = () => null; /* how far a friend can be heard in the air, in metres */ public Func<int, float> Reach = _ => 30; /* the monster this friend plays, and its size; null: a person */ public Func<int, (Core.Species M, float R)?> Beast = _ => null;
     /// <summary>A line of text is being typed: no key is a deed meanwhile.</summary>
     public static bool Typing { get; private set; }
     public bool Speaks { get; private set; } /* this player's own voice goes out now */ public int Out, In, Gaps; /* tests */ const int Rate = 48000, Piece = 960; public const int Shown = 5; const float Fades = 8;
@@ -63,7 +63,7 @@ public sealed partial class VoiceLine : Node
         while (done.TryDequeue(out var d)) { if (!on) continue; Out++; Send(d); }
         if (Heard() is { } h) while (h.TryDequeue(out var q)) { if (!on) continue; In++; var f = Of(q.From); f.Pieces.Put(q); }
         if (Read() is { } r) while (r.TryDequeue(out var l)) if (on) { lines.Add(($"{(l.Team ? "[Team] " : "")}{Name_(l.From)}: {l.Text}", 0)); if (lines.Count > 20) lines.RemoveAt(0); PartyScreen.Read($"text: {lines[^1].Text}"); }
-        clock += Math.Min(dt, 0.2); while (clock >= 0.02) { clock -= 0.02; foreach (var (s, f) in friends) Plays(s, f); } foreach (var (s, f) in friends) { f.Since += (float)dt; if (Sound() is not { } w) continue; if (f.Ear.How is Hearing.Near or Hearing.Radio or Hearing.Belly && Place(s) is { } mouth) w.Place(s, mouth, Reach(s), f.Ear.How == Hearing.Radio, f.Ear.How == Hearing.Belly ? 1 : 0); else w.Beside(s); } Shows((float)dt);
+        clock += Math.Min(dt, 0.2); while (clock >= 0.02) { clock -= 0.02; foreach (var (s, f) in friends) Plays(s, f); } foreach (var (s, f) in friends) { f.Since += (float)dt; if (Sound() is not { } w) continue; w.Volume(s, f.Loud * UiSettings.Friends); if (Beast(s) is { } b) w.Beast(s, b.M, b.R); else w.Beast(s, null, 1); if (f.Ear.How is Hearing.Near or Hearing.Radio or Hearing.Belly && Place(s) is { } mouth) w.Place(s, mouth, Reach(s), f.Ear.How == Hearing.Radio, f.Ear.How == Hearing.Belly ? 1 : 0); else w.Beside(s); } Shows((float)dt);
     }
 
     // ---------------------------------------------------------------- the friends
@@ -74,7 +74,7 @@ public sealed partial class VoiceLine : Node
     void Plays(int seat, Friend f)
     {
         if (!f.Pieces.Take(out var piece)) { if (f.On) { f.On = false; Sound()?.Ends(seat); } return; } int n; try { if (piece is { } p) { f.Ear = p.Ear; f.Since = 0; n = f.Reads.Decode(p.Data, pcm, Piece, false); } else { Gaps++; n = f.Reads.Decode(ReadOnlySpan<byte>.Empty, pcm, Piece, false); } } catch (OpusException) { return; } /* a broken piece is a gap */ if (f.Mute || Sound() is not { } w) return; f.On = true;
-        float k = f.Loud * UiSettings.Friends / 32768f; for (int i = 0; i < n; i++) air[i] = pcm[i] * k; w.Hear(seat, air, n, Rate);
+        const float k = 1 / 32768f; for (int i = 0; i < n; i++) air[i] = pcm[i] * k; w.Hear(seat, air, n, Rate);
     }
 
     // ---------------------------------------------------------------- text

@@ -104,6 +104,7 @@ public sealed partial class WorldSim
     {
         Survival g = Foot!; for (int i = 0; i < 4; i++)
         {
+            if (Roles && i < Roster.Length && Roster[i].Actor is >= 0 and < OnFoot && i < g.People.Count) { g.People[i].Gone = true; continue; } /* plays the monster now: the person it was before must not stand about */
             ActorState a; float x, y, z; bool own = OnFoot + i == s.Actor, there = own; if (own) a = s.Own(out x, out y, out z); else there = s.Seen(OnFoot + i, out a, out x, out y, out z); if (!there || a.Species != Walker) continue; while (g.People.Count <= i) g.People.Add(new Person { No = g.People.Count }); Person p = g.People[i]; float ox = p.X, oz = p.Z; int help = p.No; PutPerson(p, a); p.X = x; p.Y = y; p.Z = z; _walk[i] = a.Seat;
             if (own && s.Seen(OnFoot + i, out ActorState t, out _, out _, out _)) { p.Down = (t.Act & 1) != 0; p.Aboard = (t.Act & 2) != 0; p.Alive = (t.Flags & (int)ActorFlags.Alive) != 0; p.Bleed = t.FallEnd / (float)NetConst.Rate; p.Help = t.StunEnd * 0.001f; p.Flares = t.Speedy; if (Craft != null) { a.Stride = t.Stride; a.Heavy = t.Heavy; Craft.Charges(p, t.KnockZ / 100f); } }   // what happens to me is shown when it is shown on the others
             float way = MathF.Abs(p.X - ox) + MathF.Abs(p.Z - oz); if (way < 5) p.Moved += way; if (own) { p.WantCrouch = (s.Input.Buttons & Down) != 0; p.WantSprint = (s.Input.Buttons & Run) != 0; }
