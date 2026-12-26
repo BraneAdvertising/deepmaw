@@ -45,7 +45,7 @@ public static class IsleTrees
             }
         }
         if (n == 0) return null; var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = shapes[look], InstanceCount = n }; mm.Buffer = buf.AsSpan(0, n * 20).ToArray();
-        var node = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = 1.4f * o.R0 + 3200 }; node.AddToGroup(Woods); on.AddChild(node); return node;
+        var node = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = 1.4f * o.R0 + 3200 }; node.AddToGroup(Woods); on.AddChild(node); GC.KeepAlive(mm); /* its last use was the call that gives it to the node: the collector freed it within that call now and then ("Handle is not initialized", tools/port/hammer_net.sh) */ return node;
     }
 
     /// <summary>The trees of one islet: which places of a picture's list are its, and where they stood.</summary>
