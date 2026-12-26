@@ -10257,3 +10257,11 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **Weak:** GORMAUL's fists and head make one thick column from the side; its other two blows (hooks) and its throw have no such pose. A player's own wind-up is short, about a third of a second at R 8 for a blow.
 - **Not verified:** no blind reader has seen the outlines (this session may not start one); not seen in a running duel, nor from the front, nor in the motion of a real match.
 - **Commit:** 5712467c.
+## 2026-12-26 (14:42 UTC) Port, city lane (branch h33/city): faces with form, and the run seen in motion
+- **Goal (lead):** nose, lids, brow with form for the town and typed people alike, no more triangles; look once at a fleeing crowd.
+- **Done:** core/Make/Life/Figure.cs: a brow that stands out, a nose with bridge, wings and nostrils, both lids, lips, soft darker tones where the face lies deeper. heads.bin and the people of the town made anew from it. First figure 8772 / 1643 / 365 triangles (before 8770 / 1643 / 365).
+- **Blind marks, before (folds) > now,** one fresh reader, 7 views: 4.00 > 4.19, better in 6, equal in 1: a small gain. "No nose" is no longer said, "ringed, smudged, staring eyes" was new. The rings were then taken out (lower lid and tones lighter); NO reader has seen that last state. The old pictures were taken before the walk was changed, so poses differ too.
+- **Flight in motion** (30 pictures over 3 s, monster R 7, Low, looked at as single pictures side by side): reads as a sprint, long strides, a cycle in about 0.6 s, arms up in panic. Run cycle stays 3.2 m.
+- **Open, seen by me:** on the typed person at some metres the mouth line and brows are still partly buried in the coarser skin (one of three showed half a mouth); green eyes on dark skin there (the town's shader makes them brown, typed people do not have that); eyes still stare; hair like a cap.
+- **Tests on this state:** make (rest) 100 PASS, all passed; city ALL GOOD; same all passed; loose PASS. An earlier make run beside other work failed its time limit (clown 138 ms); alone it passed twice. Not run: core (1045/0 before the faces), modes, fight, story, net_test, programs, the other part of make; no real card.
+- **Pictures:** docs/art/port/city68_street_faces.jpg (above before, below now; other people in the row), city69_street_flight.jpg.
