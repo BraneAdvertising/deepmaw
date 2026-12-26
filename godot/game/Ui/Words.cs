@@ -30,7 +30,7 @@ public static class Words
     /// <summary>Who did it, and what to do about it next time.</summary>
     static string Fate(Match m)
     {
-        var L = m.World.Monsters; for (int i = m.Notices.Count - 1; i >= 0; i--) if (m.Notices[i] is { What: News.Swallowed } n && n.Whom == m.Hero.Id && n.Who >= 0 && n.Who < L.Count) return $"{Name(L[n.Who].Species)} swallowed you whole. " + (L[n.Who].R > 1.15f * m.Hero.R ? "Keep away while it is bigger, and eat." : "Get up and run when you are down.");
+        var L = m.World.Monsters; for (int i = m.Notices.Count - 1; i >= 0; i--) if (m.Notices[i] is { What: News.Swallowed } n && n.Whom == m.Hero.Id && n.Who >= 0 && n.Who < L.Count) return $"{Name(L[n.Who].Species)} swallowed you whole.";
         return "You were swallowed whole.";
     }
     /// <summary>The first words of a match: what it is about.</summary>
@@ -47,6 +47,26 @@ public static class Words
         Ending.Won when m.Setup.Earth && m.AtTheTop => ("The Earth is yours", "No continent is left that is too big for you."), Ending.Won when m.Finale != null => ("A star", "You became a star, and the star swallowed everything."), Ending.Won when m.Left <= 0 => ("Victory", "Time is up, and you are the biggest."), Ending.Won when m.Kills[m.Hero.Id] > 0 && m.Minds.Count == 1 => ("Victory", $"You swallowed {Name(m.Minds[0].M.Species)} whole."), Ending.Won when m.Minds.Count == 1 => ("Victory", $"You outlasted {Name(m.Minds[0].M.Species)}."), Ending.Won => ("Victory", "You are the last one standing."),
         Ending.Lost when !m.Hero.Alive => ("Devoured", Fate(m)), Ending.Lost => ("Defeat", "Time is up, and a rival is bigger."), _ => ("Time is up", $"You devoured {m.Devoured * 100:0}% of the island."),
     };
+    /// <summary>The first words of a night with the maker.</summary>
+    public static string Aim(Maker k) => k.Moods.Count == 1 ? $"Catch {Name(k.Moods[0].Hunter.M.Species)} or drive it off" : "Catch them or drive them off";
+    /// <summary>Who has caught the person: the nearest of them at the end; null when none did.</summary>
+    public static Monster Catcher(Survival g) { if (g.Ending != Ending.Lost || g.People.Count > 1) return null; Monster by = null; float far = 1e9f; foreach (var h in g.Hunters) { float dx = h.M.X - g.Person.X, dz = h.M.Z - g.Person.Z, d = System.MathF.Sqrt(dx * dx + dz * dz) - h.M.R; if (d < far) (by, far) = (h.M, d); } return by; }
+    /// <summary>One sentence of advice for the next try, out of what was not tried or went wrong in this one.</summary>
+    public static string Next(Survival g)
+    {
+        if (g.Escaped) return ""; if (g.Ending == Ending.Won) return "Be near the gold sign when the clock runs out. The helicopter lands there and does not wait long."; if (g.Rescue >= 0) return "Throw a flare away from the helicopter, then run for it.";
+        if (g.FlaresThrown == 0) return $"Throw a flare ({UiSettings.Label("atomic")}). They run to the light, not to you."; if (g.Lids == 0) return $"Look for a manhole ({UiSettings.Label("sweep")}). Down there nobody finds you, and you come up in another street."; return "Get out of their sight before you run. Two corners between you and them, then crouch.";
+    }
+    public static string Next(Maker k)
+    {
+        if (k.Game.Ending == Ending.Won && !k.Game.Escaped) return ""; bool hit = false, held = false; foreach (var d in k.Deeds) { if (d.Power < 0.15f) continue; held |= d.What == Effect.Hold; hit |= d.What is not (Effect.Hold or Effect.Draw or Effect.Lure or Effect.Watch); }
+        if (k.Count == 0) return UiSettings.PadInUse ? $"Press {UiSettings.Label("guard")} and spell a thing. Start with glue: it holds the monster." : "Press T and type a thing. Start with glue: it holds the monster."; if (!hit && !held) return "Put things in its way. Glue and nets hold it. Oil and banana skins bring it down."; if (hit && !held) return "The bar over it is its nerve. When it turns orange, hold it with glue or a net: then it is caught."; return "It tears itself free while its nerve is high. Hurt it first, with an anvil or fire, then hold it.";
+    }
+    public static string Next(Match m)
+    {
+        if (m.Setup.Kind == ModeKind.Feast) return m.Ending == Ending.Won || m.Devoured >= 0.5f ? "" : m.Devoured < 0.25f ? "Whole houses fill the island's share fastest. Stay in the streets once you can eat them." : "Clear one part of the town after the other. The white sign points to what is left."; if (m.Ending != Ending.Lost || !m.Hero.Alive && m.Finale != null) return "";
+        if (m.Hero.Alive) return "Go for the events: a glowing core or a bounty makes you grow faster for a while."; return m.Falls[m.Hero.Id] > 0 ? $"Hold {UiSettings.Label("guard")} when it strikes, and bite when it misses." : "Keep away while it is bigger, and eat in another part of the town.";
+    }
     /// <summary>Survival: the news as the person hears it.</summary>
     public static (string big, string small) Of(News n, Monster who) => n switch
     {
@@ -60,7 +80,7 @@ public static class Words
     }
     /// <summary>The maker's night: what became of the monster.</summary>
     public static (string title, string line) End(Maker k) => k.Game.Ending != Ending.Won || k.Game.Escaped ? End(k.Game) : k.Moods.Exists(static q => q.Trapped) ? ("Caught", $"What you made holds {Name(k.Moods.Find(static q => q.Trapped).Hunter.M.Species)}.") : ("Driven off", "It had enough of your things and ran back into the sea.");
-    public static (string title, string line) End(Survival g) => g.Escaped ? ("Rescued", "You made it to the helicopter.") : g.Ending == Ending.Won ? ("Survived", "You outlasted the clock, but the helicopter left without you.") : ("Swallowed", g.Rescue >= 0 ? "So close: the helicopter was already there." : "One of them caught you.");
+    public static (string title, string line) End(Survival g) => g.Escaped ? ("Rescued", "You made it to the helicopter.") : g.Ending == Ending.Won ? ("Survived", "You outlasted the clock, but the helicopter left without you.") : ("Swallowed", g.Rescue >= 0 ? "So close: the helicopter was already there." : $"{(Catcher(g) is { } by ? Name(by.Species) : "One of them")} caught you.");
     /// <summary>What a match brought, as one line; medals are marked at their goals instead. A score is named where it stands.</summary>
     public static string Of(System.Collections.Generic.List<Reward> news)
     {
