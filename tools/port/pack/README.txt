@@ -42,23 +42,26 @@ FRIEND    any mixture. One of you opens the match, the others join. It costs
              tick both.)
           4. Friend in the same house: nothing more to do.
              Friend somewhere else: press "Invite over the internet". The game
-             asks your router to let your friend in. Press "Copy" beside the
-             code of eight letters and send it to your friend.
+             asks your router to let your friend in. Then press "Copy the code"
+             (eight letters) and send it to your friend.
           5. When your friend is in the list: Start. You can change to
              another mode later without anybody leaving.
 
           Who joins:
           Title page: Together. In the same house the match stands in the
           list: click it. Otherwise type the code you were sent under "Code or
-          address", Join. Then press "I am ready".
+          address", Join. You are ready at once: your friend starts.
+          A match that has begun already: wait there, you come in with
+          the next one.
 
-          HUNTED: Survival, choose Hunted. One of you is the monster, the
-          others hide among the people of the town. No map shows the monster:
+          HUNTED: Survival, then "Who is the monster": One of us. The others
+          hide among the people of the town. After each round it is the
+          next one's turn. No map shows the monster:
           listen, and feel the ground.
 
           TALKING: Settings, Voice: switch the microphone on, then hold V to
           talk. It is off until you do, and nothing is recorded. Enter writes
-          a message (in the Maker: Y). Use headphones, or friends hear
+          a message (in the Maker and in the list before a match: Y). Use headphones, or friends hear
           themselves.
 
           It does not work?
