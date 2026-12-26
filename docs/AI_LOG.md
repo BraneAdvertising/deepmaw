@@ -9893,3 +9893,13 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 
 ## 2026-12-26 (12:57 UTC) Port, lead session: who holds whom
 - **Joined:** anim, newest (the held one throws neck and head back, the holder keeps its breast off; sums the same; core 1056/0, fight 105/0, city 50/0 on the lane). Seen by me on anim57_hold: clear for DEEPMAW, FERROX, SKRITCH; GORMAUL still covers SKRITCH from the fight camera's side, that is the eye's side, for the fight lane.
+
+## 2026-12-26 13:45 UTC (h33/late): land to stand on at R 1,000 to 6,000
+
+- **Country** (`isle.gdshaderinc`, `country()`; no new system, no rule changed): the lands of the second sea have fields with hedges, rivers, roads and suburbs under a giant's feet; their cities stand on a street grid with towers in the middle, 420 blocks instead of 120 (260 on Low and Medium), and glow at night. Picture `coast_city.jpg` (R 1,100, night, from the player's camera, set there by script).
+- **Ice** (`banks.gdshaderinc`, `ice_at`; sea and far sea): from about 190 km north of the first island the sea is a closed shelf along the coasts, with floes and dark leads farther out. Picture `ice_shelf.jpg` (R 2,200 and 6,000). Only a picture: one swims through it as through water, nothing breaks.
+- Shallows no longer climb steep cliffs as coloured triangles.
+- **Budget:** on Low and Medium at most three cyclones and four whales, whales only up to 42 of their sizes away, far smoke in few large puffs. Whales, fires and cyclones at R 4,400, Medium, software: 607 and 606 ms without, 624 and 663 with, so **about 6 % by this one pair of runs; the aim of 2 to 3 % is not shown.** Scatter is as large. Ground at R 1,100, Medium: 736 and 728 ms with `country()`, 739 without: nothing to be measured.
+- **Tests:** test/scale all passed, test/same 0 FAIL, SeaChecks 21 passed, all_shaders PASS, programs.sh PASS at Medium from R 1,500 to 2,131 (0 waited; not in the ice and not on the new land).
+- **Not verified:** how soon a player meets these lands (the nearest begin some 65 km out; seen only by script), cost of the ice, High and Low on the land, a city eaten in a picture, a real card, whole godot/test, modes, story, a new blind reader.
+- **Open:** ice that breaks under a step, footprints in the fields, mountains on the lands (true heights are low, raising them needs the rules).
