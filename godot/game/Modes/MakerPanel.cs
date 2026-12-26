@@ -35,7 +35,7 @@ public partial class MakerPanel : Control
     public void Direct(bool open, string so, V place, string made) { directed = place; if (open != Typing) { Typing = open; if (open) { Got(null); asked++; } } if (open && so != text) { text = so; Read(so, true); } if (made != null) { Made = Maker.World.Time; caption = made; captionFor = 2.2f; } } V? directed;
     public void Begin(bool pad = false) { if (Open || !Me().Here || Me().Under > 0) return; Typing = true; keys = pad; board.Home(); past = -1; text = draft = ""; offers.Clear(); Offer(); Read(""); }
     /// <summary>The board of letters for a gamepad; and the last phrases: past counts back from the newest, -1 is what was being typed.</summary>
-    readonly LetterBoard board = new(); public bool Spelling => Typing && keys; bool keys, leave; int past = -1; string draft = ""; float walk; Vector2I step;
+    readonly LetterBoard board = new(); public bool Spelling => Typing; bool keys, leave; int past = -1; string draft = ""; float walk; Vector2I step;
     void Back(int by) { int to = Mathf.Clamp(past + by, -1, last.Count - 1); if (to == past) return; if (past < 0) draft = text; past = to; text = to < 0 ? draft : last[to]; Changed(); }
     /// <summary>A word is only half there and could still become one it knows: nothing to show or to complain of yet.</summary>
     bool Half => Typing && directed == null && text != "" && !text.EndsWith(' ') && answer is { F.Sure: false } && offers.Exists(o => o.StartsWith(text, StringComparison.OrdinalIgnoreCase));

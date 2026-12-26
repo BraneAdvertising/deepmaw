@@ -60,15 +60,15 @@ public static class MakerHud
         float show = Mathf.Clamp(3 - v.Still, 0, 1); if (v.Refused > 0) show = 1; if (show > 0) Charge(c, k, new Rect2(mid - 110 * k, box.End.Y + 2 * k, 220 * k, 5 * k), v, show);
     }
     /// <summary>A long phrase goes on in a second line, and the field is higher by it.</summary>
-    static int Rows(float k, Rect2 box, MakerWords v) => v.Typing && Wide(v.Text, Math.Max(11, (int)(17 * k)), 650) > box.Size.X - 90 * k ? 2 : 1;
+    static int Rows(float k, Rect2 box, MakerWords v) => v.Typing && Wide(v.Text, Math.Max(11, (int)(17 * k)), 650) > box.Size.X - 150 * k ? 2 : 1;
     static void Line(CanvasItem c, float k, Rect2 box, MakerWords v)
     {
         if (Rows(k, box, v) == 2) { Long(c, k, box, v); return; }
-        c.DrawStyleBox(UiStyle.Box(UiStyle.Night, 4, v.Refused > 0 ? Bad : UiStyle.Lure, 2), box); string cost = v.Cost > 0 ? $"{v.Cost}" : ""; bool can = v.Price <= v.Charge; int px = Math.Max(11, (int)(23 * k)), small = Math.Max(10, (int)(17 * k)); float left = box.Position.X + 16 * k, room = box.Size.X - 32 * k - (cost.Length > 0 ? Wide(cost, small, 800) + 14 * k : 0) - 6 * k; while (px > 10 && Wide(v.Text, px, 650) > room) px--; float y = box.Position.Y + box.Size.Y / 2 + 0.36f * px, x = left;
+        c.DrawStyleBox(UiStyle.Box(UiStyle.Night, 4, v.Refused > 0 ? Bad : UiStyle.Lure, 2), box); string cost = v.Cost > 0 ? v.Board != null ? $"costs {v.Cost}" : $"make for {v.Cost}" : ""; bool can = v.Price <= v.Charge; int px = Math.Max(11, (int)(23 * k)), small = Math.Max(10, (int)(15 * k)); float enter = v.Board == null && v.Cost > 0 ? Glyph.Wide("Enter", (int)(0.85f * small)) + 7 * k : 0, left = box.Position.X + 16 * k, room = box.Size.X - 32 * k - (cost.Length > 0 ? Wide(cost, small, 800) + enter + 14 * k : 0) - 6 * k; while (px > 10 && Wide(v.Text, px, 650) > room) px--; float y = box.Position.Y + box.Size.Y / 2 + 0.36f * px, x = left;
         /* word by word: what is not understood is told where it stands */
         x = Run(c, k, x, y, px, v.Text, v, 0);
         if (v.Text.Length == 0) c.DrawString(UiStyle.Font(600), new Vector2(left + 8 * k, y), v.Board != null ? "Spell a thing" : "Type a thing", HorizontalAlignment.Left, -1, px, new Color(UiStyle.Bone, 0.35f)); if (UiSettings.LessMotion || Time.GetTicksMsec() / 500 % 2 == 0) c.DrawRect(new Rect2(x + 2 * k, y - 0.8f * px, 2 * k, px), UiStyle.Lure);
-        if (cost.Length > 0) c.DrawString(UiStyle.Font(800), new Vector2(box.End.X - 16 * k - Wide(cost, small, 800), box.Position.Y + box.Size.Y / 2 + 0.36f * small), cost, HorizontalAlignment.Left, -1, small, can ? UiStyle.Gold : Bad); Charge(c, k, new Rect2(box.Position.X + 6 * k, box.End.Y - 6 * k, box.Size.X - 12 * k, 3 * k), v, 1);
+        if (enter > 0) Glyph.Draw(c, "Enter", box.End.X - 16 * k - Wide(cost, small, 800) - enter, box.Position.Y + box.Size.Y / 2, (int)(0.85f * small)); if (cost.Length > 0) c.DrawString(UiStyle.Font(800), new Vector2(box.End.X - 16 * k - Wide(cost, small, 800), box.Position.Y + box.Size.Y / 2 + 0.36f * small), cost, HorizontalAlignment.Left, -1, small, can ? UiStyle.Gold : Bad); Charge(c, k, new Rect2(box.Position.X + 6 * k, box.End.Y - 6 * k, box.Size.X - 12 * k, 3 * k), v, 1);
     }
     /// <summary>Words of the line; from: which one of the phrase comes first. What is not understood is told where it stands. Gives back where the next letter goes.</summary>
     static float Run(CanvasItem c, float k, float x, float y, int px, string s, MakerWords v, int from)
@@ -77,9 +77,9 @@ public static class MakerHud
     }
     static void Long(CanvasItem c, float k, Rect2 box, MakerWords v)
     {
-        c.DrawStyleBox(UiStyle.Box(UiStyle.Night, 4, v.Refused > 0 ? Bad : UiStyle.Lure, 2), box); int px = Math.Max(10, (int)(17 * k)); float room = box.Size.X - 90 * k; string one = "", two = ""; do { one = two = ""; foreach (var w in v.Text.Split(' ')) if (two.Length == 0 && Wide(one + " " + w, px, 650) <= room) one += (one.Length > 0 ? " " : "") + w; else two += (two.Length > 0 ? " " : "") + w; } while (Wide(two, px, 650) > room && --px > 8);
+        c.DrawStyleBox(UiStyle.Box(UiStyle.Night, 4, v.Refused > 0 ? Bad : UiStyle.Lure, 2), box); int px = Math.Max(10, (int)(17 * k)); float room = box.Size.X - 120 * k; string one = "", two = ""; do { one = two = ""; foreach (var w in v.Text.Split(' ')) if (two.Length == 0 && Wide(one + " " + w, px, 650) <= room) one += (one.Length > 0 ? " " : "") + w; else two += (two.Length > 0 ? " " : "") + w; } while (Wide(two, px, 650) > room && --px > 8);
         float x = box.Position.X + 16 * k, y = box.Position.Y + 26 * k; Run(c, k, x, y, px, one, v, 0); Run(c, k, x, y + 24 * k, px, two, v, one.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length); if (UiSettings.LessMotion || Time.GetTicksMsec() / 500 % 2 == 0) c.DrawRect(new Rect2(x + Wide(two, px, 650) + 2 * k, y + 24 * k - 0.8f * px, 2 * k, px), UiStyle.Lure);
-        if (v.Cost > 0) { string cost = $"{v.Cost}"; c.DrawString(UiStyle.Font(800), new Vector2(box.End.X - 16 * k - Wide(cost, px, 800), y + 12 * k), cost, HorizontalAlignment.Left, -1, px, v.Price <= v.Charge ? UiStyle.Gold : Bad); } Charge(c, k, new Rect2(box.Position.X + 6 * k, box.End.Y - 6 * k, box.Size.X - 12 * k, 3 * k), v, 1);
+        if (v.Cost > 0) { string cost = $"costs {v.Cost}"; c.DrawString(UiStyle.Font(800), new Vector2(box.End.X - 16 * k - Wide(cost, px, 800), y + 12 * k), cost, HorizontalAlignment.Left, -1, px, v.Price <= v.Charge ? UiStyle.Gold : Bad); } Charge(c, k, new Rect2(box.Position.X + 6 * k, box.End.Y - 6 * k, box.Size.X - 12 * k, 3 * k), v, 1);
     }
     /// <summary>What there is; the pale end is what this thing would take.</summary>
     static void Charge(CanvasItem c, float k, Rect2 r, MakerWords v, float a)
@@ -115,6 +115,6 @@ public static class MakerHud
         {
             var p = o + Vector2.FromAngle(Mathf.Tau * i / v.Ring.Count - Mathf.Pi / 2) * r; bool on = i == v.Pick; int px = Math.Max(10, (int)((on ? 20 : 17) * k)); float w = Wide(v.Ring[i], px, on ? 800 : 650); c.DrawStyleBox(UiStyle.Box(UiStyle.Night, 4, on ? UiStyle.Lure : new Color(UiStyle.Bone, 0.14f), on ? 2 : 1), new Rect2(p.X - w / 2 - 12 * k, p.Y - 17 * k, w + 24 * k, 34 * k)); c.DrawString(UiStyle.Font(on ? 800 : 650), new Vector2(p.X - w / 2, p.Y + 0.36f * px), v.Ring[i], HorizontalAlignment.Left, -1, px, on ? Colors.White : UiStyle.Bone);
         }
-        var box = Field(z); string t = v.Pick >= 0 && v.Pick < v.Ring.Count ? v.Ring[v.Pick] : "Point at a thing, then let go"; string cost = v.Pick >= 0 && v.Cost > 0 ? $"   {v.Cost}" : ""; bool can = v.Price <= v.Charge; int big = Px(k, v.Pick >= 0 ? 24 : 17, t + cost, 800, box.Size.X); float all = Wide(t + cost, big, 800); Say(c, z.X / 2 - all / 2, box.Position.Y + 30 * k, t, big, 800, UiStyle.Bone); if (cost.Length > 0) Say(c, z.X / 2 - all / 2 + Wide(t, big, 800), box.Position.Y + 30 * k, cost, big, 800, can ? UiStyle.Gold : Bad); Charge(c, k, new Rect2(z.X / 2 - 110 * k, box.End.Y + 2 * k, 220 * k, 5 * k), v, 1);
+        var box = Field(z); string t = v.Pick >= 0 && v.Pick < v.Ring.Count ? v.Ring[v.Pick] : "Point at a thing, then let go"; string cost = v.Pick >= 0 && v.Cost > 0 ? $"   costs {v.Cost}" : ""; bool can = v.Price <= v.Charge; int big = Px(k, v.Pick >= 0 ? 24 : 17, t + cost, 800, box.Size.X); float all = Wide(t + cost, big, 800); Say(c, z.X / 2 - all / 2, box.Position.Y + 30 * k, t, big, 800, UiStyle.Bone); if (cost.Length > 0) Say(c, z.X / 2 - all / 2 + Wide(t, big, 800), box.Position.Y + 30 * k, cost, big, 800, can ? UiStyle.Gold : Bad); Charge(c, k, new Rect2(z.X / 2 - 110 * k, box.End.Y + 2 * k, 220 * k, 5 * k), v, 1);
     }
 }

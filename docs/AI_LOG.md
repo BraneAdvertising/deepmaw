@@ -8725,3 +8725,16 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **game/Ui/MakerHud.cs, Hud.cs, HudState.cs, GameLink.cs, SurvivalGame.cs, UiSettings.cs:** drawing of it; the keys at the foot give way to the letters.
 - **Tests:** test Typed 19 passed, 0 failed (60 offers all understood); interface demo 116 PASS, 0 FAIL (before the last small change: half words); tour maker in the real game with --pad after it: all ok (wheel, then "o" + RB + RT makes an ox); with keys before it: all ok up to the title (cut off by my time limit before the last line). test/modes: still running at this entry. Pictures: docs/art/port/maker_words.jpg.
 - **Not verified:** a real gamepad in a hand (only sent events), a gamepad whose guard button was changed, two makers over the net.
+
+## 2026-12-26 07:15 UTC, h33/ui: a newcomer's first ten minutes in every mode, and the end pages
+- **Goal (lead):** films of a newcomer in every mode of the menu, mend the three worst places; end pages of all modes.
+- **Filmed** (tools/port/play.sh, up to 600 s of play, 960x540, one run each): Maker, Survival, Duel, Feast, Free Play, Story chapter 1. **Not filmed: Together.**
+- **Mended:** (1) a lost game taught nothing: every lost Duel, Free Play, Survival, Maker and a poor Feast now gives one sentence "Next time", chosen from what was not tried (Words.Next). (2) Survival showed all five keys always and warned in two places at once: only the keys of use now, one sentence at a time. (3) Maker never said how it is won: the first line now says "Catch FERROX or drive it off", the first hit explains the bar of nerve, the key T Make stands with the others.
+- **End pages:** Maker's page had the word "Caught!" shining through from behind (never looked at before): gone; it lists what was made; portraits say "Caught by" or "You"; fewer numbers.
+- **Also:** in Feast the hint said "before your rivals do" with no rivals there; names under the powers ran into each other in small windows; the price reads "make for 57" with the Enter key.
+- **PlayDriver:** types things in Maker like a newcomer; --end=off, caught, rescued, late brings a night to that end to look at its page.
+- **One blind judge (pictures only, one reader):** text entry 7, screen in play 6, end pages 6. The goal of 8 was NOT reached. Its five points were then answered as far as listed above; the result was not judged again.
+- **Tests, final state:** test 996 passed, 0 failed; fight all passed; story all passed; interface demo and pad tour: see the end of this entry. **test/modes: 2 FAILED** ("wins most Normal duels ... 57 / 52 / 31 %", "doubles in at most 1.5 times the web's time ... 1.66 at R 16"): in core/ this branch only adds Typed.cs, which these checks do not use, so I infer they come from 86fd1320; not run there.
+- **Open:** Maker has no stars or best time; the story player stood at a rock for about 100 s in chapter 1 (92 to 197 s; its steering or the rock, cause not looked for); in Feast he spent the last five minutes mostly at sea (7 % eaten).
+- **Not verified:** Together, the changed "Next time" sentences for Feast and for a time-up defeat on screen, a "late" rescue page, a real card, a real gamepad, sound.
+- **Last run:** interface demo 116 lines PASS, 0 FAIL; tour maker --pad 10 ok, 0 bad. Pictures: docs/art/port/newcomer_ends.jpg (before, after).
