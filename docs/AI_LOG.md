@@ -8509,3 +8509,12 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - **Not verified:** nothing heard by an ear; whether the synthetic voices are pleasant; deeds that wait for something (nobody calls Performs for them yet).
 - **Open:** Deed should carry its word (the story lane has it on its branch): until then "moos", "claps", "creaks" only call.
 - **Afterwards:** the two time limits of test/make fail in e67c4d37 without this work as well (drinking fountain 166.6 ms, fawn 124.1).
+
+### Modes lane: dancing things and deeds at their hour (2026-12-26, 03:29 to 03:55 UTC)
+- **Goal (lead):** merge h33/join9; a breakdancing dog the monster stops for; the sound of deeds that only go on at times; a film; core, modes, make.
+- **core/Things/Deeds.cs, Nature.cs:** a thing told to dance stays where it is and dances (before, it ran away). `Ongoing.Acts` says once a step which deeds go on, a bit for each; a touch works on for 5 s for dancing, sounding and shining. Now and then = the first 4 of 12 s, as the dancer has it.
+- **core/Modes/Maker/Told.cs, Maker.cs:** new effect Watch: within 15 m, with free sight, the monster stops and stares for up to 5.5 s, about once for each word, less for a second one. It costs it 2 % of its nerve.
+- **game:** SoundStuff.Makes calls Performs for each deed that goes on (that replaces Behaves there; Behaves stays for things without deeds); Walker.Show has `told`; MakerView tells it the hour; the panel writes "It stops and stares".
+- **Film:** docs/art/port/maker6_dance.mp4 (48 s, 1280 x 720, one take, seed 159 of 160): ladder with wings caught, the one with saddle and reins flown, breakdancing dog: the monster stops, the dog rolls on its back at its feet. Looked at in 31 single pictures. Seen: the dog is small in the picture and stands about 2 s before it dances; when she catches the first ladder the monster's body fills the picture for a moment. The first catch is NOT staged as "in the last moment". The film has no sound, so the sound of the deeds is NOT heard by anybody.
+- **Correction:** maker5_ladder.mp4 was put together at 10 pictures a second and ran 1.5 times too slow (66 s); now 15, 44 s.
+- **Tests:** core 969 passed, 0 failed. make 126 PASS, 1 FAIL "dance: nothing sinks into the ground 0.108 (penguin exercise, tail)": the same FAIL on h33/join9 without my changes, so not from here; not mended. Modes suite: see the next line. Balance with Watch: not measured. Fight, story, scale, city, net_test, same: not run.
