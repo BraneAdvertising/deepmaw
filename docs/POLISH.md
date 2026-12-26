@@ -19,8 +19,20 @@ Same scenes, same way of filming as on 86fd1320, so the two compare. **Both colu
 | Look of town | 6.5 | **7** | street in the shade at R 1 is a dark grey field | [R 1](art/port/round/town1.jpg), R 20 above: bricks, sills, cornices, no flat boxes any more; hero turquoise and clear | city, ultra |
 | Menus | 7.5 | **7.5** | at 768 x 432 the last entries are cut off | [strip](art/port/round/menus.jpg), end pages of the ui lane's judge: 6 | ui |
 | Typed things | 6.5 | **6.5** | the same nouns missed: pill a box, chewing gum a lollipop, hand a glove; the robot dog bites itself; the train on giraffe legs | [the same 40](art/port/round/things40.jpg): 32 right, 6 half, 2 wrong (31, 7, 2). Animals have one skin now, the dragon is a dragon, a marshmallow is a white pillow of 16 times its size, not a lollipop of 82. This list is known by now, so not proof for new words | story |
+| Maker mode as a game | 5 | **5** | the first wishes of a newcomer do nothing one can see: a big rock rolls off, an angry dog runs away into the distance, an elephant stands there, a web hangs where nobody comes; "dragon": not enough charge, 61 of 200, nothing said how long that takes | two nights on d38ef397, 25 commits before: [rock, dog, dragon](art/port/round/maker_rock_dog_dragon.jpg), [elephant, web, fire](art/port/round/maker_elephant_web_fire.jpg). What works: a camp fire draws the monster, it burns itself, "Burnt", all in the picture: there it is funny. The sentence on how to win and the refusal while typing are new and not seen here | modes |
+| Movement | 7.5 | **7.5** | in the run body and head keep one stiff line | [small DEEPMAW](art/port/round/walk_Deepmaw.jpg): feet stand. Other species not looked at again, no foot numbers this time | anim |
+| Eating | 7.5 | **7.5** | the first two seconds the prey is a brown lump before his chest | [meal](art/port/round/meal.jpg) | fight |
+| Far sizes | 6 | **6.5** | "Eat and grow, first the city" for five seconds before a hero of 1.6 km; the long pink middle of LONG_MATCHES, point 1, not filmed again | [islands](art/port/round/isles.jpg): shallows, coasts, volcanoes that break out beside him | late |
+| Sound, speed | 7, 6 | **not judged again** | | nothing measured on this state | |
+| Stability | 6 | **6.5** | quitting: last seen on 86fd1320, 1 of 21 | here every film that came to its end and 10 matches ended clean, too few to call it mended | pc |
 
-Other areas follow in this section.
+**The three things that would raise it most now**
+1. **Maker: the first three wishes must do something one sees.** What draws the monster works, what only stands there does not: let it come to every new thing, or let the thing go to it.
+2. **Hints off the hero**, and gone after five seconds.
+3. **The picture from behind**: a lower or slanting eye in town and in the fight; two dark bodies need light on their edges.
+
+**Beside the marks:** glowing cyan stripes lie on the road behind a dash ([R 8](art/port/round/town8.jpg)), very bright by day: a matter of taste, seen by nobody before.
+**The owner's 20 points:** 4, 5 (trees) are closed now in film as well. The others as in the section below.
 
 ## h33/join9 86fd1320, played 2026-12-26, 04:55 to 06:20 UTC (second round, all areas)
 

@@ -8991,3 +8991,11 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 **Checks:** build 0 errors; `tools/port/loose.sh` PASS; six films on Low without errors, all effects together 0.09 to 0.19 ms on average, 0.39 ms at most (software card). First version was too strong and looked like a box at R 4 and 12 by day: strength about halved, edge made round.
 
 **Not verified:** the movement and the 0.3 s fading by eye (single pictures only); a wall in front (people in front do cover it, a wall goes through the same depth test); the sight job on High after the last change; a real card; a real online round; no blind judge.
+
+## 2026-12-26, port, play lane (branch h33/play), part 15: third round of marks on a stricter measure; story goals; Maker as a newcomer
+
+**Goal (lead):** the same scenes as on 86fd1320 on h33/join9 defd5643, by 08:35 UTC, both rounds on the stricter measure of the lanes' blind judges; story from chapter 3 on: goals that cannot be met or contradict themselves; Maker nights as a newcomer.
+**Result:** docs/POLISH.md, newest section, both columns on the new measure, with the reason why my marks were too high.
+**Story** (state d38ef397, test/story play, Normal): all 13 chapters come to their end, so no goal is out of reach. Against each other: chapters 9 and 10 give a bonus for swallowing a rival, and the next one opens with it back ("You had swallowed them both. Neither agreed with you."), against point 20 of the owner; chapter 12 says "Planets are marbles now", but the third planet is eaten after 228 and 284 s of 238 and 299; chapter 3 says "Avoid the flashlights" and asks for two officers.
+**Files:** docs/POLISH.md, docs/art/port/round. **Tests:** build 0 errors, camtown.sh 10 of 10 exit 0, films see POLISH.md.
+**Not verified:** sound, speed and foot numbers on this state; the first planet's time; Maker on defd5643 itself. **Commits:** 65bda0e0, 1e4ca9ed and the one with this entry.
