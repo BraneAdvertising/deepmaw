@@ -146,7 +146,7 @@ public sealed partial class Brawl : IBrawl
         else
         {
             a.Wind = quick ? 0 : Num.Lerp(0.08f, 0.6f, b); a.Contact = a.Wind + Math.Clamp(far / (m.R * (9 - 5.5f * b)), 0.09f, 0.44f); a.Hold = quick ? 0.2f + 0.2f * b : Num.Lerp(0.4f, 2.3f, MathF.Pow(b, 1.25f)); a.Recoil = Num.Lerp(0.24f, 0.95f, b) * (quick ? 0.6f : 1);
-            if (a.Attack == Attack.Throw) a.Hold *= 1.3f; if (m.Species == Species.Skritch && !quick) a.Hold *= Num.Lerp(1, SkritchHold, Num.Smooth(2, 8, m.R)) /* a small one bites as fast as its neck can already */; float show = (a.Computer ? a.Skill.Wind : PlayerWind) * (0.95f + 2.1f * b) + ForEyes(a, v); if (!quick && a.Wind < show) { a.Contact += show - a.Wind; a.Wind = show; }   // a rival shows its bite long enough for a person to step out of it
+            if (a.Attack == Attack.Throw) a.Hold *= 1.3f; if (m.Species == Species.Skritch && !quick) a.Hold *= Num.Lerp(1, SkritchHold, Num.Smooth(2, 8, m.R)) /* a small one bites as fast as its neck can already */; float show = (a.Computer ? a.Skill.Wind : PlayerWind) * (0.95f + 2.1f * b) + ForEyes(a, v); if (!quick && a.Wind < show) { a.Contact += show - a.Wind; a.Wind = show; } a.Fierce = a.Attack == Attack.Chomp && Gathers(a, v); if (a.Fierce) { a.Contact += FierceMore * show; a.Wind += FierceMore * show; }   // a rival shows its bite long enough for a person to step out of it
         }
     }
     /// <summary>Distance of the two middles when the jaws are on the skin.</summary>
@@ -176,7 +176,7 @@ public sealed partial class Brawl : IBrawl
             a.Counter = Answers(a, v);
             if (a.Attack == Attack.Blow) { how = Move.Blow; Hurt(a, v, QuickShare * BlowPower, 0.35f, a.Computer && v.Computer || m.R > 1.2f * v.M.R ? BlowPush : PartBlow, dx / d, dz / d); a.Torn = true; w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id); return; }
             if (a.Attack == Attack.Quick) { Tear(a, v, QuickShare); return; }
-            if (a.Attack == Attack.Chomp && v.Braced && m.R < WardBig * v.M.R && MathF.Cos(side) > 0.3f)   /* it saw the bite coming and holds its guard: the jaws slip off, and the biter stands open */
+            if (a.Attack == Attack.Chomp && !a.Fierce && v.Braced && m.R < WardBig * v.M.R && MathF.Cos(side) > 0.3f)   /* it saw the bite coming and holds its guard: the jaws slip off, and the biter stands open */
             {
                 how = Move.Ward; Hurt(a, v, WardShare / Brace, 0, 2.2f, dx / d, dz / d); a.Torn = true; Back(a); a.Recoil *= WardOpen; Opens(a, a.Recoil); { float k = 2.5f * m.R / Growth.Inertia(m.R); m.KnockX -= dx / d * k; m.KnockZ -= dz / d * k; } w.Emit(EventKind.Clash, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id); return;
             }
@@ -194,7 +194,7 @@ public sealed partial class Brawl : IBrawl
             float share = Math.Clamp(v.M.Mass / (v.M.Mass + m.Mass), 0.08f, 1), pull = 0.16f * MathF.Min(m.R, v.M.R) * MathF.Sin(MathF.Min(1, u / TearAt) * 3 * Num.Tau) * u, e = (d - Touch(m, v.M) + pull) * (1 - MathF.Exp(-14 * dt));
             Shift(m, dx / d * e * share, dz / d * e * share); Shift(v.M, -dx / d * e * (1 - share), -dz / d * e * (1 - share)); m.Yaw += Num.AngDiff(m.Yaw, ang) * (1 - MathF.Exp(-8 * dt)); m.GuardYaw = m.Yaw;
             if (a.Attack == Attack.Throw && !a.Torn) Heave(m, v.M, u);
-            if (!a.Torn && u >= TearAt) { Tear(a, v, 1); if (a.Attack == Attack.Throw && v.M.Alive && v.Down <= 0) { Throw(a, v, dx / d, dz / d); return; } }
+            if (!a.Torn && u >= TearAt) { Tear(a, v, a.Fierce ? FierceShare : 1); if (a.Attack == Attack.Throw && v.M.Alive && v.Down <= 0) { Throw(a, v, dx / d, dz / d); return; } }
             if (u >= 1) Back(a); return;
         }
         if (a.T >= a.Recoil) End(a);
