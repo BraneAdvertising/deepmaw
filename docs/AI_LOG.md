@@ -9757,3 +9757,7 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 **Tests on df6733a5:** build 0 errors, city 50, fight 105, core 1071 passed, loose PASS.
 **Open:** FERROX's shoulder still hides the intake; the prey lies ON fist and claw, no finger closes round it; GORMAUL at R 1.5 takes a person unseen behind his body.
 **Not verified:** the throat's swelling in a still of its own, eating while walking, animals in the mouth from R 6 on, movement by eye, a real card.
+## 2026-12-26 (12:28 UTC) Port, lead session: long tests on b5289942
+- **b5289942 (= port/next), long tests:** story 80/0, fight 105/0, modes 91/0, scale 28/0, perf 18/0, net_test 900/4; the four are again the story for two, "world", seed 9. The mend of the fight lane is joined after it.
+- **Camera (pc lane), fixed set, one fresh judge:** 6.5 (before 5.5); dives 4.5 to 6.5, town at R 20 5. The eye at a meal is on h33/pc and waits for the lane's word.
+- **Joined:** ui 0152f2d4. Gate starts on this state.

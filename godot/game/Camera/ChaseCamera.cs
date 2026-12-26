@@ -64,12 +64,13 @@ public partial class ChaseCamera : Camera3D
         Yaw += Num.AngDiff(Yaw, foe != null ? MathF.Atan2(foe.X - who.X, foe.Z - who.Z) : who.Yaw) * (1 - MathF.Exp(-2 * dt));
     }
     /// <summary>The eye at a meal (core/Play/MealEye.cs): round to the side to which the head turns with what it has in its jaws. Yaw, by which he walks, is not touched.</summary>
-    readonly Core.Play.MealEye meal = new(); public bool Tableside => meal.Out; static readonly bool plain = Main.Arg("mealeye") == "0"; /* for pictures without it */
+    readonly Core.Play.MealEye meal = new(); Vector3 bite; public bool Tableside => meal.Out; static readonly bool plain = Main.Arg("mealeye") == "0"; /* for pictures without it */
     void Dine(float r, float dt)
     {
         Core.Body.Mover body = null; var live = KaijuView.Live; for (int i = 0; i < live.Count && body == null; i++) if (live[i].Of == who) body = live[i].Mover; if (first) meal.Cut();
         bool may = body != null && !plain && !Ui.UiSettings.LessMotion && Shut == null && Ahead <= 0 && Fight.Weight < 0.02f && who.Alive && !who.Air && !who.Space && dip < 0.01f && !who.Powers.Active(Power.Ray); if (may && Stage is { } w) foreach (var m in w.Monsters) if (m != who && m.Alive && m.R > 0.4f * r) { float dx = m.X - who.X, dz = m.Z - who.Z, near = 14 * r + 6 * m.R; if (dx * dx + dz * dz < near * near) { may = false; break; } }
-        float mx = who.X - who.PrevX, mz = who.Z - who.PrevZ; meal.Step(who.Meals, who.Ate.Size / r, body?.Free ?? 1, body is { Dining: true }, MathF.Sqrt(mx * mx + mz * mz) * 60 / r, Yaw, Num.AngDiff(Yaw, who.Yaw), may, dt);
+        float mx = who.X - who.PrevX, mz = who.Z - who.PrevZ; meal.Step(who.Meals, who.Ate.Kind, who.Ate.Size / r, body?.Free ?? 1, body is { Dining: true }, MathF.Sqrt(mx * mx + mz * mz) * 60 / r, Yaw, Num.AngDiff(Yaw, who.Yaw), may, dt);
+        if (body != null) { var q = body.MouthAt; var m = new Vector3(q.X - who.X, q.Y - who.Y, q.Z - who.Z) / r; bite = meal.Middle > 0 ? bite.Lerp(m, 1 - MathF.Exp(-4 * dt)) : m; } /* the head nods and shakes: the eye does not */
     }
     public void Follow(float blend, float dt)
     {
@@ -108,6 +109,7 @@ public partial class ChaseCamera : Camera3D
         pos += slide;
         /* the monster stands in the middle of the height: under the captions, above the row of powers. Out of the sea it leaps upright, twice as tall: the eye looks higher then */ up = Num.Damp(up, Ahead > 0.01f ? 0 : 1, 3, start ? 10 : dt); leaps = Num.Damp(leaps, who.Air && who.Depth > 1.3f * r ? 1 : 0, 5, start ? 10 : dt); var under = Vector3.Up * 0.9f * r * leaps * up; /* and past its shoulder: from straight behind, its back hid what it goes for */ { beside = start ? 1 : Mathf.MoveToward(beside, 1 - Fight.Weight, 0.3f * dt) /* slowly: it changes the distance by itself, after the limits above */; float s = 1.1f * r * up * (1 - aside) * beside; var past = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)) * s; pos += past; under += past; if (dip < 0.01f && loose < 0.01f) pos.Y = Math.Max(pos.Y, Math.Max((Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), 0) + 0.5f * over); }
         Eye = pos; var at = (target + look + under).Lerp(pos - Way(Yaw, Pitch) * arm, aside * (1 - Ahead)); /* breathing fire it looks exactly along Yaw and Pitch */
+        if (meal.Middle > 0) { var along = (at - pos).Normalized(); var off = p + bite * r - pos; off = (off - along * off.Dot(along)) * 0.8f * meal.Middle; pos += off; at += off; }   /* the mouth in the middle third */
         shake = Num.Damp(shake, 0, 6, dt); jar = jar.Lerp(new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm, 1 - MathF.Exp(-20 * dt)); pos += jar;   /* softly, and the point it looks at goes along (below): shaking the eye alone swung the whole view, 81 of 1080 points at R 300 */
         RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), Current ? arm : 0f);   /* who stands in the lens thins out: shaders/kaiju_lens.gdshaderinc */
         Near = Math.Max(Math.Clamp(0.05f * r, 0.03f, 2), 0.004f * r); Far = 9000 + 150 * r * (1 + 14 * Num.Smooth(6000, 90000, r)) /* above the air one sees as far as the planets */; LookAtFromPosition(pos, at + jar); if (Current) { var q = GlobalTransform.AffineInverse() * (p + Vector3.Up * 1.2f * r); float z = MathF.Max(0.1f * r, -q.Z); RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_mid"), new Vector4(q.X / z, q.Y / z, 0, 0)); } if (((GetParent() as Main)?.World ?? Scene) is { } now) EyeLog.Put(this, who, now, blend);
