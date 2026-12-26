@@ -23,6 +23,7 @@ python3 -I - "$C/Info.plist" <<'P'
 import plistlib, sys
 p = plistlib.load(open(sys.argv[1], 'rb')); p['LSArchitecturePriority'] = ['arm64', 'x86_64']; p['LSMinimumSystemVersion'] = '14.0'; p['LSMinimumSystemVersionByArchitecture'] = {'arm64': '14.0', 'x86_64': '14.0'}   # .NET 10 asks for macOS 14
 p['NSLocalNetworkUsageDescription'] = 'To play together with friends in the same house, DEEPMAW looks for their computers on your network.'
+p['NSMicrophoneUsageDescription'] = 'To talk with friends in a match. The microphone stays off until you switch it on in the settings; nothing is recorded.'
 p['LSApplicationCategoryType'] = 'public.app-category.action-games'; p['NSHighResolutionCapable'] = True; p['GCSupportsControllerUserInteraction'] = True; plistlib.dump(p, open(sys.argv[1], 'wb'))
 P
 "$R" sign --entitlements-xml-file ../tools/port/mac.entitlements "$A" >out/sign.log 2>&1 || { tail -5 out/sign.log; echo "FAILED: signature"; exit 1; }

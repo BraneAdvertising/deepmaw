@@ -99,5 +99,5 @@ public partial class SoundView
         lost_.Clear(); foreach (var m in known.Keys) if (m.Body.Gone) lost_.Add(m); foreach (var m in lost_) known.Remove(m);
     }
     /// <summary>Once a picture, from Tick.</summary>
-    void Things(float dt) { Forget(); Rests(); Makes(dt); for (int i = speaks.Count - 1; i >= 0; i--) if (speaks[i].When <= now) { var q = speaks[i]; speaks.RemoveAt(i); Speak(q.Cue, q.At, q.Metres, q.Loud); } }
+    void Things(float dt) { Forget(); Rests(); Makes(dt); Between(dt); for (int i = speaks.Count - 1; i >= 0; i--) if (speaks[i].When <= now) { var q = speaks[i]; speaks.RemoveAt(i); Speak(q.Cue, q.At, q.Metres, q.Loud); } }
 }

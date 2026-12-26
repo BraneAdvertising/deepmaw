@@ -2,7 +2,7 @@ using System;
 
 namespace Deepmaw.Core.Modes;
 
-/// <summary>What hides a crouching person: the feet of the walls close by, as the monsters' eyes reckon it (Survival.Sees, Prey.Sight look at houses, and with a maker at made things; parked cars, trees and people hide nobody). It says nothing of where a monster is.</summary>
+/// <summary>What hides a crouching person: the feet of the walls close by, as the monsters' eyes reckon it (core/Modes/Sight.cs: houses, made things, cars, hedges, closed fences; people hide nobody). It says nothing of where a monster is.</summary>
 public static class Shelter
 {
     /// <summary>How near a wall has to be, how thick a house has to stand behind it (a line of sight is tried every three metres or so: thinner ruins do not hide for certain), and how many ways round are looked at.</summary>
