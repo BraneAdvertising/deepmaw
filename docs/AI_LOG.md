@@ -9756,6 +9756,26 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 **Open:** FERROX's shoulder still hides the intake; the prey lies ON fist and claw, no finger closes round it; GORMAUL at R 1.5 takes a person unseen behind his body.
 **Not verified:** the throat's swelling in a still of its own, eating while walking, animals in the mouth from R 6 on, movement by eye, a real card.
 
+## 2026-12-26 (12:33 UTC) Port, speed lane (branch h33/speed): programs in play, the last runs; what the longer loading costs
+**Goal (lead session):** the eight older chapters again on the joined state, Together (which now waits for the corals), chapter 7 on Low and Medium, and the price of the longer loading.
+- **State run:** 4614c1b2 (h33/join9 of 10:17 UTC merged in d702b71b). Software card, 320 x 180, own empty data folder for each run.
+- **Chapters:** spawn, beach, wanted, mercy, cordon, fort, fission, titans on High, 480 s each, and deep on Low and Medium (360 and 380 s): 0 programs built after loading, 0 errors or failed loads in all ten.
+- **Together** (drawn host on High, one guest without pictures, Free Play): 0 programs built from second 282 to the end of the match (between 1,241 and 1,263 s), 0 errors at the host. The first run of 400 s does NOT count: its loading ended at 416 s, so its zero said nothing.
+- **What the longer loading costs, chapter 7, High:** building all animals 0.1 s (measured on Low and Medium), their 12 programs 0.5 and 0.7 s (two runs: the same animals brought in after the tour, the pictures timed against ordinary ones; measuring code not kept). The corals were waited for 0 to 1 ms. Together under 1 s, limit 3 s: nothing is moved into the background. The whole loading time cannot show this, it varies by 10 to 20 s from run to run.
+- **Free Play:** its extra is the one whale, 6 programs of the same kind: inferred 0.2 to 0.4 s, not measured by itself. The "0 ms" printed by StirView is only the making of the model, not its programs.
+- **Older logs looked through** for "Failed loading" and "Exception": 223, four with one (two experiments of 24 December, two runs of the Maker in a tiny window, repeated since). No chapter or memory run among them.
+- **Two faults found in the guest's logs, neither mended by me:**
+  1. World/PlantsView.cs, Tread (line 106, since f7acdd47): it calls Lay(j) while buf is the short working buffer; Stand puts buf = still around the same call. IndexOutOfRange, 4 times in one match, whenever the short buffer is too short; else the numbers go into the wrong buffer. The rest of that picture's Stage.Draw is skipped. Proposed: in Tread, only if j < ready, buf = still before Lay and back after it. Not tried.
+  2. "Handle is not initialized", 457 times, in 1 of 12 guest starts, while the monsters' models were loaded (Ahead.Copy, KaijuPack.Of); the match went on. Not seen again in the 11 other starts (5 of them as unlimited as the faulty one). Said to be mended on 24 December; it is not quite. Cause not found.
+- **Not verified:** a real card; Together with a guest that draws; a dive in Free Play or Together was not looked for; Together on Low and Medium.
+
+## 2026-12-26 (12:42 UTC) Port, lead session: port/next is 024e4960; a trodden tree
+- **Gate on 024e4960 passed, port/next pushed 12:37:** core 1071/0, sound 32/0, same 26/0, city 50/0, loose, shaders, houses online, make 35/0, 9/0, 100/0. In it: fights rounds two and three, raised heaps, cyclones, hollow vehicles, Windows with a Mac. Long tests running.
+- **Mended (found by the speed lane):** PlantsView.Tread wrote a trodden tree with the falling trees' buffer in place: IndexOutOfRange (the rest of that picture's drawing was skipped) or wrong numbers. By reading and building only; no picture of it yet, the nature lane looks at felled trees next.
+- **Houses on ARM against Intel after the mended rubble:** 89 of 89 lines equal (online lane).
+- **Joined, not checked as a whole:** fx 778dd8be (prey goes into the mouth at nearly full size; reader R 1.5 / R 8: DEEPMAW 5/6, SKRITCH 4/4, GORMAUL 5/6, FERROX 4/4, SKRITCH mended after it), speed 3f025120 (ten chapter runs and Together: 0 programs in play), late c26def87 (storm from its edge).
+- **Open:** "Handle is not initialized" in 1 of 12 guest starts; the speed lane provokes it with a collector that runs while loading.
+
 ## 2026-12-26 - Effects lane, step 38 (branch h33/fx): plates of the ground stand up out of a stomp
 
 **Goal (lead):** slabs that stand up out of a stomp, one thing with the breaking ground. Merged first: join9 024e4960 (raised heaps, hollow vehicles).
