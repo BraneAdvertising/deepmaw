@@ -14,7 +14,7 @@ public sealed class Outline
         ulong now = Engine.GetProcessFrames(); if (at == now) return; at = now; spots.Clear(); float k = 1 / Mathf.Max(0.1f, hud.Scale.X); var eye = hud.GetViewport()?.GetCamera3D(); if (eye == null) return; var right = eye.GlobalTransform.Basis.X.Normalized();
         foreach (var v in KaijuView.Live)
         {
-            if (v.Whose == null || v.GetViewport() != hud.GetViewport()) continue; joints.Clear(); v.Joints(joints); if (joints.Count == 0) continue; float r = Flesh * v.Whose.R; foreach (var j in joints) { if (eye.IsPositionBehind(j)) continue; var p = eye.UnprojectPosition(j); float px = (eye.UnprojectPosition(j + right * r) - p).Length() * k; if (px < 1.5f) break; /* far away: a speck */ spots.Add((p * k, px)); }
+            if (v.Whose == null || v.GetViewport() != hud.GetViewport()) continue; joints.Clear(); v.Joints(joints); if (joints.Count == 0) continue; float r = Flesh * v.Whose.R; foreach (var j in joints) { if (eye.IsPositionBehind(j) || j.Y < -r - 6 && eye.GlobalPosition.Y > 0 /* the feet of a giant that wades: nobody sees them through the sea */) continue; var p = eye.UnprojectPosition(j); float px = (eye.UnprojectPosition(j + right * r) - p).Length() * k; if (px < 1.5f) break; /* far away: a speck */ spots.Add((p * k, px)); }
         }
         if (hud.S.Person is { } body) spots.Add((new Vector2(body.GetCenter().X, body.Position.Y + 0.15f * body.Size.Y), 0.18f * body.Size.Y)); if (hud.S.Person is { } b) for (float q = 0.3f; q < 1; q += 0.2f) spots.Add((new Vector2(b.GetCenter().X, b.Position.Y + q * b.Size.Y), 0.2f * b.Size.Y));
     }
