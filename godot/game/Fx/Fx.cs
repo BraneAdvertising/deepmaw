@@ -69,7 +69,7 @@ public partial class Fx : Node3D
         }
         pale.GenerateMipmaps(); glows[7] = ImageTexture.CreateFromImage(pale); a.GenerateMipmaps(); g.GenerateMipmaps(); cut = ImageTexture.CreateFromImage(a); glows[5] = ImageTexture.CreateFromImage(g);
     }
-    struct Groove { public Vector3 From, End, N; public int Mark; public float Quiet; public bool On; } readonly Groove[] grooves = new Groove[8]; /* the last four: feet that dash */
+    struct Groove { public Vector3 From, End, N; public int Mark; public float Quiet; public bool On; } readonly Groove[] grooves = new Groove[10]; /* four to seven: feet that dash; eight and nine: what a sweep cuts into a wall */
     /// <summary>The ray runs over ground or wall: the groove grows with it, and a new one begins where it turns. One mark for each straight piece, or a sweep would use up all there are.</summary>
     void Carve(int id, Vector3 at, Vector3 n, float w, int look = 5, Color? hue = null, float heat = 9)
     {

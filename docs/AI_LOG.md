@@ -8906,3 +8906,20 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 
 **Not verified:** movement by eye, a real card, online guests (a guest gets Nibble by its own way: not tried), GORMAUL and FERROX biting a rival, marks on SKRITCH's fur, High and Low apart from the films' High.
 **Open:** the bus still hides its bitten end behind the biter; no plate stays in the teeth when a robot is bitten.
+
+## 2026-12-26 - Effects lane, step 33 (branch h33/fx): the sweep, FERROX's jets in space, the long picture at a stomp
+
+**Goal (lead):** the sweep was "a flat swoosh of paint": air and dust torn along, things thrown, a cut left in walls; FERROX's jets in space were open white tubes with a hard edge; the 2.5 to 3.2 ms picture at a stomp spread over three.
+
+**Changed:**
+- `godot/game/Fx/FxPowers.cs`, `shaders/fx/swoosh.gdshader`: the arc is now threads of dust lit by the day, the monster's colour only in its thin front; a sheet of dust is dragged along the ground behind the tail, with grit and sparks; `Slash` cuts a groove into a wall the blow passes, with crumbs and dust; for FERROX and GORMAUL everything hangs on the fist that is really seen (`Fist`, from core/Body/Outline.cs). A stomp's burst goes on in the two pictures after it (`Bursts`, `Erupt`). `Fx.cs`: two more grooves.
+- `godot/shaders/kaiju_jet.gdshader`, `game/Kaiju/FerroxJets.cs`, `KaijuView.cs`: the flame is worked out through its depth (nine steps), soft from every side, hot heart, thins out, longer with the run key. In space it burns orange and the ship's screws are gone; in the sea it stays foam. Flickers little when flashing is switched off.
+- `game/Scale/Strip.cs`: `--press --run=1` holds the run key.
+- Sheet `docs/art/port/fx_step33_sweep_jets.jpg`.
+
+**One blind reader (six stills in a row), before the last change:** DEEPMAW's tail 5, FERROX's arm 3.5. After it: dust from the first moment as one dragged sheet, effects at the fist. NOT judged again. What stays bad with FERROX is the pose: the arm goes round high and close to the body (fight lane).
+
+**Checks:** build 0 errors, loose PASS before the last change (length of the flame in space). No rules touched, no other tests run. Stomp film: longest picture of the effects 1.25 ms (2.5 to 3.2 told before; other film, so not strictly the same); sweeps 0.25 and 0.28 ms on average, 1.3 ms at most (software card).
+
+**Not verified:** the cut in a wall (no film had a wall within reach), jets in the cosmos and in the sea under water (the sea film shows only foam from above), Low, a real card, movement by eye.
+**Open:** slabs that stand up out of a stomp, as one thing with the build lane's breaking ground.

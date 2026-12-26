@@ -97,7 +97,7 @@ public partial class KaijuView : Node3D
         if (mv.Shrunk != null || it.Down) { it.Down = mv.Shrunk != null; for (int i = 0; i < turn.Length; i++) body.SetBonePoseScale(i, Vector3.One * (mv.Shrunk?[i] ?? 1)); }   /* going down a throat (core/Body/Mover.Swallow.cs) */
         if (mv.Lick != 1 || it.Licks) { it.Licks = mv.Lick != 1; if (it.Tongue == -2) it.Tongue = body.FindBone("tongue_1"); if (it.Tongue >= 0) body.SetBonePoseScale(it.Tongue, new Vector3(1, 1, mv.Lick)); }
         if (mv.Chews != chews) { chews = mv.Chews; var q = mv.ChewAt; Chewed?.Invoke(m, new Vector3(q.X, q.Y, q.Z), mv.ChewSize, (FoodKind)mv.ChewKind); }
-        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, m.In.Run, dt);
+        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, m.In.Run, dt, m.R >= Ladder.Stages[4].From);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
     /// <summary>Who lies beaten in deep water floats on it: flat on its back at the depth of a swimmer it was out of sight, and nobody saw it end. For the picture only; the rules keep it where it was.</summary>
