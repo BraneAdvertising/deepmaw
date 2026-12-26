@@ -57,7 +57,7 @@ public sealed partial class Mover
     void Taken(Monster m, Fighter f, float ahead, float left)
     {
         float by = MathF.Abs(ahead) + MathF.Abs(left); if (by < 0.05f) { (ahead, left) = f.HurtPart switch { Part.ArmL or Part.LegL => (0, -1), Part.ArmR or Part.LegR => (0, 1), Part.Tail => (1, 0), _ => (-1f, 0f) }; }
-        bool beside = MathF.Abs(left) > 0.9f * MathF.Abs(ahead); taken = suffers[(int)Species][beside ? 1 : ahead < 0 ? 0 : 2]; takenSide = beside ? left < 0 ? 1 : -1 : rng.Chance(0.5f) ? 1 : -1; takenT = 0; takenK = Math.Clamp(0.4f + 0.9f * f.HurtForce, 0.45f, 1.25f);
+        bool beside = MathF.Abs(left) > 0.9f * MathF.Abs(ahead); taken = suffers[(int)Species][beside ? 1 : ahead < 0 ? 0 : 2]; takenSide = beside ? left < 0 ? 1 : -1 : rng.Chance(0.5f) ? 1 : -1; takenT = 0; takenK = Math.Clamp(0.55f + 0.88f * f.HurtForce, 0.65f, 1.3f) /* 0.4 and 0.45 to 1.25: who was hit hardly answered */;
     }
     /// <summary>Once a picture, on top of what the walk's clips say (in the units of the clips).</summary>
     void Blows(Monster m, Fighter f, float dt)
