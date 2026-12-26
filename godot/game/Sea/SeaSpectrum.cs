@@ -14,7 +14,7 @@ public static class SeaSpectrum
     /// <summary>Side of each tile in metres and the length of its film in seconds; the shader has the same numbers.</summary>
     public const float WideA = 37, WideB = 7.3f, LoopA = 9, LoopB = 4; public const float Slope = 1.0f;
     static Task<Image[]> a, b; static readonly object gate = new();
-    public static void Begin() { lock (gate) { a ??= Task.Run(() => Film(WideA, LoopA, 1.0f, 9, 3)); b ??= Task.Run(() => Film(WideB, LoopB, 0.12f, 1.0f, 8)); } }
+    public static void Begin() { lock (gate) { a ??= Crew.Run(() => Film(WideA, LoopA, 1.0f, 9, 3)); b ??= Crew.Run(() => Film(WideB, LoopB, 0.12f, 1.0f, 8)); } }
     public static Texture2DArray A() { Begin(); return Pack(Await(a)); } public static Texture2DArray B() { Begin(); return Pack(Await(b)); }
     static Image[] Await(Task<Image[]> t) { var w = System.Diagnostics.Stopwatch.StartNew(); var r = t.Result; Told += $"loading waited {w.ElapsedMilliseconds} ms for it; "; return r; }
     static Texture2DArray Pack(Image[] f) { var t = new Texture2DArray(); t.CreateFromImages(new Godot.Collections.Array<Image>(f)); return t; }
@@ -43,6 +43,7 @@ public static class SeaSpectrum
         var c = new float[N / 2]; var s = new float[N / 2]; for (int i = 0; i < N / 2; i++) { c[i] = MathF.Cos(Num.Tau * i / N); s[i] = MathF.Sin(Num.Tau * i / N); }
         var film = new float[Frames][]; var fold = new float[Frames][]; Parallel.For(0, Frames, f =>
         {
+            if (Crew.Over) return;
             float[][] re = new float[4][], im = new float[4][]; for (int n = 0; n < 4; n++) { re[n] = new float[M]; im[n] = new float[M]; }
             for (int q = 0; q < M; q++)
             {
@@ -58,10 +59,12 @@ public static class SeaSpectrum
                     float jx = 1 + chop * -1 * -At(re[2], u, v), jz = 1 + chop * -1 * -At(im[2], u, v), xz = chop * -1 * -At(re[3], u, v), det = jx * jz - xz * xz, sx = At(re[0], u, v), sz = At(im[0], u, v), safe = MathF.Max(0.35f, det); int q = j * N + i; o4[3 * q] = (jz * sx - xz * sz) / safe; o4[3 * q + 1] = (jx * sz - xz * sx) / safe; o4[3 * q + 2] = At(im[3], u, v); fo[q] = 1 - det;
                 }
         });
+        if (Crew.Over) return null;
         /* foam: born where the water folds, gone after a while. Twice round the film, so that the beginning knows the end */
         var foam = new float[M]; var kept = new float[Frames][]; float fade = MathF.Exp(-loop / Frames / (0.9f + 0.03f * side)); for (int f = 0; f < 2 * Frames; f++) { var now = fold[f % Frames]; for (int q = 0; q < M; q++) foam[q] = MathF.Max(foam[q] * fade, now[q]); if (f >= Frames) kept[f - Frames] = (float[])foam.Clone(); }
         float tall = 1e-4f; foreach (var p in film) for (int q = 2; q < p.Length; q += 3) tall = MathF.Max(tall, MathF.Abs(p[q])); var pics = new Image[Frames]; Parallel.For(0, Frames, f =>
         {
+            if (Crew.Over) return;
             var d = new byte[M * 4]; byte B(float x) => (byte)Math.Clamp((int)MathF.Round(x * 255), 0, 255); for (int q = 0; q < M; q++) { d[4 * q] = B(0.5f + film[f][3 * q] / (2 * Slope)); d[4 * q + 1] = B(0.5f + film[f][3 * q + 1] / (2 * Slope)); d[4 * q + 2] = B(kept[f][q]); d[4 * q + 3] = B(0.5f + 0.5f * film[f][3 * q + 2] / tall); }
             var im = Image.CreateFromData(N, N, false, Image.Format.Rgba8, d); im.GenerateMipmaps(); pics[f] = im;
         });

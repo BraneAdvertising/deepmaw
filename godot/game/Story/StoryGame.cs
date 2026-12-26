@@ -16,7 +16,7 @@ public partial class StoryGame : Node3D
     Monster Me => Mine?.Invoke() ?? hero; KaijuView mate; Label3D tag; KaijuView Own => mate != null && Me != hero ? mate : body; float Pace => Linked != null ? 1 : Run.Slow;
     /// <summary>Online: what the keys say.</summary>
     /// <summary>What the player has set for looking about; GameLink does the same for the matches.</summary>
-    void Hands(string _) { if (!IsInstanceValid(chase) || !IsInstanceValid(controls)) return; chase.Fov = UiSettings.Fov - 7; controls.MouseSpeed = 0.0026f * UiSettings.LookSpeed; controls.StickSpeed = 2.6f * UiSettings.LookSpeed; controls.InvertY = UiSettings.InvertLook; }
+    void Hands(string _) { if (!IsInstanceValid(chase) || !IsInstanceValid(controls)) return; chase.Fov = ChaseCamera.Lens(UiSettings.Fov); controls.MouseSpeed = 0.0026f * UiSettings.LookSpeed; controls.StickSpeed = 2.6f * UiSettings.LookSpeed; controls.InvertY = UiSettings.InvertLook; }
     public override void _ExitTree() => UiSettings.Changed -= Hands;
     /// <summary>For checks: how the chapter's camera and hands stand.</summary>
     public (float Fov, float Mouse, bool Invert, float Clock) Felt => (chase.Fov, controls.MouseSpeed, controls.InvertY, world.Time + (Run.Scene?.T ?? 0));
@@ -97,6 +97,7 @@ public partial class StoryGame : Node3D
 
     public override void _Process(double delta)
     {
+        if (Stands && !Warming) Breath.Step();
         if (warming) return; ui.Pause.Cheats?.Keep();
         float dt = dir != null ? 1 / 30f : (float)delta; if (dir != null) { if (settle > 0) { if (--settle == 0) Shoot(); return; } if (marks.Count == 0) return; while (!Due()) Tick(dt, true); settle = 4; }
         /* together the chapter goes on by the host's clock: titles must not stand longer on a slow PC, whose picture time the engine cuts at an eighth of a second */ ulong now = Time.GetTicksUsec(); real = lastPic == 0 ? dt : MathF.Min((now - lastPic) / 1e6f, 10); lastPic = now; Tick(dt, false);

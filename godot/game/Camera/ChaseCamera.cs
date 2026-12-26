@@ -9,7 +9,9 @@ namespace Deepmaw;
 public partial class ChaseCamera : Camera3D
 {
     Monster who; readonly RandomNumberGenerator rnd = new();
-    public float Yaw, Pitch = 0.24f, Zoom = 1; readonly Core.Play.EyeArm hold = new(); float arm, shake, room = 1, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; /* how much of the arm the walls leave, 0 to 1 */ public float Room => room; public Vector2 Turned => new(swing, lift); public Monster Who => who;
+    /// <summary>The angle of view for what is set as "Field of view" (62 without a word). See EyeArm.Tele.</summary>
+    public static float Lens(float set) => set - 18;
+    public float Yaw, Pitch = 0.2f, Zoom = 1; readonly Core.Play.EyeArm hold = new(); float arm, shake, room = 1, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; /* how much of the arm the walls leave, 0 to 1 */ public float Room => room; public Vector2 Turned => new(swing, lift); public Monster Who => who;
     /// <summary>0..1: it stands before the one it follows instead of behind (entrance, end of a match); steering is not touched. Round: which way it goes there, 1 or -1.</summary>
     public float Ahead, Round = 1; Vector3 target; bool first = true;
     /// <summary>Set by scenes other than Main (online).</summary>
@@ -38,7 +40,7 @@ public partial class ChaseCamera : Camera3D
     public void Cut() => first = true;
     /// <summary>How often something of the sea has bitten the one it follows.</summary>
     public int Mauls { get; private set; }
-    public ChaseCamera(Monster m) { who = m; Yaw = m.Yaw; Fov = 55; ProcessPriority = 10; }
+    public ChaseCamera(Monster m) { who = m; Yaw = m.Yaw; Fov = Lens(62); ProcessPriority = 10; }
 
     public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), 0f);
     public void Apply(List<SimEvent> events)
@@ -66,7 +68,7 @@ public partial class ChaseCamera : Camera3D
         float r = Num.Lerp(who.PrevR, who.R, blend); var p = new Vector3(Num.Lerp(who.PrevX, who.X, blend), Num.Lerp(who.PrevY, who.Y, blend), Num.Lerp(who.PrevZ, who.Z, blend));
         /* houses between the two get a window (City/HouseWindows.cs): the eye goes through walls and never moves for one. Only a story that builds its own walls (Shut) still has the old way */ Yielding = Shut == null && HouseView.Yields(Stage); Fight.Walls = !Yielding;
         Fight.Follow((GetParent() as Main)?.World ?? Scene, Fights, who, Yaw, Core.Play.EyeArm.Frame(r) * Zoom, dt);
-        if (first) hold.Cut(); hold.Step(r, Zoom * (1 - 0.35f * Num.Smooth(0.25f, 1.1f, -Pitch)) /* looking steeply up: the player's own doing, like the zoom */ * (1 - 0.24f * dip) /* in the haze under water it was a shadow */, Fight.Far * (1 - 0.24f * Fight.Close) * (1 + 0.4f * who.Burst) /* a leap out of the deep: it draws back to show all of it */, dt); arm = hold.Arm; float yaw = Yaw + Fight.Swing * (1 - Ahead) + Round * 2.75f * Ahead, tilt = Num.Lerp(Math.Max(Pitch, -0.25f) /* only the ray looks up more steeply: then the eye stays low and turns, below */, 0.1f, Ahead); bool start = first;
+        if (first) hold.Cut(); hold.Step(r, Zoom * (1 - 0.35f * Num.Smooth(0.25f, 1.1f, -Pitch)) /* looking steeply up: the player's own doing, like the zoom */ * (1 - 0.24f * dip) /* in the haze under water it was a shadow */ * (1 - 0.2f * (afloat = first ? 0 : Num.Damp(afloat, who.Depth > r && who.Sunk < 0.3f * r && !who.Air && !who.Space ? 1 : 0, 1.5f, dt))) /* a swimmer shows only half of itself: nearer */, Fight.Far * (1 - 0.24f * Fight.Close) * (1 + 0.4f * who.Burst) /* a leap out of the deep: it draws back to show all of it */, dt); arm = hold.Arm; float yaw = Yaw + Fight.Swing * (1 - Ahead) + Round * 2.75f * Ahead, tilt = Num.Lerp(Math.Max(Pitch, -0.25f) /* only the ray looks up more steeply: then the eye stays low and turns, below */, 0.1f, Ahead); bool start = first;
         drift = first ? Fight.Shift : drift.MoveToward(Fight.Shift, 0.3f * r * dt); /* the point between two fighters lies up to 1.3 R ahead: when the fight ended it sprang back, and the world with it */ var goal = p + Vector3.Up * 1.35f * r + drift + Fight.Punch; target = first ? goal : target.Lerp(goal, 1 - MathF.Exp(-12 * dt)); { var late = target - goal; float far = late.Length(); if (far > 0.3f * r) target = goal + late * (0.3f * r / far); /* a dash left it 0.7 R behind, and the hero shrank */ } first = false; fences = Houses ?? (GetParent() as Main)?.World.Town; var town = Yielding ? null : fences; Find(town, yaw, tilt, r, start ? 0 : dt); if (start) { swing = toSwing; lift = toLift; }
         var dir = Way(yaw + swing, tilt + lift);
         // a house between the hero and the eye: come closer at once, go back slowly
@@ -96,7 +98,7 @@ public partial class ChaseCamera : Camera3D
         /* in good time and softly, by where it will be in a third of a second and with room to spare; at once only when it would stand in the wall now */
         if (!start && (town != null || Shut != null)) slide = slide.MoveToward(Out(0.7f, new Vector3(who.Vx, 0, who.Vz) * 0.35f), 5 * r * dt); slide = Out(0.25f, Vector3.Zero);
         pos += slide;
-        /* it looks a little under the middle of the monster, so that that stands above the hints and the row of powers instead of behind them; not while it aims, for the ray ends in the middle of the picture */ swims = Num.Damp(swims, who.Sunk > 0.6f * r && !who.Hidden ? 1 : 0, 2, start ? 10 : dt); /* swimming, only the head is out: that stands high enough */ up = Num.Damp(up, Ahead > 0.01f ? 0 : 1, 3, start ? 10 : dt); var under = Vector3.Down * (0.9f - 0.35f * Fight.Weight) * r * up * (1 - 0.95f * swims); /* and past its shoulder: from straight behind, its back hid what it goes for */ { float s = 0.8f * r * up * (1 - aside) * (1 - Fight.Weight); var past = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)) * s; pos += past; under += past; if (dip < 0.01f && loose < 0.01f) pos.Y = Math.Max(pos.Y, Math.Max((Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), 0) + 0.5f * over); }
+        /* it looks a little under the middle of the monster, so that that stands above the hints and the row of powers instead of behind them; not while it aims, for the ray ends in the middle of the picture */ swims = Num.Damp(swims, who.Sunk > 0.6f * r && !who.Hidden ? 1 : 0, 2, start ? 10 : dt); /* swimming, only the head is out: that stands high enough */ up = Num.Damp(up, Ahead > 0.01f ? 0 : 1, 3, start ? 10 : dt); var under = Vector3.Down * (0.35f - 0.1f * Fight.Weight) * r * up * (1 - 0.95f * swims); /* and past its shoulder: from straight behind, its back hid what it goes for */ { float s = 0.8f * r * up * (1 - aside) * (1 - Fight.Weight); var past = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)) * s; pos += past; under += past; if (dip < 0.01f && loose < 0.01f) pos.Y = Math.Max(pos.Y, Math.Max((Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), 0) + 0.5f * over); }
         Eye = pos; var at = (target + look + under).Lerp(pos - Way(Yaw, Pitch) * arm, aside * (1 - Ahead)); /* breathing fire it looks exactly along Yaw and Pitch */
         shake = Num.Damp(shake, 0, 6, dt); jar = jar.Lerp(new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm, 1 - MathF.Exp(-20 * dt)); pos += jar;   /* softly, and the point it looks at goes along (below): shaking the eye alone swung the whole view, 81 of 1080 points at R 300 */
         RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), Current ? arm : 0f);   /* who stands in the lens thins out: shaders/kaiju_lens.gdshaderinc */
@@ -104,7 +106,7 @@ public partial class ChaseCamera : Camera3D
     }
     /// <summary>The eye goes round the hero by so many radians a second at most: it raced at 11 and one lost one's bearings.</summary>
     const float Turn = 1.8f;
-    float cover, chosen, up = 1, swims; Vector3 slide; /* how far houses have moved the eye, metres */ public float Slid => slide.Length();
+    float cover, chosen, up = 1, swims, afloat; Vector3 slide; /* how far houses have moved the eye, metres */ public float Slid => slide.Length();
     /// <summary>In a wall or a room (Town.Within), or so near to one that the lens would look into it.</summary>
     bool InHouse(Town t, Vector3 q, float r, float wide = 0.25f) { if (Shut != null) return Shut(q.X, q.Y, q.Z); if (t == null) return false; float d = wide * MathF.Min(r, 6); return t.Within(q.X, q.Y, q.Z) || t.Within(q.X + d, q.Y, q.Z) || t.Within(q.X - d, q.Y, q.Z) || t.Within(q.X, q.Y, q.Z + d) || t.Within(q.X, q.Y, q.Z - d); }
     bool Solid0(Town t, Vector3 q) => (t != null || Shut != null) && Solid(t, q.X, q.Y, q.Z);

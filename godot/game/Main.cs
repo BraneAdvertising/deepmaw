@@ -15,7 +15,7 @@ public partial class Main : Node3D
     public World World { get; private set; }
     public Monster Player { get; private set; }
     readonly Clock clock = new();
-    Controls controls; ChaseCamera camera; Stage stage; bool warm; System.Threading.Thread rehearsal, translate; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; IslesView isles; UnderWater under; LipSpray spray; ReefView corals; Drift drift; SeaLifeView life; WreckView wrecks; GlowView glow; PrintsView prints;  Sounds.SoundView sound;
+    Controls controls; ChaseCamera camera; Stage stage; bool warm; System.Threading.Thread rehearsal, translate; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; IslesView isles; UnderWater under; LipSpray spray; ReefView corals; Drift drift; SeaLifeView life; WreckView wrecks; GlowView glow; PrintsView prints;  Sounds.SoundView sound; public Sounds.SoundView Sound => sound;
     double shotAfter = -1, stepMs, frameAvg = 16; string shot; float walk = float.NaN; bool bot; double t;
 
     /// <summary>What the self-test sets instead of the command line.</summary>
