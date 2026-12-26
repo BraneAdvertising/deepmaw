@@ -83,7 +83,7 @@ public sealed partial class Maker
 
     // ---------------------------------------------------------------- and the monster
     /// <summary>Can it swallow this person now? Not up in the air over its head, not inside something that still stands.</summary>
-    internal bool Open(Person p, Monster m) { if (p.Y > m.Y + 2.5f * m.R) return false; if (Doings.Find(p.No) is not { Hold.How: Grasp.Enter } r) return true; if (World.Time - bashed > 0.9f) { bashed = World.Time; var b = r.On; World.Emit(EventKind.Blow, b.At.X, b.At.Y, b.At.Z, m.R, m.Id, -1); if (Things.Strike(b, b.Nearest(new V(m.X, m.Y + m.R, m.Z), out _), 2.2e4f * m.Mass, new V(b.At.X - m.X, 0, b.At.Z - m.Z).Unit * (3 * b.Weight)) < 2 && ++blows > 1 + 4 * b.Thing.Hard) { blows = 0; b.Gone = true; } if (b.Gone) Leave(p); } return false; }
+    internal bool Open(Person p, Monster m) { if (p.Y > m.Y + 1.9f * m.R) return false; if (Doings.Find(p.No) is not { Hold.How: Grasp.Enter } r) return true; if (World.Time - bashed > 0.9f) { bashed = World.Time; var b = r.On; World.Emit(EventKind.Blow, b.At.X, b.At.Y, b.At.Z, m.R, m.Id, -1); if (Things.Strike(b, b.Nearest(new V(m.X, m.Y + m.R, m.Z), out _), 2.2e4f * m.Mass, new V(b.At.X - m.X, 0, b.At.Z - m.Z).Unit * (3 * b.Weight)) < 2 && ++blows > 1 + 4 * b.Thing.Hard) { blows = 0; b.Gone = true; } if (b.Gone) Leave(p); } return false; }
     float bashed; int blows;
     /// <summary>In a room of its own nobody is seen, unless it saw them go in.</summary>
     internal bool Hides(Person p, Monster m) { if (Doings.Find(p.No) is not { Hold.How: Grasp.Enter } r || r.On.Speed.Length > 1.5f) return false; foreach (var h in Game.Hunters) if (h.M == m && h.State is Hunt.Chase or Hunt.Stare) return false; return World.Time - began > 1; }
