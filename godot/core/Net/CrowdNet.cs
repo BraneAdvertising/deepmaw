@@ -31,7 +31,7 @@ public sealed partial class WorldSim
         for (int q = 0; q < n; q++)
         {
             int i = _best[q]; told[i] = _tick; bool car = i >= c.People; w.Bool(car);
-            if (car) { i -= c.People; w.U((uint)i, 9); w.U(Place(c.s[i]), 17); w.U(Place(c.laneNow[i]), 17); w.U(Place(c.lane[i]), 17); w.Bool(c.cd[i] > 0); w.U((uint)Math.Clamp((int)MathF.Round(c.Cv[i] * 8), 0, 255), 8); }
+            if (car) { i -= c.People; w.U((uint)i, 9); w.Bool(c.alongX[i]); w.U(Place(c.s[i]), 17); w.U(Place(c.laneNow[i]), 17); w.U(Place(c.lane[i]), 17); w.Bool(c.cd[i] > 0); w.U((uint)Math.Clamp((int)MathF.Round(c.Cv[i] * 8), 0, 255), 8); }
             else { w.U((uint)i, 12); w.U(Place(c.X[i]), 17); w.U(Place(c.Z[i]), 17); w.U((uint)Turn16(c.Yaw[i]) >> 8, 8); w.U((uint)MathF.Round(c.Fear[i] * 15), 4); w.Bool(c.dir[i] > 0); w.U((uint)c.block[i], 10); w.U(c.Inside[i], 2); if (c.Inside[i] != 0) w.U((uint)c.GoesTo[i], 12); }
         }
     }
@@ -46,8 +46,8 @@ public sealed partial class WorldSim
         {
             if (r.Bool())
             {
-                int i = (int)r.U(9); float s = Place(r.U(17)), ln = Place(r.U(17)), lane = Place(r.U(17)); int d = r.Bool() ? 1 : -1; float v = r.U(8) / 8f; if (r.Bad || i >= c.Cars) return; if (c.Wreck[i] != 0) continue; s += d * v * since; float off = MathF.Abs(s - c.s[i]) + MathF.Abs(ln - c.laneNow[i]), k = off < 6 && d == c.cd[i] ? 0.4f : 1; Off(off);
-                c.s[i] += (s - c.s[i]) * k; c.laneNow[i] += (ln - c.laneNow[i]) * k; c.lane[i] = lane; if (d != c.cd[i]) { c.cd[i] = (sbyte)d; c.Cyaw[i] = c.alongX[i] ? d * MathF.PI / 2 : d > 0 ? 0 : MathF.PI; } c.Cv[i] = v; if (World.Food.Alive[c.CarFood[i]]) c.Placed(i, true);
+                int i = (int)r.U(9); bool ax = r.Bool(); float s = Place(r.U(17)), ln = Place(r.U(17)), lane = Place(r.U(17)); int d = r.Bool() ? 1 : -1; float v = r.U(8) / 8f; if (r.Bad || i >= c.Cars) return; if (c.Wreck[i] != 0) continue; s += d * v * since; bool same = ax == c.alongX[i]; float off = same ? MathF.Abs(s - c.s[i]) + MathF.Abs(ln - c.laneNow[i]) : MathF.Abs(s - c.laneNow[i]) + MathF.Abs(ln - c.s[i]), k = off < 6 && same && d == c.cd[i] ? 0.4f : 1; Off(off);
+                c.s[i] += (s - c.s[i]) * k; c.laneNow[i] += (ln - c.laneNow[i]) * k; c.lane[i] = lane; if (!same || d != c.cd[i]) { c.alongX[i] = ax; /* it has taken another street at a crossing */ c.cd[i] = (sbyte)d; c.Cyaw[i] = c.alongX[i] ? d * MathF.PI / 2 : d > 0 ? 0 : MathF.PI; } c.Cv[i] = v; if (World.Food.Alive[c.CarFood[i]]) c.Placed(i, true);
             }
             else
             {
