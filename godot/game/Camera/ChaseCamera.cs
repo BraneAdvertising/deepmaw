@@ -9,7 +9,9 @@ namespace Deepmaw;
 public partial class ChaseCamera : Camera3D
 {
     Monster who; readonly RandomNumberGenerator rnd = new();
-    public float Yaw, Pitch = 0.24f, Zoom = 1; readonly Core.Play.EyeArm hold = new(); float arm, shake, room = 1, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; /* how much of the arm the walls leave, 0 to 1 */ public float Room => room; public Vector2 Turned => new(swing, lift); public Monster Who => who;
+    /// <summary>The angle of view for what is set as "Field of view" (62 without a word). See EyeArm.Tele.</summary>
+    public static float Lens(float set) => set - 18;
+    public float Yaw, Pitch = 0.2f, Zoom = 1; readonly Core.Play.EyeArm hold = new(); float arm, shake, room = 1, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; /* how much of the arm the walls leave, 0 to 1 */ public float Room => room; public Vector2 Turned => new(swing, lift); public Monster Who => who;
     /// <summary>0..1: it stands before the one it follows instead of behind (entrance, end of a match); steering is not touched. Round: which way it goes there, 1 or -1.</summary>
     public float Ahead, Round = 1; Vector3 target; bool first = true;
     /// <summary>Set by scenes other than Main (online).</summary>
@@ -38,7 +40,7 @@ public partial class ChaseCamera : Camera3D
     public void Cut() => first = true;
     /// <summary>How often something of the sea has bitten the one it follows.</summary>
     public int Mauls { get; private set; }
-    public ChaseCamera(Monster m) { who = m; Yaw = m.Yaw; Fov = 55; ProcessPriority = 10; }
+    public ChaseCamera(Monster m) { who = m; Yaw = m.Yaw; Fov = Lens(62); ProcessPriority = 10; }
 
     public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), 0f);
     public void Apply(List<SimEvent> events)
