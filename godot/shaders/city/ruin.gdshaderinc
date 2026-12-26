@@ -28,7 +28,7 @@ instance uniform float window = 0.0;   // 0: shut, 1: open
 // A tube from the eye to the hero is cut out of everything the house has. It opens and shuts like the iris of an eye, not in dots, and ends just before the hero, so that what is behind it stays.
 // How far from the middle of the tube a point is, 1 = at its edge; over 9: behind the end of the tube.
 float from_window(vec3 v, vec3 to) {
-	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d); return t > far - 0.35 * window_wide ? 10.0 : length(v - d * t) / max(window_wide * window, 0.001);
+	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d); return t > far - 0.26 * window_wide ? 10.0 : length(v - d * t) / max(window_wide * window * mix(1.0, 0.55, smoothstep(far - 1.3 * window_wide, far - 0.26 * window_wide, t)), 0.001);   /* narrower close to the hero, or slits open in the wall beside it */
 }
 #endif
 varying vec3 mp; varying flat vec3 ln; varying vec4 what;
@@ -93,7 +93,7 @@ void fragment() {
 		vec3 to = (VIEW_MATRIX * vec4(window_to, 1.0)).xyz; bool room = k >= 2 && k <= 7 || k == 12; float e;
 		if (room) {   /* rooms go by whole storeys and a little before the front, so that no shards of them hang at the rim; what is left of them is dull and does not catch the eye */
 			float y = mp.y - 0.1 * ln.y, dy = (floor(y / 3.5) + 0.5) * 3.5 - mp.y; e = from_window(VERTEX + (VIEW_MATRIX * vec4(0.0, dy, 0.0, 0.0)).xyz, to) / 1.15; float dull = window * smoothstep(3.0, 1.5, min(e, 2.9)); ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.3, 0.6, 0.1))) * vec3(0.62, 0.6, 0.58), 0.8 * dull); }
-		else { e = from_window(VERTEX, to); float rim = smoothstep(1.09, 1.0, e); ALBEDO *= 1.0 - 0.75 * rim; EMISSION *= 1.0 - rim; }
+		else { e = from_window(VERTEX, to); float rim = smoothstep(1.09, 1.0, e); ALBEDO *= 1.0 - 0.4 * rim; EMISSION *= 1.0 - rim; }
 		bool away = false;
 #ifdef WINDOW
 		if (window > 0.3) {   /* a balcony on the far side: its wall is drawn from outside only, and it would hang in the air */
