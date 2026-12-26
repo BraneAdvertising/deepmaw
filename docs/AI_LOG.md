@@ -9430,3 +9430,13 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Marks of blind judges as the lanes reported them:** fight 4.5 to 5, buildings 5.6 to 6.05, whole town 6.0 to 6.2, text entry 7, end pages 7, play 6, with friends 5.
 - **Decided:** High may cost at most 3 % over e5c08c1e; the look lane wins back today's 10 % (added up, not measured in one go) before anything new, then contact shade for the whole town.
 - Not verified: anything on a real card, by ear, on a Mac, between two real computers.
+
+## 2026-12-26 (09:29 UTC) Port, movement lane (branch h33/anim): houses at R 100 and up, the film
+- **"Houses break only where SKRITCH touches them"** was red through my lean over the planted foot (R 120: 0.062 R, limit 0.05; without it 0.027). The rules pose the body only every few steps, so their lean differs a little from the one on the screen. The lean now fades out from R 60 to R 90 (b45b6e3d): 0.027 at R 120, 0.028 at R 100, 0.030 at R 80. **Price:** from R 90 on giants drag a foot in a half turn as before.
+- **Tests:** city all good, aside, body, joins and steps 509 passed, 0 failed, same passed. The full set on ebdea622: core, fight and same without a FAIL, city with that one. Core and fight have not run on the last state.
+- **Film:** docs/art/port/anim56_turn_street.mp4, 17 s, DEEPMAW R 14 among the houses, the player's own camera, the same keys: first with the movement of 89f6553a, then as it is now. Seen by me as twenty pictures: the tail comes later and swings wider; feet are often behind dust and houses, so the lean and the planted foot are hard to see in it.
+
+## 2026-12-26 (09:51 UTC) Port, movement lane (branch h33/anim): GORMAUL's half turn at R 6 to 7
+- A leg that is out of reach in a turn may step before its time up to about R 7 (was R 4.7). Half turn, worst drag before / now: R 6.5 0.47 / 0.26, R 7 0.40 / 0.24; quarter turn at R 7 0.33 / 0.31, hardly better; R 7.5 and 8 unchanged (0.35, 0.26). One or two steps more in a turn at R 6.5 and 7.
+- **Tests, the full set on this code:** core 1036 passed, 0 failed; fight without a FAIL; city all good; same passed, with the three match sums stored anew.
+- **Not done:** the lean above R 90 (the rules' body and the drawn one would need the same lean); grabs out of a turn. **Not verified:** no film of this change, a real card, online.
