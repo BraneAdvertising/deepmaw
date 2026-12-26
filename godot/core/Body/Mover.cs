@@ -136,7 +136,7 @@ public sealed partial class Mover
                     if (shift != 0) { to.X += s * shift; to.Z += c * shift; to.Y = Height(ground, to.X, to.Z, r); }
                 }
                 f.To = f.Air < 0.35f || walking || brakes > 0.5f && f.Air < 0.8f ? Vector3.Lerp(f.To, to, 1 - MathF.Exp(-18 * dt)) : f.To; f.To.Y = to.Y; f.ToYaw = Yaw + turn;
-                if (f.Air >= 1) { f.Air = 0; if (walking && upset > 0 && !Bare && !four && !l.Fore && m.In.Run) { float off1 = u > 0.5f ? 1 - u : -u; owes = 0.7f * off1; } /* it came down out of time: the clock goes by the foot, not the foot by the clock */ f.Since = 0; f.Lift = 0; f.At = f.To; f.At.Y = Height(ground, f.At.X, f.At.Z, r); f.Yaw = f.ToYaw; Slope(ref f, ground, r); Landed |= 1 << i; if (walking && !Bare && heft > 0) { float o = SagRate(r) * heft * walk, side = l.Left ? 1 : -1; if (l.Fore) { sagChest.V += (Species == Species.Skritch ? 0.04f : 0.10f) * o * side; sag.V -= (Species == Species.Skritch ? 0.005f : 0.02f) * o; } else { sag.V -= (Species switch { Species.Gormaul => 0.06f, Species.Skritch => 0.02f, Species.Ferrox => 0.006f, _ => 0.11f }) * o; sagHips.V += (C.Machine ? 0.025f : Species == Species.Skritch ? 0.04f : 0.085f) * o * side; } } /* a giant settles onto the leg that has just come down: it goes on sinking a moment, and the hip that nothing holds drops */ if (walking) { squash.V -= (0.06f + 0.22f * m.Heavy) * walk * C.Thud; if (!l.Fore) neckX.V += 0.14f * mass * walk * soft * 6; /* and the head nods after the tread */ } else squash.V -= 0.12f * m.Heavy; }
+                if (f.Air >= 1) { f.Air = 0; if (walking && upset > 0 && !Bare && !four && !l.Fore && m.In.Run) { float off1 = u > 0.5f ? 1 - u : -u; owes = 0.7f * off1; } /* it came down out of time: the clock goes by the foot, not the foot by the clock */ f.Since = 0; f.Lift = 0; f.At = f.To; f.At.Y = Height(ground, f.At.X, f.At.Z, r); f.Yaw = f.ToYaw; Slope(ref f, ground, r); Landed |= 1 << i; if (walking && !Bare && heft > 0) { float o = SagRate(r) * heft * walk, side = l.Left ? 1 : -1; if (l.Fore) { sagChest.V += (Species == Species.Skritch ? 0.04f : 0.10f) * o * side; sag.V -= (Species == Species.Skritch ? 0.005f : 0.02f) * o; } else { sag.V -= (Species switch { Species.Gormaul => 0.06f, Species.Skritch => 0.02f, Species.Ferrox => 0.006f, _ => 0.11f }) * o; tailKick += new Vector2(0.4f * heft * walk, 0.45f * heft * walk * side); sagHips.V += (C.Machine ? 0.025f : Species == Species.Skritch ? 0.04f : 0.085f) * o * side; } } /* a giant settles onto the leg that has just come down: it goes on sinking a moment, and the hip that nothing holds drops */ if (walking) { squash.V -= (0.06f + 0.22f * m.Heavy) * walk * C.Thud; if (!l.Fore) neckX.V += 0.14f * mass * walk * soft * 6; /* and the head nods after the tread */ } else squash.V -= 0.12f * m.Heavy; }
                 else
                 {
                     float q = f.Air, e = Num.Smooth(0.02f, 0.97f, q), way = new Vector2(f.To.X - f.From.X, f.To.Z - f.From.Z).Length() / r, size = MathF.Min(1, 0.35f + way); f.At = Vector3.Lerp(f.From, f.To, e); f.Yaw = f.FromYaw + Num.AngDiff(f.FromYaw, f.ToYaw) * e;
@@ -196,7 +196,7 @@ float lung = C.Machine ? 0 : (2 * inhaled - 1) * (0.6f + effort + 0.7f * still) 
     }
 
     /// <summary>What a footfall leaves in a giant: the whole weight, hips and shoulders. How quick: a quarter of a second to the lowest point at R 14, nearly half a second at R 100.</summary>
-    Spring sag, sagHips, sagChest; static float SagRate(float r) => Num.Lerp(6.5f, 3.8f, Num.Smooth(14, 100, r));
+    Vector2 tailKick; Spring sag, sagHips, sagChest; static float SagRate(float r) => Num.Lerp(6.5f, 3.8f, Num.Smooth(14, 100, r));
     /// <summary>The head of a giant is too heavy to go along with every step: it keeps the bearing it has had for a while, the neck takes up what the body does under it. Not while it bites, aims, swims or lies.</summary>
     void Steady(Monster m, float dt)
     {
@@ -315,9 +315,9 @@ float lung = C.Machine ? 0 : (2 * inhaled - 1) * (0.6f + effort + 0.7f * still) 
         int n = Rig.Tail.Length; var P = Pose;
         if (n > 0)
         {
-            const float z = 0.56f; float lag = Math.Clamp(C.TailLag / soft, 0.2f, 0.85f), rate = 2 * z * n / lag; int steps = Math.Clamp((int)MathF.Ceiling(dt * 120 - 1e-4f), 1, 12); float h = dt / steps;
+            float huge = Bare || wasSweeping || Swim > 0.1f || lying > 0 || act.Tail != 0 ? 0 : Num.Smooth(5, 24, r), z = 0.56f - 0.16f * huge; /* the tail of a giant weighs as much as a street: it comes late, swings past and takes its time */ float lag = Math.Clamp(C.TailLag / soft * (1 + 0.9f * huge), 0.2f, Num.Lerp(0.85f, 1.7f, huge)), rate = 2 * z * n / lag; int steps = Math.Clamp((int)MathF.Ceiling(dt * 120 - 1e-4f), 1, 12); float h = dt / steps;
             if (fresh) { Array.Clear(tailY); Array.Clear(tailX); Array.Clear(tailYv); Array.Clear(tailXv); }
-            for (int i = 0; i < n; i++) { float e = (i + 1f) / n; tailYv[i] += 0.75f * al * e; tailXv[i] += 0.25f * af * e; }
+            for (int i = 0; i < n; i++) { float e = (i + 1f) / n; tailYv[i] += 0.75f * al * e; tailXv[i] += 0.25f * af * e + tailKick.X * huge * e; tailYv[i] += tailKick.Y * huge * e; } tailKick = default;
             for (int k = 0; k < steps; k++)
             {
                 float ay = 0, ax = 0, sy = 0, sx = 0;
