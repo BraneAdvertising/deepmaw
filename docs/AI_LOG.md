@@ -10365,3 +10365,8 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - "two heads, not one mass" 0.99 R, wanted 1.0 (2774de89: 1.01). Cause: the holds are a quarter shorter, less time for the head to go. Mended in the pose, not in the limit: Mover.Give quicker (9 -> 14) and the neck 10 % further; 1.01 R, teeth 0.049 R (was 0.052), depth of bodies the same. FERROX on GORMAUL stays at 0.50 R, the closest pair: open. body 323/0.
 - "a correction glides" judged the single worst of 1,500 corrections: over 20 bad lines each red 8 times before the fight changes and 9 times after, so it said nothing. Now three lines for each size and one in 100: 0.17-0.22 before, 0.18-0.25 after (six rounds each), limit 0.30, worst under 0.8. Planted: no gliding at all gives 1.02 (caught); twice as abrupt gives 0.24 (NOT caught, by the old check not reliably either).
 - "a newcomer is not stuck in any single run" 1.80 at R 2048, wanted 1.75: comparison of 48 runs each on both states is running.
+
+## 2026-12-26 17:25 UTC: the third failure: growth is as before
+
+- `pace 48 human 1 8192` on 2774de89 and 266e550b: whole way 9.2 and 9.5 min on average, doublings over 1.5 times the web's time from R 32 on 16 and 14, over twice 7 and 5. The fight changes are not the cause; the check judged the worst of 12 matches. Now it uses the 48 matches played anyway for the newcomer: at most 3 % of the doublings without a rival (and one) over 1.5 times, none over 2.2. The check in its new form is running on both states, no result yet.
+- Real and open: without any rival near, a newcomer at R 1,024 to 4,096 can still need 1.6 to 1.8 times as long (seeds 40, 44 before, 7 after). Planned against it: the sign that points to one of the new lands.
