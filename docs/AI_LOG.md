@@ -10220,3 +10220,7 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **Checks (LimitChecks):** (1) 500 phrases, idle and then with 16 busy threads and twelve readers at once on four cores: the same name, number, words and note, and for a part of them the same parts, weight, danger and size to the last digit. (2) No pattern has a time limit (207). (3) Every pattern on 40 nasty rows of up to 240 letters: worst 8.5 ms. That is a trial, not a proof.
 - The full run of c60780ac was stopped by me (this change came first); up to then the library had one red, "under 100 ms" (184 ms, koala). h33/join9 of 14:15 merged.
 - Full run of e0eae2b7 (four parts side by side): library 2 red: "under 100 ms" (372 ms, elf, on a machine kept busy by the other parts) and the weights of my llama (78 to 108 kg, allowed 90 to 260) and moose (up to 757, allowed 750); both sizes mended in the next commit, not the limits. Modes 1 red, "a box with wheels ... cardboard box on wheels 0.2 x 0.6 m", the same on plain h33/join9 d2d1090c. Core 1077 passed, 4 failed, all "acts in the water" (DEEPMAW R 4, FERROX R 4, SKRITCH R 4 and 50).
+
+## 2026-12-26 14:38 UTC: speed, fight, anim, words
+
+- Joined: speed d9fd9d24 (a grove's MultiMesh held until its node has it; proof by 40 starts still running in the lane; version 11 does not have this), fight fd80096e, anim 5712467c (one big wind-up each), story 4c21c520. Sums stored, shaders checked. Now gate, long tests, programs.
