@@ -142,7 +142,7 @@ public partial class SeaLifeView : Node3D
         if (nextBlow[i] > time + 60) nextBlow[i] = blowTill[i] = 0;   // a new match
     }
     /// <summary>Air and a cloud where one was eaten.</summary>
-    public void Apply(List<SimEvent> events, Drift drift) { foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && e.Target < w.Food.Count && w.Food.Kind[e.Target] is >= SeaLife.First and < SeaLife.First + SeaLife.Kinds) drift.Bubbles(new Vector3(e.X, e.Y, e.Z), MathF.Min(4, 1.2f * e.Size), 22); }
+    public void Apply(List<SimEvent> events, Drift drift) { foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && e.Target < w.Food.Count && w.Food.Kind[e.Target] is >= SeaLife.First and < SeaLife.First + SeaLife.Kinds) { var at = new Vector3(e.X, e.Y, e.Z); drift.Bubbles(at, MathF.Min(4, 1.2f * e.Size), 30); if (Ui.UiSettings.Gore) drift.Cloud(at, MathF.Min(8, 1.1f * e.Size), 9); } }
     public Vector3? Lure => cast?.Lure; public float LureSize => cast?.LureSize ?? 1;
     public override string ToString() => $"sea life: {string.Join(" ", n)}, {Triangles} triangles" + (cast != null ? $", {cast}, corals {reef.Triangles} triangles" : "");
 }

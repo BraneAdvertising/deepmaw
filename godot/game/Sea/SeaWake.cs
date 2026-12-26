@@ -19,7 +19,7 @@ public sealed class SeaWake
         if (Math.Abs(nx - cx) >= S || Math.Abs(nz - cz) >= S) { Array.Clear(f); cx = nx; cz = nz; }
         while (cx != nx) { int g = Math.Sign(nx - cx), c = W(g > 0 ? cx + S / 2 : cx - S / 2 - 1); for (int j = 0; j < S; j++) f[j * S + c] = 0; cx += g; }
         while (cz != nz) { int g = Math.Sign(nz - cz), c = W(g > 0 ? cz + S / 2 : cz - S / 2 - 1); Array.Clear(f, c * S, S); cz += g; }
-        float k = MathF.Exp(-dt / (1.7f + 1.5f * MathF.Sqrt(r))); blank = true; for (int i = 0; i < f.Length; i++) { f[i] *= k; if (f[i] > 0.02f) blank = false; }
+        float k = MathF.Exp(-dt / (1.2f + 1.0f * MathF.Sqrt(r))); blank = true; for (int i = 0; i < f.Length; i++) { f[i] *= k; if (f[i] > 0.02f) blank = false; }
     }
     /* the arms: every body drops a mark at each shoulder a few times a second; the marks run outward with the wave they belong to and fade */
     const int Marks = 384; readonly float[] mx = new float[Marks], mz = new float[Marks], ox = new float[Marks], oz = new float[Marks], age = new float[Marks], mr = new float[Marks], mk = new float[Marks]; int nextMark; readonly System.Collections.Generic.Dictionary<int, (float x, float z)> last = new();
@@ -44,7 +44,7 @@ public sealed class SeaWake
     public void Patch(float x, float z, float r, float k)
     {
         if (side == 0) return; int n = (int)MathF.Ceiling(r / Cell), ix = Mathf.RoundToInt(x / Cell), iz = Mathf.RoundToInt(z / Cell); if (n > S / 4 || Math.Abs(ix - cx) > S / 2 - n - 2 || Math.Abs(iz - cz) > S / 2 - n - 2) return;
-        for (int j = -n; j <= n; j++) for (int i = -n; i <= n; i++) { float dx = (ix + i) * Cell - x, dz = (iz + j) * Cell - z, d = MathF.Sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue; int q = W(iz + j) * S + W(ix + i); f[q] = MathF.Max(f[q], k * MathF.Min(1, 3 * (1 - d)) * (0.55f + 0.45f * d)); }
+        for (int j = -n; j <= n; j++) for (int i = -n; i <= n; i++) { float dx = (ix + i) * Cell - x, dz = (iz + j) * Cell - z, d = MathF.Sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue; int q = W(iz + j) * S + W(ix + i); f[q] = MathF.Max(f[q], k * MathF.Min(1, 1.7f * (1 - d))); }
         blank = false;
     }
     /// <summary>A band of foam from one place to the other, broken here and there: the waterline of something long.</summary>
@@ -61,13 +61,15 @@ public sealed class SeaWake
         {
             if (i == 4 && tail.Length == 0) break; if (i < 4 && !mv.Rig.Limbs[i].Fore && m.Species == Species.Ferrox) { Wash(mv, i, r, s, c, pace); continue; } var w = mv.ToWorld(i < 4 ? P[mv.Rig.Limbs[i].End] : P[tail[^1]]); var at = new Vector3(w.X, w.Y, w.Z); var go = (at - was[i]) / tick; bool jumped = (at - was[i]).LengthSquared() > 4 * r * r; float before = was[i].Y; was[i] = at; if (jumped || m.Species == Species.Ferrox) continue;
             float level = mv.Sea(at.X, at.Z), h = (at.Y - level) / r, wet = 1 - Num.Smooth(0.10f, 0.42f, MathF.Abs(h)), hard = Num.Clamp01(go.Length() / (1.3f * sq)); if (wet <= 0 || hard < 0.12f) continue; float size = i == 4 ? 0.42f : 0.34f; Patch(at.X, at.Z, MathF.Max(1.6f * Cell, size * r * (0.7f + 0.5f * U())), wet * MathF.Min(0.9f, 0.35f + 0.8f * hard));
+            if (i < 4 && before > level && at.Y <= level && hard > 0.3f) Splashes.Now?.Burst(at.X + 0.1f * r * s, at.Z + 0.1f * r * c, (mv.Rig.Limbs[i].Fore ? 0.24f : 0.18f) * r, 0.6f + 0.7f * hard, 0.6f * m.Vx, 0.6f * m.Vz);   // a hand strikes the water
             // it goes in or comes out: water is thrown the way it moves
             if (LipSpray.Now is { } spray && (before - level) * (at.Y - level) < 0 && hard > 0.2f) { float g = Num.Lerp(9.8f, 0.85f * Growth.Gravity(r), Num.Smooth(3, 15, r)), up = MathF.Sqrt(2 * g * r) * (0.35f + 0.45f * hard); for (int n = (int)(8 + 16 * hard); n > 0; n--) { float a = U() * MathF.Tau, o = 0.3f * up * U(); spray.Fall(new Vector3(at.X, level + 0.04f * r, at.Z) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * 0.2f * r, new Vector3(0.35f * go.X + MathF.Cos(a) * o, up * (0.35f + 0.65f * U()), 0.35f * go.Z + MathF.Sin(a) * o), (0.03f + 0.05f * U()) * fine * r, MathF.Min(2.2f, 2.2f * up / g), g); } }
         }
+        if (r > 6 && pace > 0.3f && U() < tick * 2.2f / MathF.Pow(r / 6, 0.3f)) { float e = U() < 0.5f ? -1 : 1; Splashes.Now?.Burst(m.X + (0.95f * s + 0.6f * e * c) * r, m.Z + (0.95f * c - 0.6f * e * s) * r, (0.20f + 0.14f * U()) * r, 0.35f + 0.45f * pace, 0.9f * m.Vx, 0.9f * m.Vz); }   // the breast of a big one throws the water aside
         if (LipSpray.Now is { } bow && pace > 0.35f && U() < 26 * tick) { float g = Num.Lerp(9.8f, 0.85f * Growth.Gravity(r), Num.Smooth(3, 15, r)), e = U() < 0.5f ? -1 : 1, up = MathF.Sqrt(g * r) * (0.25f + 0.55f * U()) * pace, x = m.X + (1.0f * s + 0.55f * e * c) * r, z = m.Z + (1.0f * c - 0.55f * e * s) * r; bow.Fall(new Vector3(x, mv.Sea(x, z) + 0.15f * r, z), new Vector3(s, 0, c) * 0.8f * m.SpeedNow + new Vector3(e * c, 0, -e * s) * 0.5f * up + Vector3.Up * up, (0.03f + 0.05f * U()) * fine * r, MathF.Min(2.2f, 2.2f * up / g), g); }
     }
     /// <summary>FERROX: two straight lanes of white water behind its screws, broader the farther they are left behind.</summary>
-    void Wash(Core.Body.Mover mv, int limb, float r, float s, float c, float pace) { var w = mv.ToWorld(mv.Pose.P[mv.Rig.Limbs[limb].End]); for (int k = 0; k < 3; k++) { float back = (0.25f + 0.45f * k) * r, off = (U() - 0.5f) * 0.22f * r; Patch(w.X - s * back + c * off, w.Z - c * back - s * off, MathF.Max(1.6f * Cell, (0.24f + 0.07f * k) * r), MathF.Min(0.95f, 0.45f + 0.6f * pace)); } }
+    void Wash(Core.Body.Mover mv, int limb, float r, float s, float c, float pace) { var w = mv.ToWorld(mv.Pose.P[mv.Rig.Limbs[limb].End]); for (int k = 0; k < 3; k++) { float back = (0.25f + 0.45f * k) * r, off = (U() - 0.5f) * 0.22f * r; Patch(w.X - s * back + c * off, w.Z - c * back - s * off, MathF.Max(1.6f * Cell, (0.24f + 0.07f * k) * r), MathF.Min(0.74f, 0.35f + 0.45f * pace)); } }
     public void Body(Monster m)
     {
         if (m.Species == Species.Ferrox && !m.Air && tick > 0) foreach (var v in KaijuView.Live) if (v.Of == m && v.Visible && v.Mover is { Treads: > 0.15f } up) for (int k = Math.Min(24, (int)(150 * tick + U())); k > 0; k--) { float a = U() * MathF.Tau, o = (0.35f + 0.95f * U()) * m.R; Patch(m.X + MathF.Cos(a) * o, m.Z + MathF.Sin(a) * o, MathF.Max(1.6f * Cell, (0.26f + 0.22f * U()) * m.R), 0.95f * up.Treads); }   // his screws under him hold him up: the water boils round him
