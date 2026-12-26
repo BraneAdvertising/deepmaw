@@ -18,7 +18,10 @@ public partial class StirView : Node3D
         for (int a = 0; a < A; a++) { int b = (a + 1) % A; st.AddIndex(0); st.AddIndex(1 + a); st.AddIndex(1 + b); for (int r = 0; r + 1 < R; r++) { int o = 1 + r * A, p = o + A; st.AddIndex(o + a); st.AddIndex(p + a); st.AddIndex(p + b); st.AddIndex(o + a); st.AddIndex(p + b); st.AddIndex(o + b); } }
         cloud = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/cyclone.gdshader"), RenderPriority = 21 /* over the clouds */ }; var m = st.Commit(); m.SurfaceSetMaterial(0, cloud);
         for (int i = 0; i < Seen; i++) { AddChild(storm[i] = new MeshInstance3D { Mesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Scale = Vector3.One * 1e-3f, Position = Vector3.Down * 5 }); RenderingServer.InstanceSetIgnoreCulling(storm[i].GetInstance(), true); which[i] = -1; }   // drawn once while the game loads, for its program
+        /* and one whale: where there is no other sea life (chapters 10 and 11) nobody else has drawn a skin like theirs, and the first one that came made the picture wait for six programs */
+        sample = new SeaAnimal(Kinds[^1]); AddChild(sample); sample.Position = Vector3.Down * 390; foreach (var l in SeaAnimal.Levels(sample)) if (l != null) { l.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; l.VisibilityRangeBegin = l.VisibilityRangeEnd = 0; l.ExtraCullMargin = 16000; }
     }
+    SeaAnimal sample;
     /// <summary>The three cyclones nearest in their own widths; the one that is swallowed winds up and goes down the throat.</summary>
     void Storms(Vector3 eye, float hero, float dt)
     {
@@ -46,6 +49,7 @@ public partial class StirView : Node3D
     public void Apply(SimEvent e, Monster to) { if (w.Food.Kind[e.Target] == (byte)Cyclone.Kind) { eaten = h.Storms.FindIndex(c => c.Food == e.Target); gone_ = 0; by = to; if (eaten >= 0) Struck?.Invoke(new Vector3(e.X, 0, e.Z), e.Size, true); return; } for (int i = 0; i < h.All.Count; i++) if (h.All[i].Food == e.Target) { var p = h.Place(i, w.Time); gulps.Add(new Gulp { Whale = i, To = to, From = new Vector3(p.X, p.Y, p.Z), Yaw = p.Yaw }); return; } }
     public void Follow(Camera3D cam, float hero, float dt)
     {
+        if (sample != null && w.Time > 0.5f) { sample.QueueFree(); sample = null; } /* the match has begun */
         splash?.Sea?.Least(hero > 1000 ? 1e9f : hero > 260 ? 460 : 0); frame++; var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; if (hero > 60) { Whales(eye, to, hero, dt); Fires(eye, dt); } Storms(eye, hero, dt);
         for (int k = gulps.Count - 1; k >= 0; k--)
         {
