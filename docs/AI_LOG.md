@@ -9100,3 +9100,5 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Storm front at 10 km: not done.** The cyclones are now twice as high and darker, with more lightning, but the one picture taken for it does not show one. Look not judged.
 - **Tests:** SeaChecks (one new), test/scale and test/same after storing the new sums, net_test only "lands", all shaders. Not run: whole godot/test, modes (the pace has new food round R 250 to 600), story, programs.sh, cost.
 - **Next:** storm front, coast with a city at dusk (2 km), ice shelf (5 km), the curve of the Earth at night (20 to 30 km).
+
+**Added 08:27 UTC, open fault:** in two pictures at R 4,400 a cyclone 20 km away, which should fill the view, is not drawn at all (land.sh with `--jump=4300 --look=storm --near=11`; no error in the log). It was drawn at R 4,500 in 2c55436f and in the film of 07:50. Cause not found. It can still be eaten, so there may be an unseen meal there. First suspects: what `StirView.Storms` picks after the hero is moved by the script, and the merge after 07:50.
