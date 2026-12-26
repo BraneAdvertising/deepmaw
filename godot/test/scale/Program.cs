@@ -40,7 +40,7 @@ if (args.Length > 0 && args[0] == "match")
 if (args.Length > 0 && args[0] == "stir") { Stir(6, 10000); return 0; }
 (int slices, int herd, int any) Stir(int seeds, float to)
 {   // R 300 to 10,000 in slices of ten seconds: in how many is there something that reacts or is a real meal
-    var u = new Isles(new World(1), true).Herds; Console.WriteLine($"{u.Count} herds, {u.All.Count} whales of R {u.All.Min(q => q.Size):F0} to {u.All.Max(q => q.Size):F0}, {u.Fires.Count} islands that burn"); var rows = new string[seeds]; var sum = new int[5]; Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = 3 }, i =>
+    var u = new Isles(new World(1), true).Herds; Console.WriteLine($"{u.Storms.Count} cyclones of R {u.Storms.Min(q => q.Size):F0} to {u.Storms.Max(q => q.Size):F0}, {u.Count} herds, {u.All.Count} whales of R {u.All.Min(q => q.Size):F0} to {u.All.Max(q => q.Size):F0}, {u.Fires.Count} islands that burn"); var rows = new string[seeds]; var sum = new int[5]; Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = 3 }, i =>
     {
         var w = Sea((uint)i + 1, 300); var m = w.Monsters[0]; var h = w.Isles.Herds; int prey = -1; int n = 0, meal = 0, herd = 0, fire = 0, any = 0, whales = 0; bool a = false, b = false, c = false; float t = w.Time; string calm = "";
         while (m.R < to && w.Time < 1500)
