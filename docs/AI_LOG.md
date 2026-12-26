@@ -9533,3 +9533,12 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Not done of the first order:** more builds and ages, idle life (weight on one leg, phone, bag, looking about) beyond what was there. **Not tested:** cost on a real card, Survival on foot at 2 m, the figures of the story that use other outfits.
 - **Seen:** at the height of a hero of R 4 the people are too small for any of this to show; at R 1 it does.
 - **Pictures:** docs/art/port/city63_street_people.jpg (above before, below now), city63b_street_people_last.jpg (last sleeves), city64_street_people_r1_r4.jpg (3 m and 9 m high, day and night, no monster in them).
+
+## 2026-12-26 (13:10 UTC) Port, city lane (branch h33/city): one set of heads for the town and for typed people
+- **Goal (lead):** one good body for both, so that work counts twice; the hard discs round the necks away.
+- **Done:** the people of the town wear the heads of core/Make/Life/Figure.cs now (tools/port/people_heads writes heads.bin, 12 heads; tools/port/people.py sets them on the CC0 bodies in place of the scanned heads; people.bin written anew). Cards/more.txt: the king's collar is a roll of fur, the clown's a ruff; the hard discs are gone.
+- **Blind marks:** (1) town before all of this work > now 3.20 > 4.11, one fresh reader, better in all 7 views. (2) Only the heads, scanned > typed, two more fresh readers on the same 14 pictures: 4.00 > 4.17 and 4.09 > 3.73. So the change of heads is a DRAW, no gain in looks: the scanned ones are called blotchy, lumpy, mannish, the typed ones flat, drawn on, with hair like a cap and staring eyes. Kept because both kinds of people now share one head. Nobody marked the collars.
+- **Cost:** triangles a figure 8770 / 1643 / 365, points 4692 / 967 / 266 (before 4720 / 975 / 268).
+- **Tests on this state:** city ALL GOOD, same all passed, loose PASS. Not run on it: make, core, modes, programs (Low PASS was before the heads).
+- **Half done:** the head is shared, the BODY is not: typed people still have the built body, not the town's. Not tested: real card, night, the figures of the story with other outfits.
+- **Picture:** docs/art/port/city65_street_heads_scan_typed.jpg (above scanned, below typed).
