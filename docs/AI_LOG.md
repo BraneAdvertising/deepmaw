@@ -9828,3 +9828,7 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **Not done of the first order:** more builds and ages, idle life (weight on one leg, phone, bag, looking about) beyond what was there. **Not tested:** cost on a real card, Survival on foot at 2 m, the figures of the story that use other outfits.
 - **Seen:** at the height of a hero of R 4 the people are too small for any of this to show; at R 1 it does.
 - **Pictures:** docs/art/port/city63_street_people.jpg (above before, below now), city63b_street_people_last.jpg (last sleeves), city64_street_people_r1_r4.jpg (3 m and 9 m high, day and night, no monster in them).
+
+## 2026-12-26 (12:56 UTC) Port, lead session: marks on neighbours, a bite that is felt, people of the town
+- **Joined, not checked as a whole:** build f33276dd (falls and steps from R 7 on leave marks on standing houses for the rest of the match; picture only; judge 3 to 5 for the neighbours), fight c5bc6401 (key to first jolt of DEEPMAW's bite 1.37 to 0.63 s at R 8, 2.63 to 1.02 s at R 100; one blow judged 6 of 10), city a139da84 (people of the town: clothes, faces, suit and tie). city's word that it is ready is still out, its state builds and its log is written.
+- **Next orders:** build: grey slabs that look like cracked mud, then roofs and shots.
