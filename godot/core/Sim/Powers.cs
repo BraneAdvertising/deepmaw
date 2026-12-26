@@ -58,6 +58,8 @@ public sealed class Powers
             case FoodKind.Bench: case FoodKind.Debris: case FoodKind.Rock: have[(int)Power.Stomp]++; break;
             case FoodKind.Police: case FoodKind.Tank: have[(int)Power.Sweep]++; break;
             case FoodKind.Lamp: have[(int)Power.Ray]++; break;
+            /* who lives there is eaten with it. Without them a player who left the first island with fewer than 120 living things found none from R 28 to 89,000 (docs/PORT_MEASURES.md, "Atomic Breath") */
+            case Isles.ShipKind: have[(int)Power.Atomic] += 5; break; case Isles.BlockKind: have[(int)Power.Atomic] += 8; break; case Isles.CityKind: have[(int)Power.Atomic] += 40; break; case Isles.IsletKind: have[(int)Power.Atomic] += 2; break; case Isles.IsleKind: have[(int)Power.Atomic] += 10; break;
             default: if ((Story.Shore.TribeOf((int)k) & Story.Tribe.Life) != 0) have[(int)Power.Atomic]++; break;   // the creatures of the shore
         }
     }

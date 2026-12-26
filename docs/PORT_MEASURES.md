@@ -8,7 +8,7 @@ Port: h33/join9 (00aadca7) of 2026-12-25, DEEPMAW, measured with the rules alone
 |---|---|---|---|---|---|
 | 1 | **From R 11 on people were trodden flat instead of eaten.** 60 s through the town at R 20 | 599 eaten | 0, now 207 | core/Monster/Monster.cs (took the bare size of a thing, not the measure the web compares) | mended |
 | 2 | **Growth stalls in the isles**: R 256 to 512; 1024 to 2048; 2048 to 4096 | 69; 52; 52 s | 140; 83; 298 s (?) | core/Monster/Growth.cs, core/Scale/Ladder.cs; often a rival is near | open, modes lane |
-| 3 | **The eye is closer** at every size | 10.5 R small, 8.5, 7.2, 6.6, 6.2 R at R 2, 4, 8, 20 | 9.8; 7.55, 6.18, 5.49, 5.07 R | core/Play/EyeArm.cs | open, h33/pc |
+| 3 | **The eye is closer** at every size | 10.5 R small, 8.5, 7.2, 6.6, 6.2 R at R 2, 4, 8, 20 | 9.8; 7.55, 6.18, 5.49, 5.07 R | core/Play/EyeArm.cs | **closed, h33/pc:** 10.6, 8.5, 7.2, 6.55, 6.16 R settled |
 | 4 | **People notice a large hero too late** (middle distance when they start to run) | 82 m at R 8, 228 m at R 20 | 51 and 91, now 86 and 200 m | core/Street/Mind.cs, Alarms | mended |
 | 5 | **A small hero turned sluggishly**: half turn at R 0.3 to 2 | 0.38 to 0.40 s | 0.62, now 0.42 s | core/Monster/Monster.cs, Walk | mended |
 | 6 | **A hatchling swims and dives half as fast**: R 0.6 on top; dived | 13.4; 27 R/s | 6.8; 6.5 R/s | core/Monster/Monster.cs, Wet and Cruise. On purpose: chapter 1 is balanced on it | open, needs a decision; story |
@@ -87,3 +87,36 @@ Other species. The bite on rivals. The picture itself. Anything on a real graphi
 - Not a fault of the rules, but to look at: SKRITCH at R 12 lost every Brutal duel in 55 to 85 s. The level is meant to be won about one time in five; eight matches are too few to say it is not.
 - **A ray that one guest never saw:** in one state of my changes net_fights lost 1 of 35 rays on a line that loses 3 % of its packets; in the final state none. So it is a matter of luck which packet is lost, and it is not mended (online lane).
 - **The first step of a match** (Free Play, R 0.4) takes 12 to 17 ms where 12 are allowed, without my changes too: 14.2, 11.9 and 13.9 ms in three runs. Crowd 7 to 8 ms, Scurry 5.
+
+## Second round (merged with h33/join9 c35b96f8)
+The table at the top is the state before this round. What changed since:
+
+| Gap | Before | Now | Web |
+|---|---|---|---|
+| 1, people eaten in 60 s, R 11 / 15 / 20 / 25 | not measured / - / 207 / - | 207 / 315 / 429 / 475 | 292 / 474 / 596 / 174 |
+| 10, reach to a small thing at R 20: ahead, beside, behind | 1.25, 0.65, 0.35 R | 1.35, 1.30, 0.35 R | 1.65 R all round |
+| 6, swimming, R 0.3 and 0.6, R a second | 7.0, 6.8 | 9.3, 13.7 | 9.4, 13.4 |
+| 6, dived, the same | 6.2, 6.5 | 11.0, 18.5 | 11.3, 27 (one run) |
+| 2, growth with a rival near, good player, 48 climbs to R 8,200: doublings over four times the web's time; the longest climb | 3 of 259; 23.6 min | 1 of 249; 17.3 min | |
+
+- **Gap 1 was the reach, not the people.** The town has 3,248 people (268 indoors at the start). A hero of R 20 passes about as many a square metre as in the web, and nobody runs out of its way for good. 465 of them came within 1.65 R, the web's reach. With 1.0 R beside it, as asked for, it was 355 at R 20, 60 %; two thirds took 1.15 R (measured 1.30 with the size of the thing). From R 35 on people are too small in both versions and are trodden flat: 0 eaten in the web as well.
+- **Gap 2 is not food.** Without a rival near every doubling from R 32 to 8,200 is as fast as the web's or faster. The slow ones have a rival near for 74 to 100 % of the time: two of nearly equal size, neither wins, neither eats, for up to ten minutes. Below R 50 a rival let go after 28 s; above it never did. Now it leaves after a minute of fighting in all and lets the player alone for a minute. A normal player's whole climb hardly changes: 9.4 and 9.3 minutes in the mean, over twice the web's time 11 and 10 of 261 doublings.
+
+## The Atomic Breath
+Both versions ask for 120 living things and R 28. `measure -- breath 6` (a player like a person, two rivals, six seeds); web: `PART=grow START=0.6 tools/dev/measures.js`, its computer player.
+
+| | R at which it comes | minute | living things eaten by R 28 |
+|---|---|---|---|
+| web, three runs, from R 0.6 (the port starts at 1.1) | 28, 28, 28 | 5.5, 5.4, 5.5 | 1,510, 1,134, 931 |
+| town first: DEEPMAW, FERROX, GORMAUL, SKRITCH, before | 28 to 35 in 21 of 24 | 3.0 to 7.0 | 81 to 490 |
+| the other three, before | 89,059; 374,059; 378,568 | 12.2; 13.9; 16.9 | 101, 92, 81 |
+| the same three, now | 149; 206; 163 | 6.6; 7.6; 8.9 | |
+| off the island at R 16, before | 28 in 17 of 24; 95,865 to 382,385 in 4 | 3.2 to 10.7; 13.0 to 17.9 | 69 to 421 |
+| the same four, now | 155; 30; 76; 469 | 7.8; 5.9; 5.5; 8.3 | |
+
+Three of the 24 that leave early never got it, before and now: one was eaten, two were held at sea at R 16 and 18 by my own rule never to go back (not a player's way).
+
+The reason: from R 28 to 89,000 nothing living was on the menu. Whoever left the first island with fewer than 120 waited until then. The threshold is as it was; now the people aboard and ashore count: a ship 5, a block of houses 8, an islet 2, an island 10, a whole town 40. Rivals still never get it.
+
+## Ten long matches again
+On this state, each twice: no errors, the same sums, at most 3 MB more, nobody on one spot for longer than 12 s.

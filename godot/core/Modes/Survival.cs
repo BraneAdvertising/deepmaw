@@ -77,7 +77,7 @@ public sealed class Survival : ISystem
     /// <summary>Until the city lane hands over its own: cars and lids along the streets of the stand-in town.</summary>
     public void FillSpots() { var I = World.Island; var r = World.Rng; for (float x = -I.R0; x < I.R0; x += Scatter.Block) for (float z = -I.R0; z < I.R0; z += Scatter.Block) { if (I.Inland(x, z) < 40) continue; for (int k = 0; k < 2; k++) if (r.Chance(0.75f)) Spots.Add(new Spot { Kind = r.Chance(0.12f) ? SpotKind.RescueCar : SpotKind.Car, X = x + r.Range(8, 56), Z = z + 4 }); if (r.Chance(0.5f)) Spots.Add(new Spot { Kind = SpotKind.Lid, X = x, Z = z + r.Range(8, 56) }); } }
     void Tell(News n, int who = -1, float v = 0, int whom = -1) { if (Notices.Count < 512) Notices.Add(new Notice(Elapsed, n, who, whom, v)); }
-    float Quiet => Maker != null ? 6 : hungry < 0.4f ? 60 : hungry > 0.8f ? 20 : 36;
+    float Quiet => Maker != null ? 5 : hungry < 0.4f ? 60 : hungry > 0.8f ? 20 : 36;
 
     public void Step(World w, float dt)
     {

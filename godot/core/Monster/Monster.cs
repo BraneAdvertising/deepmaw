@@ -51,16 +51,16 @@ public sealed partial class Monster
     public struct Meal { public int Food; public byte Kind; public float X, Y, Z, Yaw, Size, Time; } public Meal Ate; public int Meals;
     public void Noted(in Meal a) { if (Meals > 0 && a.Time - Ate.Time < 0.1f && a.Time >= Ate.Time && a.Size < Ate.Size) return; Ate = a; Meals++; }
     public void Noted(World w, int e) { var f = w.Food; Noted(new Meal { Food = e, Kind = f.Kind[e], X = f.X[e], Y = f.Y[e], Z = f.Z[e], Yaw = f.Yaw[e], Size = f.Size[e], Time = w.Time }); }
-    public float Speed { get { float pace = Growth.Speed(R) * Wet; if (R > 120 && R < Ladder.Stages[4].From) pace = Num.Lerp(MathF.Min(pace, GiantPace * R), pace, Afloat); return pace * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - 0.12f * Num.Clamp01(Sunk / R)); } }
-    /// <summary>What water makes of the pace: wading slows a small body more than a big one; whoever swims is no wader (web: swimK in js/swim.js, measured there: 1.4 times its walk at R 8, 1.05 at R 300). Below R 0.45 as it was: the first chapter is balanced on it.</summary>
-    public float Wet { get { float wade = 1 - Num.Lerp(0.2f + 0.18f * Growth.Small(R), 0.14f, Num.Smooth(6, 40, R)) * Wade; return Num.Lerp(wade, Num.Lerp(1, 1.08f, Num.Smooth(2, 8, R)), Afloat * Num.Smooth(0.45f, 1.1f, R)); } }
+    public float Speed { get { float pace = Growth.Speed(R) * Wet; if (R > 120 && R < Ladder.Stages[4].From) pace = Num.Lerp(MathF.Min(pace, GiantPace * R), pace, Afloat); return pace * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 + Num.Lerp(0.18f, -0.12f, Num.Smooth(0.4f, 1.6f, R)) * Num.Clamp01(Sunk / R)) /* a hatchling is quicker under water than on it, as in the web version */; } }
+    /// <summary>What water makes of the pace: wading slows a small body more than a big one; whoever swims is no wader (web: swimK in js/swim.js, measured there: 1.4 times its walk at R 8, 1.05 at R 300). A hatchling swims as fast as it walks, from R 0.6 on twice that (docs/PORT_MEASURES.md).</summary>
+    public float Wet { get { float wade = 1 - Num.Lerp(0.2f + 0.18f * Growth.Small(R), 0.14f, Num.Smooth(6, 40, R)) * Wade; return Num.Lerp(wade, Num.Lerp(1, 1.08f, Num.Smooth(2, 8, R)), Afloat * Num.Smooth(0.1f, 0.35f, R)); } }
     /// <summary>0 its feet reach the ground .. 1 it swims in deep water; shoaling water slows it down before it finds its feet.</summary>
     float Afloat => Swims ? Num.Smooth(1.1f, 2.4f, Depth / R) : 0;
     bool Swims => Depth > 1.1f * R && Depth < 1e8f /* in space there is no water */;
     /// <summary>A long straight swim gathers way in five seconds, the more the smaller the body (web: cruise in js/farsea.js). Goes by the speed it has now, so a guest's PC guesses the same; a turn, a stop or a bite takes it away.</summary>
     /// <summary>How much of the extra way for the long hauls between towns a swimmer gathers: none where the hunt is for boats close by (chapter 7).</summary>
     public float Haul = 1;
-    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float small = Num.Smooth(0.45f, 1.1f, R), top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * small + Haul * 2.1f * Num.Smooth(4, 20, R) * (1 - Num.Smooth(30, 150, R)) /* too big for the first island, and the next town is 2 km off */); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
+    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float small = Num.Smooth(0.25f, 0.95f, R), top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * small + Haul * 2.1f * Num.Smooth(4, 20, R) * (1 - Num.Smooth(30, 150, R)) /* too big for the first island, and the next town is 2 km off */); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
     /// <summary>Radii a second a giant (above 276 m, up to the end of the continents) walks on dry land at most. The stages' laws give it 2.6 there: with a heavy body's one step a second no leg reaches so far, its feet slid. A swimmer has no feet on the ground and is free of it.</summary>
     public const float GiantPace = 1.75f;
     /// <summary>0 dry, 1 chest deep.</summary>
@@ -199,8 +199,8 @@ public sealed partial class Monster
     /// <summary>The most steps a second at a full walk, the web version's (js/monster.js, a.stride: 7.5 radians a second).</summary>
     public const float StepsMost = 2.39f, StepsHeavy = 1.05f;   // small, and heavy: 7.5 and 3.3 radians a second
     /// <summary>Metres covered by one full stride (two steps).
-    /// The web version's (js/monster.js a.stride, js/kaijuAnim.js "cadence"), which the owner calls perfect: 2.4 steps a second at R 1, 2.0 at R 1.5, 1.2 at R 4, 1.1 at R 12, 0.8 at R 50. At half its pace the steps are shorter.</summary>
-    public float StrideLength => MathF.Min((In.Run ? 6.6f : 5.3f) * R /* a quick little one steps more often, not farther (web: lock in js/kaijuAnim.js): at R 0.3 3.6 steps a second instead of 2.4 */, MathF.Max(Num.Tau * (Num.Lerp(1.5f, 0.44f, Heavy) + 0.2f / MathF.Max(1.1f, R)) / (2 - Heavy) * R, 2 * Speed / (Num.Lerp(StepsMost, StepsHeavy, Heavy) * (In.Run ? 1.25f : 1)))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
+    /// The web version's (js/monster.js a.stride, js/kaijuAnim.js "cadence"), which the owner calls perfect: 2.4 steps a second at R 1, 2.0 at R 1.5, 1.2 at R 4, 1.1 at R 12, 0.8 at R 50. At half its pace the steps are shorter. The two on two legs step quicker at a walk while they are smaller than R 8: 3.1 a second at R 1, 1.4 at R 4 (DEEPMAW), 3.4 and 1.5 (FERROX); with the longer step they hung in the air for a sixth to a third of it.</summary>
+    public float StrideLength => MathF.Min((In.Run ? 6.6f : Species == Species.Ferrox ? 3.8f : Species == Species.Deepmaw ? Num.Lerp(3.9f, 4.2f, Num.Clamp01((R - 0.4f) / 0.6f)) /* a walk on two legs has always a foot on the ground: no step longer than the legs reach, only a run flies. From R 8 up the steps are shorter than this anyway (BodyChecks) */ : 5.3f) * R /* a quick little one steps more often, not farther (web: lock in js/kaijuAnim.js): at R 0.3 3.6 steps a second instead of 2.4 */, MathF.Max(Num.Tau * (Num.Lerp(1.5f, 0.44f, Heavy) + 0.2f / MathF.Max(1.1f, R)) / (2 - Heavy) * R, 2 * Speed / (Num.Lerp(StepsMost, StepsHeavy, Heavy) * (In.Run ? 1.25f : 1)))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
     /// <summary>How hard it comes down, 0..2. A giant's speeds are all large, so for him the height he fell counts, in his own size: a leap is 2, a step down the shelf or off a swallowed island next to nothing.</summary>
     float Hard { get { float fell = Vy * Vy / (2 * Growth.Gravity(R) * R); return MathF.Min(2, Num.Lerp(-Vy / 10, 2.3f * fell * fell, Num.Smooth(6, 40, R))); } }
@@ -231,12 +231,13 @@ public sealed partial class Monster
     /// <summary>How far from the middle of the body Takes can say yes, without the size of the thing.</summary>
     public float Wide => MathF.Max((1.35f * R + 0.5f * Growth.Small(R)) * (snap > 0 ? 1.4f : 1) + 0.375f * R, 1.05f * R + 0.08f * Growth.Small(R));
     /// <summary>Whether head and hands reach a thing of this size there. A small one takes what is near it, as in the web version (js/monster.js, eatEntities: a full circle of 1.35 R and half a metre): all round, so nobody has to aim; the bite key reaches farther in front.
-    /// From R 6 to 20 this gives way to the place before the jaws alone. torn: flesh and rubble have to be fetched with the jaws (that SKRITCH steals flesh is its trait). share: a guest online guesses its meals a little closer (core/Net/WorldSim.cs).</summary>
+    /// From R 8 to 24 this gives way to where the head gets by turning: 1.25 R ahead, 1.15 R beside, nothing behind (the web's giants take 1.65 R all round). torn: flesh and rubble have to be fetched with the jaws (that SKRITCH steals flesh is its trait). share: a guest online guesses its meals a little closer (core/Net/WorldSim.cs).</summary>
     public bool Takes(float x, float z, float size, float share = 1, bool torn = false)
     {
         float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), dx = x - X, dz = z - Z, jx = dx - s * 0.45f * R, jz = dz - c * 0.45f * R, jaw = 0.6f * share * (0.95f * R + 0.12f * Growth.Small(R)) + size; if (jx * jx + jz * jz < jaw * jaw) return true; if (torn) return false;
-        float small = 1 - Num.Smooth(6, 20, R); if (small <= 0) return false; float d = MathF.Sqrt(dx * dx + dz * dz), front = d < 1e-4f ? 1 : (dx * s + dz * c) / d, round = Num.Smooth(-0.7f, 0.35f, front);   // the whole reach up to 70 degrees to either side
-        float far = (1.35f * R + 0.5f * Growth.Small(R)) * Num.Lerp(1, snap > 0 ? 1.4f : 1, round) + MathF.Min(0.5f * size, 0.375f * R); return d < far * share * small;
+        float small = 1 - Num.Smooth(8, 24, R), d = MathF.Sqrt(dx * dx + dz * dz), front = d < 1e-4f ? 1 : (dx * s + dz * c) / d, round = Num.Smooth(-0.7f, 0.35f, front);   // the whole reach up to 70 degrees to either side
+        float far = (1.35f * R + 0.5f * Growth.Small(R)) * Num.Lerp(1, snap > 0 ? 1.4f : 1, round) + MathF.Min(0.5f * size, 0.375f * R), big = (1.15f + 0.1f * MathF.Max(0, front)) * R * Num.Smooth(-0.6f, -0.15f, front) + MathF.Min(0.5f * size, 0.375f * R);
+        return d < Num.Lerp(big, far, small) * share;
     }
     /// <summary>It takes nothing (a film runs): with the wide reach of a small one, whoever walked past in a closing scene was swallowed, after the chapter's sums were made.</summary>
     public bool Fasts;

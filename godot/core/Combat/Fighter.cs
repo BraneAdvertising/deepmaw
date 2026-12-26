@@ -6,6 +6,8 @@ namespace Deepmaw.Core.Combat;
 public enum Attack : byte { None, Chomp, Quick, Blow, Throw,
     /* a smaller one in its jaws, to be swallowed when Hold is over; always in Phase.Hold, the prey has Holder */ Seize }
 public enum Phase : byte { Reach, Hold, Recoil }
+/// <summary>With what somebody was hurt, for the tables.</summary>
+public enum Move : byte { Bite, Quick, Blow, Throw, Ward, Clash, Ram, Sweep, Ray, Stomp, Blast }
 
 /// <summary>The line of a heat ray in this step, for the picture and for the city.</summary>
 public struct Beam { /* Wall: a house stops it */ public bool Lit, Wall; public float X, Y, Z, ToX, ToY, ToZ, Width, Length; public int Level, Hit; /* the aim one step before, for the pictures between */ public float Yaw0, Pitch0; }
@@ -21,6 +23,8 @@ public sealed class Fighter
     public bool Braced;
     /// <summary>0..1: a rival announces its big attack (it stands and shows it before it comes); for the pose.</summary>
     public float Warns;
+    /// <summary>Seconds it stands open after a miss or a bite into a guard; seconds of fury after getting up (Openings.cs). Counter: the attack under way is an answer into an opening. String: how many blows of a player's string so far.</summary>
+    public float Bare, Fury; internal bool Counter; public int String;
     /// <summary>The last hard hit, for the picture: how many so far, where it struck, how hard (1 = a full bite), and the way it pushed. Not for rays, which burn all the time.</summary>
     public int Hurts; public Part HurtPart; public float HurtForce, HurtDx, HurtDz;
     /// <summary>Held, and quick hands can still get out: more than SeizeHope taps a second nobody does, and then the screen does not ask for them. hold: how long the jaws stay shut.</summary>

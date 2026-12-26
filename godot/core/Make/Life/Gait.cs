@@ -107,6 +107,14 @@ public sealed class Mover
     /// <summary>By how much a hip must come down for its foot to reach.</summary>
     static float Short(Leg l, V hip, V ankle) { float r = 0.985f * l.Length; V d = hip - ankle; float flat = d.X * d.X + d.Z * d.Z, high = MathF.Sqrt(MathF.Max(0.05f * r * r, r * r - flat)); return d.Y - high; }
     static V Land(V p, Func<float, float, float> ground) => p with { Y = ground(p.X, p.Z) };
+    float pace, idle, lift; Func<float, float, float> flat; float floor;
+    /// <summary>For one whose place somebody else decides (a body of the physics, another computer): it is there now and looks that way, on ground of this height; the legs find the steps that go with it. After a leap it stands anew.</summary>
+    public void Follow(float dt, V at, float heading)
+    {
+        if (dt <= 0) return; flat ??= (x, z) => floor; float way = heading - Heading; way -= MathF.Tau * MathF.Round(way / MathF.Tau); V ahead = new(MathF.Sin(heading), 0, MathF.Cos(heading)); float dx = at.X - X, dz = at.Z - Z, far = MathF.Sqrt(dx * dx + dz * dz), v = (dx * ahead.X + dz * ahead.Z) / dt; if (!set || far > 0.5f * Beast.Length + 2 * Gait.Hurry(Beast) * dt || MathF.Abs(at.Y - floor) > Beast.Length) { set = false; v = far = way = pace = 0; Heading = heading; }
+        float least = 0.03f * MathF.Sqrt(Gait.G * MathF.Max(0.05f, Beast.Hip)); pace += (MathF.Max(0, v) - pace) * (1 - MathF.Exp(-10 * dt)); if (pace < least) pace = v < least ? 0 : pace; floor = at.Y; idle = pace > 0 ? 0 : idle + dt; Does = idle > 1.5f ? Doing.Look : Doing.None;
+        lift += ((Beast.Way == Way.Fly && !Beast.Hen && pace > 0.35f * Gait.Cruise(Beast) ? 0.6f * Beast.Span : 0) - lift) * MathF.Min(1, 2.5f * dt); Deep = floor + Beast.Middle + lift; float turn = way / dt; V to = new(MathF.Sin(Heading + way), 0, MathF.Cos(Heading + way)); X = at.X - to.X * pace * dt; Z = at.Z - to.Z * pace * dt; Step(dt, pace, turn, flat);
+    }
     void Begin(Func<float, float, float> ground, V ahead)
     {
         Height = ground(X, Z); for (int i = 0; i < feet.Length; i++) { V s = Beast.Legs[i].Sole; feet[i] = new Foot { Down = true, Spot = Land(new V(X + ahead.Z * s.X + ahead.X * s.Z, 0, Z - ahead.X * s.X + ahead.Z * s.Z), ground) }; feet[i].From = feet[i].Spot; }

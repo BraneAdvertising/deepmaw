@@ -35,7 +35,7 @@ public partial class FightStage : Node
         if (scene == "move")
         {
             /* the hero's own special blow against one that stands there: --who=gormaul --act=throw|ray|dash|bite */
-            string act = Main.Arg("act", "bite"); P.GuardYaw = MathF.Atan2(dx, dz); b[P.Id].Chomps = act == "throw" && hit < 0 ? Tuning.ThrowEvery - 1 : b[P.Id].Chomps; P.In.AimPitch = 0; if (act == "ray") { P.In.Breath = t is > 1.5f and < 3.2f; return; } if (t < 1.5f || hit >= 0) return; hit = t; if (act == "dash") { P.In.Dash = true; P.In.MoveX = MathF.Sin(P.In.AimYaw); P.In.MoveZ = MathF.Cos(P.In.AimYaw); } else P.In.Bite = true; return;
+            string act = Main.Arg("act", "bite"); P.GuardYaw = MathF.Atan2(dx, dz); b[P.Id].Chomps = act == "throw" && hit < 0 ? Tuning.ThrowEvery - 1 : b[P.Id].Chomps; if (act == "throw" && hit < 0) { b[P.Id].String = 2; b[P.Id].BitAt = w.Time; } /* the third of GORMAUL's string */ P.In.AimPitch = 0; if (act == "ray") { P.In.Breath = t is > 1.5f and < 3.2f; return; } if (t < 1.5f || hit >= 0) return; hit = t; if (act == "dash") { P.In.Dash = true; P.In.MoveX = MathF.Sin(P.In.AimYaw); P.In.MoveZ = MathF.Cos(P.In.AimYaw); } else P.In.Bite = true; return;
         }
         if (scene == "aim")
         {

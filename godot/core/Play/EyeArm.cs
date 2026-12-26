@@ -12,7 +12,8 @@ public sealed class EyeArm
     public float Base { get; private set; } public float More { get; private set; } = 1; public float Key { get; private set; } = 1; public float Room { get; private set; } = 1;
     /// <summary>Without the walls; with them.</summary>
     public float Arm => Base * More * Key; public float Full => Arm * Room; float calm; bool begun;
-    public static float Frame(float r) => 4.8f * r + 5.5f * Growth.Small(r);
+    /* the distances of the web version as they are while one plays: 10.5, 8.5, 7.2, 6.6, 6.2, 6 R at R 1, 2, 4, 8, 20, 300 (docs/PORT_MEASURES.md, gap 3) */
+    public static float Frame(float r) => 5.9f * r + 5.2f * Growth.Small(r);
     /// <summary>The next Step begins anew, without a way there.</summary>
     public void Cut() => begun = false;
     /// <param name="r">radius of the hero</param><param name="zoom">the player's own</param><param name="more">what fights and leaps ask for, 1 = nothing</param>

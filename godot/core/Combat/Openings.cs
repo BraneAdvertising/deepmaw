@@ -1,0 +1,68 @@
+using System;
+using static Deepmaw.Core.Combat.Tuning;
+
+namespace Deepmaw.Core.Combat;
+
+/// <summary>
+/// What makes a fight turn. Who strikes and misses, or bites into a guard, stands open for a moment: the answer to it hits harder and staggers. Who gets up after a fall throws the other one back and is furious for some seconds.
+/// Before this (`test/fight -- duels`) the lead never changed in 77 of 100 duels, and whoever fell first won 9 of 100.
+/// </summary>
+public sealed partial class Brawl
+{
+    /// <summary>What an answer into an opening is worth, how long it staggers, how far it throws; seconds an attacker stays open beyond its own recoil.</summary>
+    public static float CounterShare = 1.6f, CounterDaze = 0.55f, CounterPush = 4, OpenMore = 0.2f;
+    /// <summary>Getting up: seconds of fury and what a hit is then worth; how far around it (radii) the others are thrown back, how hard, how long they are dazed.</summary>
+    public static float FuryTime = 7, FuryShare = 1.25f, RiseFar = 2.6f, RisePush = 6, RiseDaze = 0.7f;
+    /// <summary>Health after the first fall; after later ones Tuning.UpHealth.</summary>
+    public static float FirstUp = 0.7f;
+    /// <summary>Duel only, a computer against a person: what its hits are multiplied by on each level (Match sets Edge from it), and what those of the person are by hero, so that four ways to play are worth the same. Fitted with `test/fight -- duelfit`.</summary>
+    public static readonly float[] DuelEdge = { 1.56f, 1.68f, 1.08f, 1.045f }, HeroEdge = { 0.52f, 1.01f, 0.82f, 1.07f }, /* of a rival by its species */ RivalEdge = { 0.8f, 1, 0.98f, 1.38f }; public float Edge = 1; public bool Duel;
+    /// <summary>Duel only: the bigger the two are, the longer a hold locks the one who was hit first, so the same rival won 17 of 100 at R 1 and 72 at R 20. At R 1, 8, 20, 100 and beyond.</summary>
+    static float SizeEdge(float r) { float x = MathF.Log2(MathF.Max(1, r)); return x < 3 ? Num.Lerp(1.5f, 0.93f, x / 3) : x < 4.32f ? Num.Lerp(0.95f, 0.72f, (x - 3) / 1.32f) : Num.Lerp(0.72f, 0.87f, Num.Clamp01((x - 4.32f) / 2.32f)); }
+    /// <summary>Duel only: from the fourth minute on every hit counts for more, up to that much in the seventh: it is fought out, not waited out.</summary>
+    const float LateShare = 0.7f;
+    /// <summary>A leap into a guard breaks it: dazed that long.</summary>
+    public static float RamDaze = 0.8f;
+
+    /// <summary>It struck past its foe: open until it has got its balance back.</summary>
+    static void Opens(Fighter a, float seconds) => a.Bare = MathF.Max(a.Bare, seconds + OpenMore);
+    /// <summary>Is this hit an answer into an opening? Used up by it.</summary>
+    bool Answers(Fighter a, Fighter v)
+    {
+        if (v.Bare <= 0 || v.Down > 0 || v.Safe > 0 || !Open) return false; v.Bare = 0; v.StunFree = 0; Counters[a.M.Id & 63]++; w.Emit(EventKind.Counter, v.M.X, v.M.ChestY, v.M.Z, a.M.R, a.M.Id, v.M.Id); return true;
+    }
+    /// <summary>Answers that hit an opening, by who gave them.</summary>
+    public readonly int[] Counters = new int[64];
+    /// <summary>Up again, and not to be trifled with.</summary>
+    void Rises(Fighter a)
+    {
+        var m = a.M; a.Fury = FuryTime; a.Rest = 0; if (!Open) return;
+        for (int i = 0; i < n; i++)
+        {
+            var o = f[i]; if (o == null || o == a || !o.M.Alive || o.Down > 0 || o.Safe > 0 || o.M.Air || Mates(a, o)) continue; float dx = o.M.X - m.X, dz = o.M.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > RiseFar * m.R + 0.7f * o.M.R || o.M.R > 1.7f * m.R) continue;
+            if (o.Attack != Attack.None && o.Victim == m.Id) End(o); o.StunFree = 0; Daze(o, RiseDaze); float k = RisePush * MathF.Min(m.R, o.M.R) * Heft(m.R / o.M.R) / Growth.Inertia(o.M.R); o.M.KnockX += dx / d * k; o.M.KnockZ += dz / d * k;
+        }
+    }
+
+    /// <summary>Seconds a rival shows its blow longer to a person: to see a claw go up, to understand it and to choose takes 0.3 to 0.45 s, and up to R 14 whoever took 0.4 was bitten all the same. The better ones give nothing.</summary>
+    static float ForEyes(Fighter a, Fighter v) => !a.Computer || v.Computer ? 0 : a.Skill.Wit < 0.5f ? 0.08f * (1 - 0.8f * Num.Smooth(14, 45, a.M.R)) /* a giant is slow enough */ : 0;
+
+    // ---------------------------------------------------------------- four ways to use the same key
+    /// <summary>Seconds after which a player's string of blows starts again from the first.</summary>
+    const float StringGap = 4;
+    /// <summary>What a player's key does this time: GORMAUL strikes, strikes and throws; FERROX punches and then closes its press; the other two bite. (Rivals choose by Style.Blows.)</summary>
+    bool Strikes(Fighter a)
+    {
+        if (a.M.Species is not (Species.Gormaul or Species.Ferrox) || !(a.Parts.ArmLeft(true) || a.Parts.ArmLeft(false))) return false; return a.M.Species == Species.Gormaul ? a.String % 3 < 2 : a.String % 2 == 0;
+    }
+    /// <summary>SKRITCH bites short and hard from the side or from behind: that much more than from the front.</summary>
+    public const float FlankShare = 1.4f, SkritchHold = 0.75f;
+    static float Flank(Fighter a, Fighter v) { if (a.M.Species != Species.Skritch) return 1; float dx = a.M.X - v.M.X, dz = a.M.Z - v.M.Z; return MathF.Cos(Num.AngDiff(v.M.Yaw, MathF.Atan2(dx, dz))) < 0.4f ? FlankShare : 1; }
+    /// <summary>DEEPMAW swallows what it tears off: that share of what it cost the other one heals it.</summary>
+    public const float Feeds = 0.1f;
+
+    /// <summary>What is left of a ray against another monster, by distance in reaches: whoever runs gets away singed, not felled. FERROX's carries farther, that is its way of fighting.</summary>
+    static float RayNear(Fighter a, float reaches) => a.M.Species == Species.Ferrox ? 1 - 0.55f * Num.Smooth(3, 6.5f, reaches) : 1 - 0.8f * Num.Smooth(1.8f, 4.5f, reaches);
+    /// <summary>What a guard held towards it leaves of a ray.</summary>
+    const float RayGuard = 0.35f;
+}

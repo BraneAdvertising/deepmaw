@@ -15,7 +15,7 @@ fat: thick, chubby, plump, stout, bulky, obese, pudgy, chunky
 thin: skinny, slim, slender, narrow, lanky, lean
 # stuff
 wooden: wood, oaken, oak, pine, ~wicker, ~bamboo
-stone: rocky, ~concrete, ~brick, granite, ~sand
+stone: rocky, ~concrete, ~brick, granite
 metal: metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome
 golden: gold, gilded
 glass: glassy
@@ -25,7 +25,8 @@ paper: ~cardboard, papery, origami
 woollen: wool, woolen, woolly, knitted, ~cloth, ~fabric, ~leather, ~furry, ~fluffy, ~fur, felt, ~velvet, ~silk
 marble: marbled
 clay: ~ceramic, ~china, ~porcelain, earthen, terracotta
-crystal: diamond, jewelled, jeweled, ~gemstone
+sand: sandy
+crystal: jewelled, jeweled, ~gemstone
 chocolate: 
 cheese: cheesy
 # states
@@ -35,12 +36,12 @@ wet: soaked, soaking, dripping, damp, soggy, drenched, moist
 electric: electrified, charged, sparking, electrical, live
 sticky: gooey, gluey, slimy, gummy, tacky
 slippery: soapy, oily, greasy, slick, slippy, buttered
-glowing: shining, luminous, neon, bright, radiant, magic, magical, illuminated
+glowing: shining, luminous, neon, bright, radiant, illuminated
 broken: smashed, shattered, wrecked, ruined, cracked, crushed, demolished
 rusty: rusted, corroded
 old: ancient, antique, vintage, shabby, worn, rotten, weathered, battered, patched
 # living
-angry: furious, mad, grumpy, fierce, evil, cross, raging
+angry: furious, mad, grumpy, cross, raging
 friendly: happy, smiling, cheerful, laughing, kind, joyful
 sleeping: sleepy, tired, drowsy, asleep, snoring
 flying: winged, airborne, soaring
@@ -54,4 +55,4 @@ spotted: spotty, dotted, speckled
 inflated: inflatable, puffy, swollen, bouncy, blown-up
 melted: melting, molten
 # not yet: the player is told so
--: royal, fancy, elegant, ornate, plain, simple, square, round, boxy, cubic, majestic, kingly, decorated, luxurious, posh, stylish, short, twisted, spiral, bent, crooked, leaning, crumpled, dented, wrinkled, sad, crying, unhappy, surprised, shocked, scared, bread, gingerbread, wax, bone, ivory, straw, dirty, dusty, muddy, invisible, haunted, ghostly, musical, fast, slow, quick, loud, quiet, heavy, light-weight, soft, hard
+-: royal, fancy, elegant, ornate, plain, simple, square, round, boxy, cubic, kingly, decorated, luxurious, posh, stylish, short, twisted, spiral, bent, crooked, leaning, crumpled, dented, wrinkled, bread, gingerbread, wax, bone, ivory, straw, invisible

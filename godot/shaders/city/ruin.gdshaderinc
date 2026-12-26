@@ -25,10 +25,10 @@ uniform float window = 0.0;   // one for all that falls
 #else
 instance uniform float window = 0.0;   // 0: shut, 1: open
 #endif
-// A tube from the eye to the hero is cut out of everything the house has: front, floors, rooms. It ends just before the hero, so that what is behind it stays.
-bool in_window(vec3 v, vec3 to, vec2 pixel) {
-	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d), there = max(smoothstep(0.86, 1.1, length(v - d * t) / window_wide), smoothstep(far - 0.55 * window_wide, far - 0.15 * window_wide, t));
-	there = 1.0 - window * (1.0 - there); return there < 1.0 && there <= grain(pixel);
+// A tube from the eye to the hero is cut out of everything the house has. It opens and shuts like the iris of an eye, not in dots, and ends just before the hero, so that what is behind it stays.
+// How far from the middle of the tube a point is, 1 = at its edge; over 9: behind the end of the tube.
+float from_window(vec3 v, vec3 to) {
+	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d); return t > far - 0.35 * window_wide ? 10.0 : length(v - d * t) / max(window_wide * window, 0.001);
 }
 #endif
 varying vec3 mp; varying flat vec3 ln; varying vec4 what;
@@ -88,10 +88,22 @@ void fragment() {
 #ifdef MASK
 	ALBEDO = vec3(0.0); EMISSION = vec3(9.0, 0.0, 9.0); SPECULAR = 0.0;   /* to count what falling parts cover (--mask=1) */
 #endif
-#ifdef FALLS
-	if (!IN_SHADOW_PASS && (before_falling(VERTEX, FRAGCOORD.xy) || in_window(VERTEX, (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, FRAGCOORD.xy))) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
-#endif
+#if defined(WINDOW) || defined(FALLS)
+	if (window > 0.0) {
+		vec3 to = (VIEW_MATRIX * vec4(window_to, 1.0)).xyz; bool room = k >= 2 && k <= 7 || k == 12; float e;
+		if (room) {   /* rooms go by whole storeys and a little before the front, so that no shards of them hang at the rim; what is left of them is dull and does not catch the eye */
+			float y = mp.y - 0.1 * ln.y, dy = (floor(y / 3.5) + 0.5) * 3.5 - mp.y; e = from_window(VERTEX + (VIEW_MATRIX * vec4(0.0, dy, 0.0, 0.0)).xyz, to) / 1.15; float dull = window * smoothstep(3.0, 1.5, min(e, 2.9)); ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.3, 0.6, 0.1))) * vec3(0.62, 0.6, 0.58), 0.8 * dull); }
+		else { e = from_window(VERTEX, to); float rim = smoothstep(1.09, 1.0, e); ALBEDO *= 1.0 - 0.75 * rim; EMISSION *= 1.0 - rim; }
+		bool away = false;
 #ifdef WINDOW
-	if (!IN_SHADOW_PASS && in_window(VERTEX, (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, FRAGCOORD.xy)) discard;   /* last of all, as above */
+		if (window > 0.3) {   /* a balcony on the far side: its wall is drawn from outside only, and it would hang in the air */
+			vec2 q = abs(mp.xz) - 0.5 * house.xy; if (max(q.x, q.y) > 0.04) { float c = cos(house_turn * 1.5707963), s = sin(house_turn * 1.5707963); vec3 o = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz; vec2 eye = vec2(c * o.x - s * o.z, s * o.x + c * o.z);
+				away = q.x > q.y ? eye.x * sign(mp.x) < 0.5 * house.x : eye.y * sign(mp.z) < 0.5 * house.y; } }
+#endif
+		if (!IN_SHADOW_PASS && (away || e < 1.0 + 0.03 * (grain(FRAGCOORD.xy) - 0.5))) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
+	}
+#endif
+#ifdef FALLS
+	if (window <= 0.5 && !IN_SHADOW_PASS && before_falling(VERTEX, FRAGCOORD.xy)) discard;   /* where no window is: story chapters with walls of their own */
 #endif
 }
