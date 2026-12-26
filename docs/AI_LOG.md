@@ -8827,3 +8827,30 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **game:** everybody on board sits, drives, crouches on a deck or hangs (SurvivalGame.cs); panes are let down once somebody is inside (MakerView.cs); ropes are drawn. `--friends=3` puts test players beside the first (core/Modes/Maker/Rides.cs), `--side=4` looks at a ride from beside it.
 - **Film:** docs/art/port/maker7_ride.mp4 (31 s at true speed, 1280 x 720, one take, seed 25 of 180), all four played by test players: pickup truck with a driver and three in the bed, the passenger types "banana skin" (it slips) and "ball" (thrown), they get out, "big flying carpet", one is shaken off, the rest rises over it. Looked at in 29 single pictures. Seen: of the driver only the head shows, for the body of a made car is solid; the carpet passes through the monster's back while it rises; a person of the crowd walks through the picture close to the eye.
 - **Tests:** `modes seats` 11 pass, hands 7, things 6 (before the last changes to the picture and to cars; seats again after the cab: pass). Not run on this state: core, make, whole modes suite, fight, story, scale, city, net_test, same. Balance not measured. Made people (a clown) stand in their places, their legs cannot bend. "giant flying carpet" gives a giant and not a carpet (words).
+
+### Effects lane, step 30 (2026-12-26): the ray, the powers of all four, hits, fire, steps, typed deeds
+**Goal (lead):** effects to 8 or more, the ray first (a pale blue bar in the owner's film); then the other species' powers, hits and blood, fire and smoke that last, dust of steps, effects of typed deeds; no dearer than now; films, one blind judge a round. h33/join9 86fd1320 was a fast-forward.
+**Result: 8 is NOT reached.** One reader each, stills only, so half a point means little. Overall marks:
+| | before | round 1 | round 2 | round 3 |
+|---|---|---|---|---|
+| ray, deep one / robot / ape / rat | 4 / 5 / 5.5 / 5.5 | 6 / 6 / 6.5 / 6 | 6.5 / 6.5 / 7 / 6.5 | 6.5 / 6.5 / 7 / 5.5 |
+| stomp ape / rat | - | - | 5.5 / 5 | 7 / 6.5 |
+| dash of the ape | - | - | 4.5 | 6 |
+| sweep of the robot | - | - | 4 | 4.5 |
+| bites | - | - | 2 | 3.5 |
+
+In round 2 the bite film showed no hit at all (staging). After round 3 I changed what the judge named (mouth glow, first flash, wider soot, sweep, bites, stomp dust): NOT judged again.
+**Ray** (`shaders/fx/ray.gdshader`, `RayView.cs`, `Fx.RayAt`): was light only, which before a bright street is a pale bar; now it also hides what is behind it. Deep one: beating core, three strands wound round it, torn skin. Robot: needle, discs, rails. Ape: molten lumps under dark crust. Rat: forked lightning, no beam. It lights the ground beneath (one decal, no new lamp), strikes with a burst, boils the air, and cuts one continuous glowing groove (`Carve`, grows with the ray, one mark for each straight piece).
+**Powers** (`FxPowers.cs`, new `shaders/fx/swoosh.gdshader`): each species out of its own element. Stomp: cracks with corners that cool to black. Dash: two burning tracks. Sweep: a drawn arc. Before: dust only.
+**Hits:** flash, lines along the blow, spit and chips, dust from under the feet; clash and counter have a flash. Blood untouched (dark, the owner's word).
+**Fire:** warm ground under up to 10 fires, flames of uneven height, more smoke, half a minute of smouldering. **Steps:** by ground (street, earth with grass, sand, snow, wet) and size.
+**Typed deeds** (`FxDeeds.cs`): one look for each verb, element and colour from its object. Hook `Maker.Seen` in core/Modes/Maker/Told.cs (rules unchanged), wired in SurvivalGame.cs; Stage.cs hands over the snow.
+**Cost** (this machine, no graphics card, alone): ray 0.32 ms mean and 0.67 longest (before 0.30 and 0.81); tank R 2 0.26 and 0.63; sweep 0.28 and 1.66; dash of the rat 0.37 and 1.58; a stomp has one picture of 2.5 to 3.2 ms. The powers cost more than before, when they were nearly nothing. What the new shaders and decals cost a real card is NOT measured.
+**Not seen:** steps on sand, earth, snow and in rain; deeds in a real Survival night (only in demo/states.tscn --only=deeds1,deeds2,deeds3); smouldering; no-flashing option; motion as such.
+**Last change, after the marks:** the light under the ray was a hard oval (named by all three judges); now a wide band without an edge, and the lamp has its strength back (0.32 ms mean, 0.61 longest). Seen in two pictures of the deep one only; the sheets still show the oval.
+**Tests:** build 0 errors, loose PASS, fight 104 passed. make alone: 130 passed, 2 FAILED (horse backflip, snake twerk; both known from 621fd83d). modes: 84 passed, 2 FAILED (meadow duels 57/52/31 %, doubling 1.66 at R 16); 86fd1320 without this work gives the same two with the same numbers (I stopped that run after both had shown). fight and modes ran on a state shortly before the last look changes, with films beside them. core, city, same, net, story, scale, perf, sound, quality not run.
+**What remains:** bites and the robot's sweep are the weakest (3.5 and 4.5 before the last changes); slabs that stand up out of a stomp's cracks; dust at the first touch of a house (build lane); a fourth judge for the state of now.
+**Pictures:** docs/art/port/fx_step30_ray_before_after.jpg (left old, right new, for the beam and for the fires), fx_step30_powers.jpg, fx_step30_deeds.jpg.
+
+### Effects lane (2026-12-26): h33/join9 (8954128d) merged into h33/fx after step 30
+Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one film of the ray in the real game: no errors, effects 0.39 ms mean, 0.87 longest. No other tests on the merge.
