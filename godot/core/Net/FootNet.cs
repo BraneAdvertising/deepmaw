@@ -43,7 +43,7 @@ public sealed partial class WorldSim
         {
             int s = _walk[p.No]; if (s < 0 || s >= inputs.Length) continue; PlayerInput q = inputs[s]; Voted(s, (q.Buttons & Yes) != 0); if (Frozen) { q.MoveX = q.MoveZ = 0; q.Buttons = 0; } Wish(p, q, _keys[p.No]); Crafts(p, q, _keys[p.No]);
             bool Press(int key, int k) { bool now = (q.Buttons & key) != 0 && (_keys[p.No] & key) == 0 && _tick - _pressed[p.No, k] > 18; if (now) _pressed[p.No, k] = _tick; return now; }   // a lost packet must not make two flares of one key
-            if (Craft != null && Press(Guard, 0)) Craft.HandsOver(p); p.WantUse = Press(Sweep, 0); p.WantFlare = Press(Atomic, 1); p.Holds = (q.Buttons & Sweep) != 0; _keys[p.No] = q.Buttons;
+            p.WantUse = Press(Sweep, 0); p.WantFlare = Press(Atomic, 1); if (p.WantFlare && Craft != null && Craft.HandsOver(p)) p.WantFlare = false; /* at the helm with somebody along it gives the helm away */ p.Holds = (q.Buttons & Sweep) != 0; _keys[p.No] = q.Buttons;
         }
     }
     /// <summary>What a key means on foot: run, crouch (the key that dives), jump or bite to throw oneself aside. The rest is not guessed.</summary>

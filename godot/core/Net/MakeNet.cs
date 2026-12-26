@@ -16,7 +16,7 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte PMake = 21; private enum It { Text, Made, Broke, Gone, Felt, No, On, Tie, Loose } public const int MakerCard = 4; /* on a card: a maker; 8 and the species: that monster */
+    private const byte PMake = 21; private enum It { Text, Made, Broke, Gone, Felt, No, On, Tie, Loose, Did } public const int MakerCard = 4; /* on a card: a maker; 8 and the species: that monster */
     /// <summary>the rules of the maker's mode, null in every other mode</summary>
     public Maker? Craft { get; private set; }
     /// <summary>the game: things are worked out on another thread, a phrase takes up to a tenth of a second; tests wait for it</summary>
@@ -78,6 +78,7 @@ public sealed partial class WorldSim
             V foot = b.Stand.At; _things.Add(b.Id); _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Made, B = _tick, C = b.Id, D = m.By + 1 | m.Nth << 3 | (own ? 0 : m.Nth) << 7 | (m.Raw ? 2 : m.Planned ? 0 : 1) << 11, E = unchecked((int)(m.Planned ? m.Seed : b.Thing.Seed)), F = Q(foot.X), G = Q(foot.Y), H = Q(foot.Z), I = Turn16(MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z)), J = (int)(m.Age * 1000) });
         }
         k.Came.Clear(); foreach (var (id, first, own, force) in k.Things.Broken!) { _things.Remove(id); _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Broke, B = _tick, C = id, D = first, E = Bits(own.X), F = Bits(own.Y), G = Bits(own.Z), H = Bits(force) }); foreach (Body b in k.Things.All) if (b.Piece && b.Id >= first) _things.Add(b.Id); } k.Things.Broken.Clear();
+        foreach (Done o in k.Dones) if (!o.By.Piece && o.By.Thing.Deeds?.IndexOf(o.Deed) is >= 0 and int nth) _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Did, B = _tick, C = o.By.Id, D = nth, E = (o.To?.Id ?? -1) + 1, F = Q(o.At.X), G = Q(o.At.Y), H = Q(o.At.Z), I = Turn16(MathF.Atan2(o.Way.X, o.Way.Z)), J = (int)(Math.Clamp(o.Way.Y, -1, 1) * 1000) }); k.Dones.Clear();
         Bound(k); _went.Clear(); foreach (int id in _things) if (k.Things.Find(id) is not { Gone: false }) _went.Add(id); _went.Sort(); foreach (int id in _went) { _things.Remove(id); _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Gone, B = _tick, C = id }); }
         for (; _felt < k.Deeds.Count; _felt++) { Felt f = k.Deeds[_felt]; int id = -1; foreach (Maker.Made m in k.All) if (m.Word == f.Word) id = m.Body.Id; _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Felt, B = _tick, C = f.Who, D = (int)f.What, E = (int)(f.Power * 1000), F = f.Word == "caught" ? -2 : id }); }
     }
@@ -149,6 +150,7 @@ public sealed partial class WorldSim
                 case It.Broke: k.Falls_(e.C, e.D, new V(Bits(e.E), Bits(e.F), Bits(e.G)), Bits(e.H)); break; case It.Gone: if (k.Things.Find(e.C) is { } b) b.Gone = true; _laid.Remove(e.C); break;
                 case It.Felt: if (view - e.B < 2 * NetConst.Rate && k.Deeds.Count < 4096 && (uint)e.C < (uint)World.Monsters.Count) { string word = e.F == -2 ? "caught" : ""; foreach (Maker.Made m in k.All) if (m.Body.Id == e.F) word = m.Word; k.Deeds.Add(new Felt(World.Time, e.C, (Effect)Math.Clamp(e.D, 0, (int)Effect.Watch), word, e.E / 1000f)); } break;
                 case It.On: k.Sits(e.C, e.D - 1, new V(Bits(e.E), Bits(e.F), Bits(e.G)), Bits(e.H), e.I - 1); if (e.D == 0 && k.Things.Find(e.C) is { } free) Here(free, e.B); break; case It.Tie: if (k.Things.Find(e.C) is { } ta && k.Things.Find(e.D) is { } tb && (uint)e.E < (uint)_ropes.Length) { k.Bind(ta, tb, Plan.Line(_ropes[e.E], unchecked((uint)e.F))); k.Ties[^1].Long = Bits(e.G); } break; case It.Loose: foreach (Maker.Tie t in k.Ties) if (t.A.Id == e.C && t.B.Id == e.D) t.Gone = true; k.Ties.RemoveAll(static t => t.Gone); break;
+                case It.Did: if (view - e.B < NetConst.Rate) { float yaw = e.I * (Num.Tau / 65536), up = e.J / 1000f, flat = MathF.Sqrt(MathF.Max(0, 1 - up * up)); k.Did(e.C, e.D, e.E - 1, new V(NetConst.At(e.F), NetConst.At(e.G), NetConst.At(e.H)), new V(MathF.Sin(yaw) * flat, up, MathF.Cos(yaw) * flat)); } break;
                 case It.No: if (OnFoot + e.C == Own) Denied = ((Refused)Math.Clamp(e.D, 0, (int)Refused.Far), World.Time); break;
             }
         }
