@@ -284,6 +284,8 @@ Fight in town with falling houses (`--scene=town`, 60 s, before 4 runs, after 6;
 | hit | 31 % of 26 | 23 % of 35 |
 | tearing | 65 % of 26 | 36 % of 44 |
 
+**Own steps, counted anew (26 December).** The table above flatters the steps: the ruler credited everything else with 9 dB of stepping back, whether it did or not, and left out the ground and the crack that belong to the footfall. One picture after the foot lands, with what has really stepped back: 86 % of 98 buried before, 30 % of 99 now (R 12, 20, 32, 60, `tools/port/sound/buried.py`; the same R gives the same fight). For a quarter of a second rubble, engines and sirens give way 6 dB to the hero's foot, and it lands 2.6 dB heavier in the thick of a fight. What still lies over it are bites, hits and the rival's cries, as it should be. Price: bite into the rival buried 32 % of 75 instead of 21 % of 70.
+
 The bite into the rival did not get better: hit, ray and cry of the same blow lie over it, and 1 LU more on it changed nothing.
 
 ### Near and far, ground and flesh, inside and outside
@@ -311,6 +313,14 @@ The line calls `sound.Speech`: `Hear(who, pcm, count, hz)`, `Place(who, mouth, r
 
 Measured with four free spoken lines (CC0, `tools/snd_src/free/say_*`, not in the game), by comparing band envelopes with the original (1 = untouched; a short version of STOI of our own, `tools/port/sound/speech.py`): voice in the world 0.99; radio 0.91 just out of reach, 0.88 at four times, 0.77 at 18 times the reach.
 In a real match, all other sound with it (`tools/port/sound/talk.sh`, then `heard.py`; a recording without voices scores 0.27 to 0.32 there): in town 0.76 to 0.84, beside a rival of the own size 0.80 to 0.84, beside two giants of R 60 in battle 0.72 to 0.78 (0.53 to 0.71 before the hole). The first numbers written here, 0.17 to 0.69, came from a ruler that did not follow the voice when it makes up for lost time. Sample: docs/art/port/sound_43_voice_and_radio.ogg.
+
+### Players who are monsters: their voices
+
+`sound.Speech.Beast(who, species, R)`, null for a person; `SoundSpeech.Plain` turns it off for this listener; the speaker never hears it. Worked out live in `core/Sound/BeastVoice.cs`, no recordings.
+- **Size:** pitch and formants together, smooth: DEEPMAW 1.17 times the natural pitch at R 0.2, 0.90 at 1, 0.58 at 20, 0.51 at 100. The larger, the more weight under 200 Hz. From about R 5 the town answers, dull and late (0.3 s to 1 s, later the larger and farther).
+- **Species:** FERROX is a vocoder of 13 bands on a buzz, then a pipe of steel; DEEPMAW a mouth full of water that opens and closes; GORMAUL cords that beat unevenly and a chest; SKRITCH no chest, much scratch.
+- **Words:** a band of the plain voice (900 to 3900 Hz) stays in, more of it the larger the monster. Likeness to the original as above (`speech.py`): FERROX R 4 0.69, SKRITCH R 0.4 0.65, DEEPMAW R 1 / 20 / 100 0.83 / 0.65 / 0.65, GORMAUL R 20 0.64. In a match with all its noise, near: 0.45 to 0.58; beside a battle of giants 0.52 to 0.57 (without a voice 0.3).
+- 10 to 12 ms late, 0.65 ms a picture for one voice at most. Sample: docs/art/port/sound_45_monster_voices.ogg with its order in the .txt (`tools/port/sound/beasts.sh`).
 
 ### Any thing at all: by its stuff and size
 
