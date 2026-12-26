@@ -10122,3 +10122,14 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **Tests on this state:** core 1045 passed, 0 failed; city ALL GOOD; same all passed; loose PASS. programs.sh Low PASS (0 of 73 pictures waited) before the walk was changed. Not run: make, modes, fight, story, net_test. The walk was looked at in single pictures only, not as a film.
 - **Open:** faces with depth (nose, lids), hands, posture and idle life, more builds and ages, one BODY for both.
 - **Pictures:** docs/art/port/city66_street_folds.jpg (above before, below now), city67_street_walk_run.jpg.
+
+## 2026-12-26 14:12 UTC: version 11 sent, first join after it
+
+(The entry headed 13:22 UTC was written at 13:08 UTC.)
+
+- Version 11 = 67aa9a0b. Windows as one setup file (NSIS, solid LZMA, 384,098,426 bytes; unpacked again and compared: 70 of the 71 files identical, README.txt adapted to the installer on purpose), sent to the owner. Never run on a real Windows PC (wine does not work on this machine).
+- itch.io: page of the owner, restricted by password. Channels `windows` and `mac`, version 11, pushed with butler 15.32.0, both "completed", both hidden until the owner unhides them. The key is a network secret of the environment; butler gets a made-up BUTLER_API_KEY.
+- Tests of the package: title 6 of 6, Free Play 12 of 12, Survival 3 of 3, Story 3 of 3, 13 chapters without an error, Mac build passes its check (409,740,114 bytes, 146 entries, never started on a Mac). Long story test 80/0. The other long tests are still running.
+- The GitHub project is still public: this session may not change repository settings; the owner has the steps.
+- Joined after version 11: ui 4ca73402, fx 1fb2c4bc, build 9868c50f, modes 993ffb03, online 52f404a8 (README: ours kept), story 8b870cb5, sea 5aadbe35, pc db927a46, nature 74653f2e (its own mark says "do not join yet"; the lane finishes it), fight 9a6a949f, late edd0cfc8 (the hero seems to float over the new fields in its picture; sent back), city 50894731. Not joined: ultra ba45bd68, same lines as nature; the lane merges.
+- Checked on the join: build 0 errors, shaders 104 odd 0, sums stored. NOT run yet: gate, long tests, programs.
