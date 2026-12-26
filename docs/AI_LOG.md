@@ -9092,3 +9092,11 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Regions** seen in a picture: desert, jungle, dark rock; autumn and ice not yet.
 - **"A good player doubles in at most 1.5 times the web's time", 1.64 at R 512: not mended.** 24 seeds from R 256, skill 0.6: e43d2c60 has a middle of 22 s for R 512 to 1,024 without a rival eaten, this state 24 s (web 67). Runs are either quick or one long fight (up to 268 s, a rival near 75 to 96 %, digesting 6 to 9 %); a rival was eaten in 7 of 24 before and 11 of 24 now, which may be chance. With 12 matches the middle falls on one side or the other. Food is not short. The middle over all runs, which the check takes, was not worked out for the 24, and pacecheck was not run again on this state.
 - **Tests:** test/scale all passed, test/same 0 FAIL, Lead and Telling checks passed. Not run on this state: whole godot/test, modes, story, net_test, programs.sh.
+
+## 2026-12-26 08:25 UTC (h33/late): white monsters mended; a landmark for 600 m
+
+- **Fault of a join, in h33/join9 and in my push of 07:59:** `kaiju_skin.gdshader` did not compile (max and mix swapped when two lanes' lines met), so every monster with that hide was white. Mended in 8af5c983; tools/port/all_shaders.sh PASS. The C# tests do not see such a fault.
+- **Chain of five burning cones** off the first island (`Isles.Stir`, `Herds.Chain`; 4 to 7 km away in seeds 1 to 6), each larger than the last (300 to 730 m), always smoking, to be eaten from R 250 to 600. Picture `chain.jpg`. New food: sums anew.
+- **Storm front at 10 km: not done.** The cyclones are now twice as high and darker, with more lightning, but the one picture taken for it does not show one. Look not judged.
+- **Tests:** SeaChecks (one new), test/scale and test/same after storing the new sums, net_test only "lands", all shaders. Not run: whole godot/test, modes (the pace has new food round R 250 to 600), story, programs.sh, cost.
+- **Next:** storm front, coast with a city at dusk (2 km), ice shelf (5 km), the curve of the Earth at night (20 to 30 km).
