@@ -9934,3 +9934,12 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 ## 2026-12-26 (13:22 UTC) Port, lead session: version 11 for the owner, frozen here
 - **The owner wants to play today** ("Yes I'm eager to test today"). Version 11 = this state (join9 after 37a41e14): full gate now, then the package for Windows and Mac with all long checks. Work of the lanes goes on but not into version 11, only repairs.
 - README for both: joining by code, Hunted, talking (Settings, Voice; V; Enter), Maker.
+
+## 2026-12-26, h33/ui, after the last judge: hidden monsters, the sign at cover, sums that agree (not for version 11)
+- **Goal (lead):** a monster inside the picture but behind a house gets its sign, the nearer before the far one (alone in Survival and Maker; Hunted stays without); a small sign at the thing that hides; parts on the end page that add up.
+- **Hidden monster** (`GameLink.Hidden`, `SignBoard`, `HudState.Mark.Behind/Near`): a house between the eye and both head and body; a third of a second of patience against blinking. One that is seen has no sign, as before. With friends nothing changed.
+- **Cover** (`ShelterView.Sign`, `Hud.DrawHide`): an eye with a line through it and "Hides you" on the nearest wall or car that hides, never over the person, while crouching.
+- **End page** (`EndResult.Agree`): storeys are counted by the rules apart from things eaten, so they stand with the buildings ("Storeys eaten"); what no part knows are "other things". The 1,284 the judge saw were numbers of the demo page; that page adds up now too.
+- **Tests:** interface demo all PASS with two new checks (sign for the hidden one and the order; sums). A film of Survival, 70 s, looked at in 13 pictures: both monsters had a sign in every one of them.
+- **Seen and left:** beside a car that lies behind the person in the picture there is no "Hides you", because its only place would be on the person. In two pictures a hint lies over the name of a far monster.
+- **Not verified:** the same in the Maker, on a real card, not judged again. Core, modes, story, fight, net_pages not run (nothing in core/ changed by me; join9 merged before it).
