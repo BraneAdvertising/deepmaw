@@ -8681,3 +8681,8 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **Open:** typing on a controller (only the wheel); the name "Maker" is provisional; the single word not understood is not marked.
 - **Not tested:** the end page (never seen), Play again, two and three monsters, the interface demo and the other test sets after this change, the Hunt page with five entries at 768 x 432 (picture taken, not looked at).
 - Stopped here by order of the lead (limit on usage).
+- **Stopped here on the lead's word (usage limit), 04:00 UTC. Done:** all of the above is pushed; modes suite on this state 86 PASS, 0 FAIL.
+- **Open:** flying only 4 % and throwing only 0 % of nights (wished: at least 5); traps and walls/lures 42 % (wished: under 40).
+- **Open:** Grow, Shrink, Become, Sleep, Wake, Hide, Clean, Paint, Open, Build, Eat, Carry do nothing in the world; Wish.Company; things that wait for one do not look like it.
+- **Open:** the penguin's tail sinks into the ground in the make suite (also on join9); four phrases understood wrongly (entry before this one).
+- **Not tested:** sound of the deeds by ear, balance with the staring; fight on this state, story, scale, city, net_test, same.
