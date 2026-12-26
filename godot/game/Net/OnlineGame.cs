@@ -168,7 +168,7 @@ public partial class OnlineGame : Node3D
     public VoiceLine? Voice { get; private set; }
     private void Voices()
     {
-        if (Voice != null || Rules == null) return; AddChild(Voice = new VoiceLine { Send = d => { if (_h != null) _h.Speak(d); else _g?.Speak(d); }, Say = (team, s) => _h != null ? _h.Say(team, s) : _g?.Say(team, s) ?? false, Heard = () => _h != null ? _h.Heard : _g?.Heard, Read = () => _h != null ? _h.Read : _g?.Read, Making = () => Walk?.Maker != null,
+        if (Voice != null || Rules == null) return; AddChild(Voice = new VoiceLine { Send = d => { if (_h != null) _h.Speak(d); else _g?.Speak(d); }, Say = (team, s) => _h != null ? _h.Say(team, s) : _g?.Say(team, s) ?? false, Heard = () => _h != null ? _h.Heard : _g?.Heard, Read = () => _h != null ? _h.Read : _g?.Read, Making = () => Walk?.Maker != null, Sound = () => (Walk?.Sound ?? Tale?.Sound ?? _sound)?.Speech, Reach = s => { if (Rules is not { } q || Me < 0 || (uint)s >= (uint)q.Roster.Length || q.Roster[s].Actor is not (>= 0 and var a)) return Talk.Gone; float R(int k) => k < _w.Monsters.Count ? _w.Monsters[k].R : 0; return Talk.Reach(a >= WorldSim.OnFoot, Me >= WorldSim.OnFoot, R(a), R(Me)); },
             Name_ = s => Rules is { } q && (uint)s < (uint)q.Names.Length && q.Names[s] is { Length: > 0 } n ? n : $"Player {s + 1}", Place = s => Rules is { } q && (uint)s < (uint)q.Roster.Length ? q.Roster[s].Actor is var a && a >= WorldSim.OnFoot ? q.Foot is { } f && a - WorldSim.OnFoot < f.People.Count && f.People[a - WorldSim.OnFoot] is var p ? new Vector3(p.X, p.Y + 1.6f, p.Z) : null : a >= 0 && a < _w.Monsters.Count && _w.Monsters[a] is var m ? new Vector3(m.X, m.Y + 0.9f * Growth.ModelHeight * m.R, m.Z) : null : null });
     }
     private void Play(float dt)
