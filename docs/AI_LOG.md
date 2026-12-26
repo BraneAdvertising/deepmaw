@@ -9982,3 +9982,15 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 **Sheet:** `docs/art/port/fx_step42_low_pit.jpg`: above before, below now.
 **Checks:** build 0 errors, loose PASS. No shader changed since all_shaders PASS (step 41). Core, fight, city NOT run: no rule touched.
 **Not verified:** pits beside walls on the higher levels, two stomps after each other on Low, a guest online (the pit follows the one the camera belongs to), no reader.
+
+## 2026-12-26 - Effects lane, step 43 (branch h33/fx): the slow pictures of step 42 explained, a giant's pit beside walls
+
+**Goal (lead):** no mesh of a broken thing built on the spot in Fx.Fall; look at a giant's pit beside a wall on High.
+**Correction to step 42, my mistake:** no such mesh is built in a match. Nothing in the game calls Fx.Break (only the test scene StatesDemo). I had read the cause off the code and not measured it. So nothing was moved to another thread.
+**What it was:** in Fx.Fall only the chips of trodden street things run. In ten more films of the same scene (FERROX R 14, Low) the slow picture came in some and not in others, each time in another part. `--parts=1` now also says how long the thread was ready but had no core (Linux, /proc/thread-self/schedstat): "trodden" 3.78 ms, of it 3.57 waiting; "sparks and pieces" 4.28 ms, of it 3.98 waiting. The software drawing of the films takes all cores. Longest pictures of the last five films: 5.03, 2.20, 1.71, 1.66, 7.47 ms.
+**NOT explained:** one picture in the fifth film, "towers" 6.76 ms, no compiling, no memory, no waiting shown. Without `--parts=1` a film is a little faster: measuring itself costs.
+**So:** the limit of 1.5 ms cannot be proved or refuted on this machine; it needs a real PC.
+**Changed:** `FxPowers.cs`, `Fx.cs`, `FxParts.cs`: only the measuring (every part its own start, from 1 ms on). Nothing drawn differently.
+**Pit beside walls on High (own eyes, GORMAUL R 10, FERROX R 14, two films):** walls hide it properly, no holes in houses. Fault: a street tree inside the rim stays at the height of the road, over the bowl.
+**Sheet:** `docs/art/port/fx_step43_pit_walls.jpg`.
+**Checks:** build 0 errors, loose PASS. No shader and no rule changed; all_shaders, core, fight, city NOT run.
