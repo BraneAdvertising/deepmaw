@@ -243,7 +243,7 @@ public sealed class Ruin
         {
             for (int i = 0; i < n; i++)
             {
-                float x = Num.Lerp(x0, x1, g.Range(0.25f, 0.75f)) * W, z = Num.Lerp(z0, z1, g.Range(0.28f, 0.72f)) * D, w = g.Range(0.7f, 2.2f), d = g.Range(0.7f, 1.8f), k = g.Range(0.9f, 2.4f), y = top * tall; if (!Under(x, z, y)) continue;
+                float x = Num.Lerp(x0, x1, g.Range(0.25f, 0.75f)) * W, z = Num.Lerp(z0, z1, g.Range(0.28f, 0.72f)) * D, w = g.Range(0.7f, 2.2f), d = g.Range(0.7f, 1.8f), k = g.Range(0.9f, 2.4f), y = top * tall; if (!Under(x, z, y) || !Under(x - 0.7f * w, z, y) || !Under(x + 0.7f * w, z, y) || !Under(x, z - 0.7f * d, y) || !Under(x, z + 0.7f * d, y)) continue;   /* half of it over the hole: it has gone down with the room */
                 Box(x - w, y - 0.3f, z - d, x + w, y + k, z + d, i == 0 ? Face.Trim : Face.Metal, Face.Metal); if (i == 0) Box(x - w * 0.4f, y + k, z - d * 0.4f, x - w * 0.4f + 0.12f, y + k + 4.5f, z - d * 0.4f + 0.12f, Face.Metal, Face.Metal);
             }
         }

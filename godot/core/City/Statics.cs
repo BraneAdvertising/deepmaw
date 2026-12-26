@@ -80,7 +80,7 @@ public static class Statics
     }
 
     /// <summary>Seconds a house of which n rooms are about to go gives notice before it falls: the bigger, the longer.</summary>
-    public static float Notice(int n) => Math.Clamp(0.3f + 0.075f * MathF.Sqrt(n), 0.45f, 1.2f);
+    public static float Notice(int n) => n < 60 ? 0.2f + 0.03f * MathF.Sqrt(n) /* loose ends: nothing hangs for more than half a second */ : MathF.Min(0.43f + 0.06f * (MathF.Sqrt(n) - 7.7f), 1.2f);
     /// <summary>The same for one that something large ran into: it buckles at once.</summary>
     public static float Buckle(int n) => Math.Clamp(0.15f + 0.012f * MathF.Sqrt(n), 0.2f, 0.5f);   // the lead, Dec 25: nothing hangs longer than about a second and a half
 }
