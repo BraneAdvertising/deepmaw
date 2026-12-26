@@ -9507,6 +9507,13 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Also:** a full lobby at 768x432 had its buttons outside the window: now smaller as a whole. A computer without a private address (straight in the net) is found too.
 - **Tests:** test Code 6 passed (4000 addresses there and back; all 92000 single slips told; 3576 of 3834 swapped neighbours told); interface demo all PASS; net_pages code (new, two real programs) and feast all passed; net_door all passed.
 - **Not verified:** two real computers, a real router, typing the code with a gamepad, IPv6 (has no code, the address still works).
+
+## 2026-12-26 10:33 UTC, h33/ui: third blind judge
+- **Marks (one reader, 18 stills, small windows, some of them older than the last changes):** play 7 (was 6), text entry 7.5 (7), end pages 7 (7), menu, friends and settings 6.5 (friends alone 5). **8 is not reached.**
+- **Mended after it, not judged:** "Caught" read like a defeat; whoever plays the monster read "Hunted"; one task stood in two lines; the charge of the Maker had no name; "again" at the last phrase; hints name the rival and the power; the same thing said twice on the end pages; Start says that it does not wait.
+- **Open from it:** the list of buttons in the lobby mixes role, voice and exit; nothing in Survival shows what counts as cover; the descriptions in the menu are small.
+- **Tests, final state:** test (core) 1045 passed, 0 failed; interface demo all PASS; net_pages code, signs, hunted: . Not run in this round: modes, fight, story, make (no rules changed except the new JoinCode).
+- **Addition (10:41 UTC):** the line of tests above lacks a result for net_pages: code and signs passed; hunted had been cut off by my time limit, run again alone on 721ddf72: all passed.
 ### Modes lane: a newcomer's first wish always does something one sees (2026-12-26, 09:14 to 10:05 UTC)
 - **Goal (lead):** every first wish has a visible effect on the monster within 8 s and can always be paid. Merged h33/join9 dfd375a3 (conflicts in Maker.cs and Nature.cs: Price as there with the newer numbers; who sits at the helm steers, a made driver as well).
 - **core/Modes/Maker/Moment.cs (new):** the newest thing gets its moment: the monster notices it, hurries to it (Survival.cs: Rush), and when they meet the thing's nature decides: small life clings to its leg and is shaken off, large life stops it, points hurt, cloth and nets tangle it, tall and heavy stops its head, heavy and low fells it, round and flat rolls away under its foot, hard and small stubs its toe, all else is sniffed at and kicked away; what falls on it hits its nose. Only when the older rules have not already done something. One line on screen says what came of it.
