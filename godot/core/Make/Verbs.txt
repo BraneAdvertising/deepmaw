@@ -230,3 +230,9 @@ go, travel, journey: Go
 let out, let go, release, set free: Drop
 breathe: Blow Foe
 sit, sit down, crouch, perch: beat=0.2 bob=0.01
+blow, puff air: Blow of=air
+blow away, blow over, blow off: Blow Foe of=air
+blow up, go off: Burst
+bang, thump, pound, smash, stomp on, stamp on, ram, bash: Hit Foe
+shut out: Guard Maker
+sweep away, wipe away, brush away, shove away, wash away: Push Foe
