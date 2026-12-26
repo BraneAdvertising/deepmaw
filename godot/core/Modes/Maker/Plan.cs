@@ -41,8 +41,8 @@ public sealed class Plan
     /// <summary>They take their places on the first thing: the helm only if they were told to.</summary>
     void Aboard(Phrase b, int n, bool drives) { var t = Seats[0].Thing; var l = Making.Nature.Of(t).Places; for (int i = 0; i < l.Count && n > 0 && Seats.Count < Most + 2; i++) { if (l[i].How is Grasp.Take or Grasp.Hang && Seats.Count > 1 || l[i].How == Grasp.Take || l[i].Post == Post.Helm != drives || Seats.Exists(s => s.Place == i)) continue; var s = Make(ref b, MathF.Max(0.6f, 0.6f * t.Size.Length)); Seats.Add(new(b, s, l[i].At, 0, 0, -1, i)); n--; } }
 
-    /// <summary>Words that run into the time limit of a pattern (Rx) count as not understood: a box comes.</summary>
-    public static Plan Of(string text, uint seed, float beast = 2.2f) { text = Rx.Short(text); try { return Whole(text, seed, beast); } catch (RegexMatchTimeoutException) { return Of(new Phrase("box", new Making.Wish(), 0.2f, 0.5f, 1, false, "That was too tangled for me. Say it more simply?"), seed); } }
+    /// <summary>What the words become. No clock has a say in it (Rx): the same words, the same thing, on every computer.</summary>
+    public static Plan Of(string text, uint seed, float beast = 2.2f) => Whole(Rx.Short(text), seed, beast);
     static Plan Whole(string text, uint seed, float beast)
     {
         var p = new Plan(seed); string raw = Rx.Replace(text.Trim().ToLowerInvariant(), @"\s+", " ").TrimEnd('.', '!', '?'), q = p.Places(raw); if (q != raw) text = q; p.Read(text, q, beast); if (p.Thing == null) return p; p.Fit(p.Thing); if (p.seats > 1 && p.Thing.Alive == null && Making.Nature.Of(p.Thing).Places.FindAll(static h => h.How is Grasp.Sit).Count is var had && p.First.Wish is { Stretch: null } w && p.seats > 2 && p.Thing.Size.X < 1.1f && p.Thing.Size.Z > 1) { /* a bike for three is longer than others */ var f = p.First with { Wish = w with { Stretch = new V(1, 1, 1 + 0.3f * (p.seats - 1)) } }; var t = p.Make(ref f); p.Fit(t); p.First = f; p.Seats[0] = p.Seats[0] with { Said = f, Thing = t }; }
