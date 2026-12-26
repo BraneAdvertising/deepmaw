@@ -8884,3 +8884,25 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 **Checks:** build 0 errors; `tools/port/loose.sh` PASS; six films on Low without errors, all effects together 0.09 to 0.19 ms on average, 0.39 ms at most (software card). First version was too strong and looked like a box at R 4 and 12 by day: strength about halved, edge made round.
 
 **Not verified:** the movement and the 0.3 s fading by eye (single pictures only); a wall in front (people in front do cover it, a wall goes through the same depth test); the sight job on High after the last change; a real card; a real online round; no blind judge.
+
+## 2026-12-26 - Effects lane, step 32 (branch h33/fx): bites
+
+**Goal (lead):** bites (3.5 before) must read from the player's own camera: the prey gives way, pieces and spit along the pull, a short contact at the teeth, the shake throws something, marks stay; by size of prey and by species.
+
+**Found:** a bite out of something too large for one mouthful (`EventKind.Nibble`: car, bus, person) had no effect at all, the head did not move and the prey stood still. And whatever flew stayed hidden behind the biter's own back.
+
+**Changed:**
+- `godot/game/Fx/FxBites.cs` (new): the teeth meet (short light, lines, spit), a piece comes off (sheet metal, glass, sparks, cloth, wood by kind) thrown past the biter's outline, the head's shake throws drops or sparks to the side it swings to, the tear at the end flies one way along the pull (no star of light any more). `Tugs`: a car is lifted at the bitten end and swung out from behind the biter, a person is carried up at the jaws; ONLY drawn, the rules do not know of it. Made ready at loading (the first bite took 6.4 ms before).
+- `core/Body/Mover.Eat.cs` (fight lane's file): `Snap`, the head goes down, shuts, hauls, shakes, comes up; picture only. `Mover.Grip.cs`: `Biting`, `Spot` to ask where the teeth are.
+- `game/Kaiju/KaijuView.cs`, `shaders/kaiju_skin.gdshader`: up to three bite marks per body, two rows of teeth and a torn middle, follow the skin, heal in 90 s, dark by the owner's rule.
+- `game/Street/CrowdView.cs`: asks `Tugs` for cars and people. `shaders/fx/flesh.gdshader`: red flesh darker, it shone in the sun. `Fx.cs`: a bitten hit sits between the teeth. `FxGame.cs`: strip `--what=bite --prey=person|car|bus|rival --foe=`.
+- Sheet `docs/art/port/fx_step32_bites.jpg`: DEEPMAW bites GORMAUL, SKRITCH bites FERROX, DEEPMAW a car, DEEPMAW a person; six stills each.
+
+**One blind reader (six stills in a row):** DEEPMAW on GORMAUL 7, SKRITCH on FERROX 5, car 4, bus 4, person 1. AFTER it I changed: star of light at the tear gone, cars lifted and swung out, person carried up. NOT judged again. The mark for the person came from a film that began after the bite (my fault in the staging), so it says little.
+
+**Tests:** build 0 errors; city 50 passed; core 1008 passed; loose PASS; fight 100 passed, 4 FAILED (species 38 to 68 %, pairs up to 84 %, company 47/46/47 s, grab 0 more times). The same four with the same numbers on the merge 9ddebde4 without this step: they come with join9.
+
+**Cost:** effects 0.19 to 0.28 ms on average in the bite films, longest 0.35 to 1.8 ms (software card).
+
+**Not verified:** movement by eye, a real card, online guests (a guest gets Nibble by its own way: not tried), GORMAUL and FERROX biting a rival, marks on SKRITCH's fur, High and Low apart from the films' High.
+**Open:** the bus still hides its bitten end behind the biter; no plate stays in the teeth when a robot is bitten.
