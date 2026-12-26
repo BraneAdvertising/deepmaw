@@ -12,7 +12,7 @@ public sealed class FarCars
     readonly World w; readonly One[] all = new One[Most]; readonly Herd[] herds = new Herd[3]; readonly Rng dice = new(0xca12u); readonly Dictionary<int, Dictionary<(int, int), List<int>>> ends = new(); public int Count { get; private set; }
     public FarCars(Node3D parent, World world)
     {
-        w = world; var box = new Aabb(new(-6e4f, -200, -6e4f), new(1.2e5f, 2000, 1.2e5f)); var paint = Surfaces.Mat("street/car"); for (int k = 0; k < 3; k++) herds[k] = new Herd(parent, "CarsOfTheIsles" + k, box, Most, k == 2 ? 3 : 1.7f, new Mesh[] { CarShapes.Make(k, paint, 1), CarShapes.Make(k, paint, 2) }, new[] { 60f, 3 }, new[] { 14, Most }, 40) { ShadowFrom = 15 };
+        w = world; var box = new Aabb(new(-6e4f, -200, -6e4f), new(1.2e5f, 2000, 1.2e5f)); var paint = Surfaces.Mat("street/car"); for (int k = 0; k < 3; k++) herds[k] = new Herd(parent, "CarsOfTheIsles" + k, box, Most, k == 2 ? 3 : 1.7f, new Mesh[] { CarShapes.Make(k, paint, 1), CarShapes.Make(k, paint, 2), CarShapes.Make(k, paint, 3) }, new[] { 60f, 18, 3 }, new[] { 14, Most, Most }, 40) { ShadowFrom = 15 };
         for (int i = 0; i < Most; i++) all[i].Kind = i % 9 == 4 ? 2 : i % 4 == 1 ? 1 : 0;
     }
     static (int, int) Key(float x, float z) => ((int)MathF.Round(x / 4), (int)MathF.Round(z / 4));
