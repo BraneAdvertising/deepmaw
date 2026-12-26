@@ -14,7 +14,7 @@ public sealed partial class SoundSpeech : Node
     sealed class Person { public readonly SpeechLine Line = new(); public AudioStreamPlayer3D World; public AudioStreamPlayer Set; public AudioStreamGeneratorPlayback ToWorld, ToSet; public Vector3 Mouth; public float Reach = 40, Walls, LookAt, Inside; public bool Radio, Known, Plays; public double Asleep; }
     readonly Dictionary<int, Person> people = new(); readonly float[] plain = new float[4096], radio = new float[4096]; readonly Vector2[] pairs = new Vector2[4096]; readonly SoundView view;
     /// <summary>Somebody can be heard, 0..1: music and roars step back a little.</summary>
-    public float Now { get; private set; }
+    public float Now { get; private set; } float wait;
     public SoundSpeech(SoundView v) { view = v; Name = "Speech"; }
 
     /// <summary>Samples of one voice, -1..1, one channel, 8000 to 48000 a second, blocks of any length as they arrive.</summary>
@@ -26,7 +26,7 @@ public sealed partial class SoundSpeech : Node
     public void Ends(int who) { if (people.TryGetValue(who, out var p)) p.Line.Ends(); }
     public void Leaves(int who) { if (people.Remove(who, out var p)) { p.World?.QueueFree(); p.Set?.QueueFree(); } }
     /// <summary>For the screen: does this person speak, and by radio?</summary>
-    public (bool Speaks, bool Radio) Is(int who) => people.TryGetValue(who, out var p) ? (p.Line.Talking, p.Line.OnAir) : default; public string State(int who) => people.TryGetValue(who, out var p) ? p.Line.State : "";
+    public (bool Speaks, bool Radio) Is(int who) => people.TryGetValue(who, out var p) ? (p.Line.Talking, p.Line.OnAir) : default; public string State(int who) => people.TryGetValue(who, out var p) ? p.Line.State + (p.Plays ? $" dry {p.ToWorld.GetSkips()} {p.ToSet.GetSkips()} free {p.ToWorld.GetFramesAvailable()} {p.ToSet.GetFramesAvailable()}" : "") : "";
     Person Of(int who) { if (people.TryGetValue(who, out var p)) return p; if (people.Count >= Most) return null; return people[who] = new Person(); }
 
     /// <summary>Once a picture, by SoundView. at: the listener's body (without one the ear).</summary>
@@ -42,7 +42,7 @@ public sealed partial class SoundSpeech : Node
             }
             most = MathF.Max(most, l.Heard); Play(p, dt);
         }
-        Now = Mathf.MoveToward(Now, MathF.Min(1, 3 * most), dt / (most > Now ? 0.15f : 0.8f));
+        /* down in a tenth of a second; between two sentences it waits, then it comes back so slowly that one hears no pumping */ float to = MathF.Min(1, 3 * most); wait = to >= Now - 0.02f ? 0.7f : wait - dt; if (to > Now) Now = MathF.Min(to, Now + dt / 0.1f); else if (wait <= 0) Now = MathF.Max(to, Now - dt / 2.5f);
     }
     void Air(SpeechLine l, float way, Person p)
     {
