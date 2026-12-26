@@ -7,7 +7,7 @@ uniform sampler2D hurt_skin : source_color, filter_linear_mipmap_anisotropic; un
 uniform float bump = 0.89; uniform float glow = 1.0; uniform vec3 colour : source_color = vec3(0.2, 0.9, 1.0); uniform float machine = 0.0;
 uniform vec3 blood_dark = vec3(0.2, 0.008, 0.008); uniform vec3 blood_pale = vec3(0.46, 0.05, 0.035); uniform vec3 blood_fat = vec3(0.62, 0.42, 0.30); uniform float repaint = 0.0; // core/Body/Blood.cs; the pictures of the wounds are painted red, repaint 1 gives them the colour of who is hurt
 uniform vec4 teeth_at[3]; uniform vec3 teeth_on = vec3(0.0); // marks of a bite (KaijuView.Marks): place in the model and one over the reach; how fresh
-uniform float hurt : hint_range(0, 1) = 0.0; uniform float charge : hint_range(0, 1) = 0.0;
+uniform vec3 grip_rim = vec3(0.0); /* a rim of its own colour while two are at close quarters: two dark bodies were one mass (KaijuView.Edge) */ uniform float hurt : hint_range(0, 1) = 0.0; uniform float charge : hint_range(0, 1) = 0.0;
 #include "res://shaders/kaiju_lens.gdshaderinc"
 #include "res://shaders/kaiju_flesh.gdshaderinc"
 #include "res://shaders/kaiju_swallow.gdshaderinc"
@@ -42,5 +42,6 @@ void fragment() {
 	if (look_snow.x > 0.0) { float s_ = 0.5; o.b *= 1.0 - lk_snow(beside * 3.0, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.50 * (1.0 - water.x), c, o.g, s_); }   // it lies on backs and shoulders
 	space_form(c, o.g, o.b, e, UV, w, NORMAL, VIEW);
 	ALBEDO = c; ROUGHNESS = mix(max(body_wet(o.g), 0.46 * small), 0.92, below); METALLIC = o.b; SPECULAR = mix(mix(0.5, 0.14, small * (1.0 - o.b)), 0.12, below) * (1.0 - 0.6 * look_wet.z) /* lamps lay as white paint on a wet back */;   /* the wide shine carries less light: in a low sun the whole flank turned beige and lost its blue */ AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = deep_; EMISSION = e * glow + (1.0 - 0.55 * below) * body_light(VERTEX, c, n, deep_, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX) * mix(0.55, 1.0, smoothstep(0.10, 0.50, o.r)); /* less light of the sky deep in a fold */
+	{ float brim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0); EMISSION += grip_rim * brim * brim * brim * (0.35 + 0.65 * clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y + 0.3, 0.0, 1.0)); }
 	EMISSION += body_drops((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, length(VERTEX)) + body_beads(vec3(beside.x, high, beside.y), (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, length(VERTEX), length(MODEL_MATRIX[1].xyz));
 }
