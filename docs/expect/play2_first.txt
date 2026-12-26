@@ -1,0 +1,217 @@
+# a fish riding a bicycle
+    Understood as: a bicycle, on it a fish; it goes where it likes
+    1x bicycle (1.1 m high, 1.7 m long; paint, rubber): goes 15 m, comes to the monster or it comes to it
+
+# a cat inside a shoebox
+    Understood as: a big box
+    1x box (0.8 m high, 1.1 m long; card, plastic): goes 11 m, comes to the monster or it comes to it
+    1x cat (0.4 m high, 0.7 m long; fur, hide; alive): goes 11 m, comes to the monster or it comes to it
+
+# a dog pulling a wagon full of bricks
+    Understood as: a dog; it pulls wagon full of bricks; beside it stands a cart, in it or on it 3 bricks
+    1x dog (0.8 m high, 1.3 m long; fur, hide; alive): goes 20 m, comes to the monster or it comes to it
+    1x cart (1.2 m high, 3.6 m long; brick, wood): stays where it is
+
+# penguins holding hands in a line
+    Understood as: 6 penguins; they hold hands
+    6x penguin (1.1 m high, 0.4 m long; plume, horn; alive): stays where it is, comes to the monster or it comes to it
+
+# a hippo carrying a suitcase
+    Understood as: a hippo; it carries a suitcase; beside it stands a suitcase
+    1x hippo (1.9 m high, 4.2 m long; hide, glass): goes 2 m, comes to the monster or it comes to it, gone after 4 s
+    1x suitcase (0.5 m high, 0.7 m long; steel, brass): goes 6 m, up to 1.8 m high
+    does: hippo: Carry suitcase x1
+    the monster: Lure by hippo x1
+
+# two canoes tied together with rope
+    Understood as: 2 boxs with a rope | the game says: "together"? Perhaps in this box.
+    2x box (0.3 m high, 0.6 m long; card, rope): goes 9 m, comes to the monster or it comes to it
+
+# a tire hanging from an anchor chain
+    Understood as: a box | the game says: "tire"? Perhaps in this box.
+    1x box (0.4 m high, 0.5 m long; card, plastic): goes 11 m, comes to the monster or it comes to it
+    does: box: Move x38
+    the monster: Watch by box x1; Draw by box x1
+
+# a goose chasing a kite
+    Understood as: a small swan; it chases a kite; beside it stands a kite
+    1x swan (0.6 m high, 1.1 m long; feather, horn; alive): goes 5 m, up to 6.3 m high, comes to the monster or it comes to it
+    1x kite (1.3 m high, 1.3 m long; cloth, wood): goes 2 m, comes to the monster or it comes to it
+    the monster: 
+
+# pigeons perched on a trombone
+    Understood as: a box on a trumpet | the game says: "perched"? Perhaps in this box. Box, but not "pigeons".
+    1x box (0.3 m high, 0.8 m long; brass, card): goes 11 m, comes to the monster or it comes to it
+
+# a snake coiled around a lamppost
+    Understood as: a box, together with a street lamp | the game says: "coiled"? Perhaps in this box.
+    1x box (4.3 m high, 0.9 m long; iron, paint): goes 8 m, comes to the monster or it comes to it
+
+# a stack of pancakes under an umbrella
+    Understood as: an umbrella
+    1x umbrella (1.0 m high, 1.0 m long; cloth, steel): stays where it is, up to 7.0 m high, comes to the monster or it comes to it
+    1x pancakes (0.2 m high, 0.4 m long; china, honey): stays where it is, up to 6.8 m high
+
+# a ladder leaning against a giant pineapple
+    Understood as: a giant pineapple | the game says: Pineapple, but not "ladder against".
+    1x pineapple (2.5 m high, 1.2 m long; fruit, leaf): stays where it is, comes to the monster or it comes to it, gone after 4 s
+    does: pineapple: Move x6
+    the monster: Draw by pineapple x1; Lure by pineapple x1
+
+# a bird nesting in a traffic light
+    Understood as: a traffic light
+    1x traffic light (3.2 m high, 0.5 m long; zinc, plastic): goes 7 m, comes to the monster or it comes to it, breaks after 6 s
+    1x songbird (0.4 m high, 0.6 m long; feather, horn): stays where it is, up to 1.6 m high, comes to the monster or it comes to it, breaks after 4 s
+    does: songbird: Break x1
+    the monster: Trip by traffic light x1
+
+# a hot air balloon that drifts sideways
+    Understood as: a small hot air balloon; it flies; it flies up into the air | the game says: Hot air balloon, but not "sideways".
+    1x hot air balloon (6.5 m high, 4.6 m long; rope, rubber): goes 42 m, up to 12.2 m high, comes to the monster or it comes to it
+    the monster: Draw by hot air balloon x1
+
+# a parrot that flies in a loop overhead
+    Understood as: a big box | the game says: "overhead"? Perhaps in this box. Box, but not "loop".
+    1x box (0.6 m high, 0.9 m long; card, plastic): goes 11 m, comes to the monster or it comes to it
+    1x parrot (0.9 m high, 0.4 m long; rubber, feather): goes 11 m, comes to the monster or it comes to it
+
+# a snowman that starts dripping
+    Understood as: a snowman; it pours out water
+    1x snowman (1.8 m high, 1.6 m long; snow, cloth): goes 7 m, comes to the monster or it comes to it, breaks after 5 s
+    after 1 s 1x water puddle (0.0 m high, 2.8 m long; water): stays where it is, comes to the monster or it comes to it
+    after 4 s 1x water puddle (0.0 m high, 2.7 m long; water): stays where it is
+    does: snowman: Pour water x2
+    the monster: Slide by water puddle x2
+
+# a rocket that lifts off upward
+    Understood as: a rocket; it flies up into the air | the game says: Rocket, but not "upward".
+    1x rocket (7.9 m high, 2.5 m long; hull, brass): goes 1 m, comes to the monster or it comes to it, breaks after 4 s
+    the monster: Draw by rocket x1; Block by rocket x1
+
+# a kangaroo that throws punches at the air
+    Understood as: a big brown rabbit; it throws punches at the sky
+    1x rabbit (0.6 m high, 0.7 m long; fur, hide; alive): stays where it is
+    after 1 s 1x ball (0.2 m high, 0.2 m long; leather, rubber): goes 69 m, up to 2.5 m high, comes to the monster or it comes to it
+    after 2 s 1x ball (0.2 m high, 0.2 m long; leather, rubber): goes 48 m, up to 2.5 m high, comes to the monster or it comes to it
+    after 14 s 1x ball (0.2 m high, 0.2 m long; leather, rubber): goes 18 m, up to 3.0 m high
+    after 15 s 1x ball (0.2 m high, 0.2 m long; leather, rubber): goes 17 m, up to 2.8 m high, comes to the monster or it comes to it
+    after 17 s 1x ball (0.2 m high, 0.2 m long; leather, rubber): goes 14 m, up to 3.2 m high
+    after 18 s 1x ball (0.2 m high, 0.2 m long; leather, rubber): goes 17 m, up to 2.8 m high, comes to the monster or it comes to it
+    does: rabbit: Throw wine glass x13
+    the monster: Crush by ball x3
+
+# a waterfall that pours down from the sky
+    Understood as: a waterfall; it pours out water over the sky
+    1x waterfall (5.5 m high, 5.2 m long; stone, water): stays where it is, breaks after 2 s
+    after 1 s 1x water puddle (0.0 m high, 2.8 m long; water): stays where it is, comes to the monster or it comes to it, breaks after 3 s
+    does: waterfall: Pour water x1
+    the monster: Block by waterfall x1
+
+# a toaster that spits out toast
+    Understood as: a big toaster; it makes toast that comes out now and then
+    1x toaster (0.4 m high, 0.4 m long; steel, plastic): stays where it is
+    after 1 s 1x bread (0.1 m high, 0.3 m long; bread): stays where it is, comes to the monster or it comes to it
+    after 3 s 1x bread (0.1 m high, 0.3 m long; bread): stays where it is
+    after 12 s 1x bread (0.1 m high, 0.3 m long; bread): stays where it is
+    after 15 s 1x bread (0.1 m high, 0.3 m long; bread): stays where it is
+    does: toaster: Drop bread x4
+
+# a glowing jellyfish that drifts upward
+    Understood as: a glowing jellyfish; it flies; it flies up into the air | the game says: Jellyfish, but not "upward".
+    1x jellyfish (1.0 m high, 0.5 m long; water, rubber): goes 29 m, up to 6.5 m high, comes to the monster or it comes to it
+    the monster: Draw by jellyfish x2
+
+# a robot vacuum that sweeps the street
+    Understood as: a steel vacuum cleaner; it sweeps the ground over the street
+    1x vacuum cleaner (1.0 m high, 1.3 m long; steel, rubber): goes 10 m, comes to the monster or it comes to it
+    does: vacuum cleaner: Clean x13
+    the monster: Trip by vacuum cleaner x1
+
+# a fire hydrant that sprays water into the air
+    Understood as: a hydrant; it pours out water over the sky
+    1x hydrant (0.8 m high, 0.4 m long; iron, zinc): goes 24 m, comes to the monster or it comes to it
+    after 1 s 1x water puddle (0.0 m high, 2.8 m long; water): goes 2 m, comes to the monster or it comes to it
+    after 4 s 1x water puddle (0.0 m high, 2.7 m long; water): stays where it is
+    after 7 s 1x water puddle (0.0 m high, 2.7 m long; water): stays where it is
+    after 10 s 1x water puddle (0.0 m high, 2.7 m long; water): stays where it is
+    does: hydrant: Pour water x7
+    the monster: Slide by water puddle x2; Trip by hydrant x1
+
+# a fountain pen that writes letters in the air
+    Understood as: a box | the game says: "air"? Perhaps in this box.
+    1x box (0.4 m high, 0.5 m long; card, plastic): goes 11 m, comes to the monster or it comes to it
+    1x pencil (0.0 m high, 0.5 m long; brass, plank): goes 11 m, comes to the monster or it comes to it
+
+# rusty bathtub
+    Understood as: a rusty bathtub
+    1x bathtub (0.8 m high, 1.8 m long; china, brass): goes 9 m, comes to the monster or it comes to it
+    the monster: Trip by bathtub x1
+
+# giant rubber duck
+    Understood as: a giant rubber duck
+    1x rubber duck (0.9 m high, 1.0 m long; rubber, plastic): goes 11 m, comes to the monster or it comes to it
+    the monster: Draw by rubber duck x2
+
+# tiny wooden sailboat
+    Understood as: a tiny wood sailboat
+    1x sailboat (2.2 m high, 1.7 m long; wood, glass): goes 12 m, comes to the monster or it comes to it
+
+# pink flamingo
+    Understood as: a pink flamingo
+    1x flamingo (1.4 m high, 0.7 m long; feather, horn): stays where it is, comes to the monster or it comes to it, gone after 4 s
+    the monster: Lure by flamingo x1
+
+# frozen pizza
+    Understood as: a big frozen pizza
+    1x pizza (0.1 m high, 0.5 m long; bread, snow): stays where it is, comes to the monster or it comes to it, gone after 4 s
+    the monster: Slide by pizza x1
+
+# cardboard castle
+    Understood as: a tiny paper castle | the game says: paper for "cardboard".
+    1x castle (3.5 m high, 5.6 m long; paper, glass): stays where it is, comes to the monster or it comes to it, breaks after 2 s
+    the monster: Block by castle x4
+
+# bowling ball
+    Understood as: a big ball; it goes about
+    1x ball (0.4 m high, 0.4 m long; leather, rubber): goes 14 m, comes to the monster or it comes to it
+
+# grand piano
+    Understood as: a piano
+    1x piano (1.9 m high, 1.9 m long; lacquer, brass): goes 9 m, comes to the monster or it comes to it
+    the monster: Trip by piano x1
+
+# soda vending machine
+    Understood as: a vending machine | the game says: Vending machine, but not "soda".
+    1x vending machine (1.9 m high, 0.9 m long; paint, iron): goes 6 m, comes to the monster or it comes to it
+    the monster: Draw by vending machine x2; Trip by vending machine x1
+
+# ice cream truck
+    Understood as: a van, together with an ice cream
+    1x van (2.2 m high, 5.1 m long; paint, steel): stays where it is, comes to the monster or it comes to it, breaks after 3 s
+    the monster: Block by van x2; Trip by van x1
+
+# beach umbrella
+    Understood as: a parasol
+    1x parasol (2.6 m high, 2.6 m long; concrete, cloth): goes 9 m, comes to the monster or it comes to it
+
+# paper lantern
+    Understood as: a big paper lantern
+    1x lantern (0.6 m high, 0.3 m long; glass, paper): goes 11 m, comes to the monster or it comes to it
+
+# mechanical squirrel
+    Understood as: a steel squirrel
+    1x squirrel (0.2 m high, 0.2 m long; steel, glass): goes 10 m, comes to the monster or it comes to it
+
+# bouncy castle
+    Understood as: a bouncy castle
+    1x bouncy castle (3.6 m high, 4.8 m long; rubber): stays where it is, comes to the monster or it comes to it, breaks after 2 s
+    the monster: Block by bouncy castle x3
+
+# giant cactus
+    Understood as: a huge cactus
+    1x cactus (7.2 m high, 4.4 m long; leaf, horn): stays where it is, comes to the monster or it comes to it
+
+# wedding cake
+    Understood as: a big white cake
+    1x cake (0.3 m high, 0.6 m long; cake, china): stays where it is
+
