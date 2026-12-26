@@ -9725,3 +9725,8 @@ Results for step 29: `all.sh modes` 91 passed, `same` 24 passed; core see below.
 - **Not run:** fight, story, scale, city, same, perf, the rest of net_test. Balance not measured since the scenes came (the lead wants no series). Not verified: a real card, by ear, two real computers.
 - **Films:** docs/art/port/maker10_scenes (made before the last hint change), maker11_hollow_car, maker12_cage.
 - **Open:** a short look at the hit, the magnet's clank, the eye on the road ahead in a chase, a box with wheels one can sit in, "banana car" gives a plain car.
+
+## 2026-12-26 (12:18 UTC) Port, lead session: typed vehicles one can look into
+- **Joined:** modes 8789a330 (hollow cars and buses, cage it rattles, people leap aside, Making.Limits; on the lane core 1068/0, modes 91/0, make all, houses online). Not checked as a whole.
+- **Heaps (build):** blind judges R 4 5 to 6, R 8 5 to 6; goal of 8 not reached; the joined ones are a little lower than the judged ones. SKRITCH eats 16 % more in a 20 s walk at R 2.5, cause unknown.
+- **New order:** nature takes the felled tree whose leaves hang in the air and whose shadow stays (corner 14,-155, R 4.5).
