@@ -8102,3 +8102,6 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Seen myself:** "super dangerous lion" and seven more phrases on 098283f3, all to be read at a glance; rockets on the dangerous taxi and second eyes on the lion sent back.
 - **Correction by the build lane:** the judges' lot 3 (materials 6 of 26, quality 5.6, animals 4.5) was drawn with the street's surface, not with the one the game uses for typed things; those numbers do not hold for materials and quality. Lot 4 decides.
 - **Known, not mended:** modes "a good player is not stuck in any single run" 1.88 at R 1024, reported by the story lane on e48dc9f4; passed here on 4b3c4cfb.
+
+## 2026-12-26: core lane (h33/pc), at rest as asked; what remains
+Pushed and finished: the entry before this. **Not begun:** the maker's mode, whose eye once stood inside the monster (maker2_typed.mp4 at 15 s; with the modes lane). **Not answered:** how much of gap 3 was the way of measuring (port settled, web while growing; the web also went to 5.25 R where a size was set): I took the web's values while growing without separating the two. If the picture now looks too far away, that is the place: `EyeArm.Frame`. **Missing proof:** programs.sh at Medium and High.
