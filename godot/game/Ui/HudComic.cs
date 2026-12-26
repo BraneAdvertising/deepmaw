@@ -47,6 +47,7 @@ public partial class HudComic : Hud
     {
         const float s = 62, gap = 30; bool all = Calm.All; for (int n = 0; n < 5; n++)
         {
+            if (only >= 0 && n != only) continue;
             var p = S.Powers[n]; if (Calm.In(n) <= 0) continue; var (x, down) = Slot(b, n, s, gap); b.DrawSetTransform(new Vector2(0, down)); string under = all ? "" : Calm.Under(p);
             bool lk = p.Level == 0; var box = new Rect2(x, 10, s, s); b.Box(box.Grow(5), UiStyle.Box(Coach?.Pointed == p.Id ? UiStyle.Lure : Edge, 20)); b.Box(box.Grow(2.5f), UiStyle.Box(p.Ready ? new Color("38f0ff") : Rim, 17)); b.Box(box, UiStyle.Box(lk ? Paper.Darkened(Small ? 0.2f : 0) : Paper, 15)); b.Icon(p.Id, box.GetCenter(), 36, lk ? new Color(Soft, 0.6f) : p.Cooldown > 0 ? new Color(Soft, 0.3f) /* the number stands on it */ : p.Id == "atomic" ? new Color(Small ? "6d8a00" : "d8ff3a") : Small ? new Color("17a3c0") : new Color("38f0ff"));
             if (!lk && p.Cooldown > 0) { b.Pie(box.Grow(-2), p.Cooldown / Mathf.Max(0.1f, p.CooldownMax), new Color(0, 0, 0, 0.6f)); b.Ink($"{Mathf.CeilToInt(p.Cooldown)}", x + s / 2, 51, 24, 900, Colors.White, new Color("070403"), 8, 0); }
@@ -62,5 +63,6 @@ public partial class HudComic : Hud
         if (S.Goals.Count == 0) return; float h = 42 + S.Goals.Count * 24, wide = MeasureGoals(b, 12, 650); b.Box(new Rect2(0, 6, wide, h), UiStyle.Box(new Color("fff8e8", 0.95f), 14, new Color("23243a"), 3)); b.Say(S.GoalsTitle.ToUpper(), 16, 31, 12, 850, new Color("b5542a")); float y = 55;
         foreach (var g in S.Goals) { var c = new Color(g.Done ? "3a8a3a" : "23243a", g.Optional ? 0.75f : 1); if (g.Done) b.Disc(new Vector2(20, y - 5), 5, c); else b.Arc(new Vector2(20, y - 5), 4.5f, 0, Mathf.Tau, c, 2); b.Say(g.Text, 34, y, Fit(b, g, 650), 650, c); b.Say(g.Count, wide - 16, y, 14, 850, c, 1); y += 24; }
     }
+    protected override float CardHigh => 80;
     protected override void DrawNotice(Block b) { if (S.Notice.Length == 0) return; float m = b.Size.X / 2; b.Ink(S.Notice.ToUpper(), m, 36, 32, 900, new Color("fff6dc"), new Color("070403"), 14, 0); if (S.NoticeSub.Length > 0) b.Ink(S.NoticeSub, m, 62, 16, 800, new Color("f6ead0"), new Color("070403"), 9, 0); }
 }

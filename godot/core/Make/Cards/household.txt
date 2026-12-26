@@ -57,7 +57,7 @@ gumball machine
 
 spaghetti
   is a: food
-  words: pasta, noodles, spaghetti bolognese, plate of spaghetti
+  words: pasta, spaghetti bolognese, plate of spaghetti
   built by: assembled
   use: eat
   plate: turn | of china | profile 0.07 0 0.14 0.022 0.137 0.025 0.07 0.007 0 0.007 | sides 36 | colour f4f2ec

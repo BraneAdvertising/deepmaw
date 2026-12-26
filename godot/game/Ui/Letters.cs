@@ -21,7 +21,7 @@ public partial class Letters : Control
     {
         Name = "letters"; SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); before = text = field.Text; big = !address && text.Length == 0; var dark = this.Add(new ColorRect { Color = new Color(0, 0.015f, 0.025f, 0.72f), MouseFilter = MouseFilterEnum.Stop }); dark.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var mid = this.Add(new CenterContainer()); mid.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); var box = mid.Add(new PanelContainer()); box.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color("07151b", 0.98f), 6, UiStyle.Faint, 1, 24, 20)); var col = box.Add(new VBoxContainer()); col.AddThemeConstantOverride("separation", 8);
-        col.Add(UiStyle.Text(address ? "Your friend's address" : "Your name", 15, 750, UiStyle.Dim)); shown = col.Add(UiStyle.Text("", 28, 800, Colors.White)); shown.CustomMinimumSize = new Vector2(0, 46); shown.ClipText = true;
+        col.Add(UiStyle.Text(address ? "Code or address" : "Your name", 15, 750, UiStyle.Dim)); shown = col.Add(UiStyle.Text("", 28, 800, Colors.White)); shown.CustomMinimumSize = new Vector2(0, 46); shown.ClipText = true;
         foreach (var line in address ? new[] { "1234567890", ".:-qwertyu", "iopasdfghj", "klzxcvbnm_" } : new[] { "1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm.'_" })
         {
             var row = Row(col); foreach (var c in line) { var b = Key(row, c.ToString(), 58); string own = c.ToString(); b.Pressed += () => Put(big ? own.ToUpper() : own); }
