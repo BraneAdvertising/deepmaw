@@ -96,7 +96,7 @@ ring, tick, chime, beep, honk, hoot: Sound of=bell
 fart: Blow Now_and_then of=air
 leak, drip, drool: Pour of=water
 melt: Shrink
-cook, bake, make food, make pizza, serve food: Drop Now_and_then of=food
+cook, bake, make food, serve food: Drop Now_and_then of=food
 play: beat=1.8 hop=0.2 go=0.6
 stand still, stay, wait: beat=0.3 bob=0.01
 # voices and noises of all sorts

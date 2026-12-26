@@ -21,7 +21,8 @@ public sealed partial record Wish
 {
     public Conduct Conduct { get; init; } /// <summary>What the words told it to do (Told.cs).</summary>
     public IReadOnlyList<Deed> Deeds { get; init; } /// <summary>"A cat chasing a mouse": the mouse, a thing of its own that is to be made beside it by whoever makes the first; Thing.Deeds is about its kind.</summary>
-    public Phrase Company { get; init; }
+    public Phrase Company { get; init; } /// <summary>"Does not bite": told not to; nothing is to be done about it but to show that it was heard.</summary>
+    public IReadOnlyList<string> Nots { get; init; }
     /// <summary>Hands the words over to the thing: who holds it, and what it does by itself.</summary>
     /// <param name="was">what sort of thing it was before anything was added</param>
     void Behave(Bench b, Kind was)

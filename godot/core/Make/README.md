@@ -85,6 +85,16 @@ if (o.Poll(now)) medley.Put(0, o.Goods, a, 1, true, o.Since(now)); // every pict
 
 **Things as cards** (`Cards/things.txt`, builder `Wide/Assembled.cs`): a new thing of plain shapes needs no code. Write a card (the grammar is at the head of the file), build, run `MakeTest each "<name>"` and `MakeTest workshop "<name>" 3`, look at it on the sheet.
 
+## One call for everything a phrase asks for (Wide/Party.cs, Wide/Plain.cs)
+
+```csharp
+var party = Party.Of("two dogs chasing a cat", seed);                                       // beside the picture: some ms for each thing
+foreach (var m in party.Members) Put(m.Thing, spot + Turned(m.At), turn + m.Turn);           // three things, side by side, metres from the spot
+foreach (var e in party.Errands) Start(e.Who, e.Deed, e.Whom, e.Brings);                     // Members[Who] does Deed to Members[Whom] (-1: see Deed.About); Brings.Make(seed) is what comes out, flies or is brought
+```
+
+`party.Note`: at most a few words on what was not understood, or empty. `party.Plain`: all that was understood ("a dog; it sings when you come near"). `Phrase.Make` alone makes only the first thing.
+
 ## What things do by themselves, and for whoever holds them (core/Things/Nature.cs; docs/USES.md)
 
 ```csharp
