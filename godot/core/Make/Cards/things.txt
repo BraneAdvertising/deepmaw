@@ -725,7 +725,7 @@ goal
 
 basketball hoop
   is a: frame
-  words: basketball basket, hoop, basketball net
+  words: basketball basket, basketball net
   built by: assembled
   colour: e0601c
   foot: box | of plastic | size 0.8 0.18 1 | at 0 0 -0.6 | colour 2a2a2e

@@ -9632,6 +9632,16 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Found by swapping one file:** with b43b4439's Mover.Eat.cs it is 1.1 %. The online lane then measured six seeds: mean 2.38 % now, 1.71 % with the old file, three of six over the limit with either. **Cause:** only 300 bytes of changes of the town were repeated with a snapshot. The rest now goes unasked beside it (3f8d378c): mean 0.07 %, worst 0.24, longest 0.07 s, about 5 % more data. The check takes the mean of five matches, still 2 %, and at most 0.25 s at a stretch.
 - **Joined since:** build 2353833f and film a1a360d1 (fallen towers come apart, condemned masses first), pc 61117ffa (camera third round, mark 5.5 on the fixed set), city 45d4ebe8 (typing at most 7.7 ms a picture, dragon wing closed, peacock lighter), online 3f8d378c, fx c9bb8728 (meals drawn above R 6), ui fe883d37 (lobby, cover shown when crouching).
 - **Not joined:** fight 11d66bd1 (waits for the cause of the lost world chapter), modes ba880b5c (not reported as ready).
+
+## 2026-12-26 13:10 UTC (h33/late): cyclones seen, the end lands, blind marks
+
+- **Cyclone not drawn, mended:** only the three nearest to the eye were drawn, those behind it too; the one before the hero got no place. Now five (three on Low and Medium), only those in view. My first test pictures also looked the wrong way (the fight camera turned). New form (`scale/cyclone.gdshader`): eye and arms from above; from the edge a storm on the horizon with rain down to the sea. Placed 34 again, none starts in another. Picture `cyclone.jpg`.
+- **The end:** `Finale.Over` 23 to 21.6 s, when black is full, and the page 0.1 s later. Measured in the running game: one black picture (about 0.25 s) before the page.
+- **Storm front at 10 km:** it is the cyclone seen from its edge, no front of its own. The last change to it (no gap in the crest) not seen in a picture; lightning not seen either.
+- **One blind reader** (letters mixed, one picture a size, before is 3d63c50a), before to after: R 300 5 to 6, R 1,000 **5 to 4**, R 3,000 4 to 5, R 10,000 4 to 7. Mean 4.5 to 5.5, so **not 8**. "All four are the same blue sea with islands"; only 10,000 is a place of its own. Faults named: rival sliced by my opening, night too murky, glare of the sun at 3,000, the splash ring at the feet cannot be read, nothing on land shows scale.
+- **Mended after it:** opening in a rival 0.305 to 0.205, night an eighth of the way instead of a fifth. Picture `night_1000.jpg`; not marked again.
+- **Cost on Medium** at R 4,400, software card, whales, fires and cyclones against none (`--calm=1`): 15 % at first (two pairs), about 5 % after trimming (four pairs, 459 against 481 ms, single values scatter by 6 to 10 %). **The limit of 2 % is not met by this measure.** The rain and the filled eye came after it.
+- **Tests:** SeaChecks, test/scale, all_shaders pass on the last state; test/same sums stored anew; net_test "lands" 11 PASS and programs.sh PASS (High, R 2,500 to 2,958, 0 waited) before the last shader changes. Not run: whole godot/test, modes, story, programs.sh on Medium, a real card.
 ## 2026-12-26 Port, sound lane (branch h33/audio): towers that go over, made things that act on each other, the test of the beast voices
 - **Goal (lead):** the 400 bytes in the beast voice check; sound for toppling towers that covers no speech; sound for typed things that act on each other.
 - **The 400 bytes:** not in the voice. A probe every 48 samples found one single block of 6400 bytes at the start of the first run, in about half of all starts of the Release build, never again in the other 15 runs (6400 / 16 looked like 400 a run). It is the runtime's own; what in it is not known. The check now fails when more than one run of 16 leaves anything; 12 of 12 starts pass, five of them with the block.
@@ -9728,6 +9738,17 @@ Results for step 29: `all.sh modes` 91 passed, `same` 24 passed; core see below.
 - **Pictures:** docs/art/port/tower_falls.mp4, tower_top_before_after.jpg, heap_before_after.jpg.
 - **Next:** lasting damage on neighbours.
 - Added to part 52: food against a1a360d1, one walk of 20 s each: deep one, robot and ape -1.9 to +5.1 %; SKRITCH more: +16 % at R 2.5, +11 % at R 5, +3 % at R 8, +6 % at R 14, 0 at R 30 and 60. Cause not looked into, nothing tuned; the modes tests (who wins) were not run.
+
+## 2026-12-26 (12:47 UTC) Port, buildings lane, part 53: the neighbours of a fall keep the marks
+- Goal (lead, job 3 of the morning): lasting damage on neighbours.
+- **New:** game/City/HurtMap.cs, a map of the first town (4 m to the point, 456 x 456, two bytes): how badly a place has suffered and up to which height. Every mass of 14 rooms and more that lands writes into it along its line, every step of a giant (R 7 and more) a little. It stays for the match.
+- **Drawing** (shaders/city/front_head.gdshaderinc hurt_wall, called at the end of front.gdshaderinc, so whole and torn houses look alike): on the side that looks at the fall panes are gone, with the edges of the floors behind them; cracks; plaster off, brick walls lose stones; soot, dust from below. Two shader globals in project.godot (town_hurt, town_hurt_on; 0 skips all of it).
+- **Only a picture:** core is untouched, no sums, nothing online. Each computer paints from the falls it sees: who joins late sees walls unhurt.
+- **Judge** (blind, six stills): neighbours without 3, with 5; scene 5 and 6. The lower scene of the version without was missing from the judge's picture (my film was not finished), so only the brick house was compared. Changed after that and NOT judged again: wider and higher reach, more dust, soot, brick loses stones instead of plaster.
+- **Not in it:** roofs; far islands; shots, explosions and the ray (only falls and steps write); marks on trees, lamps, streets.
+- **Tests:** build 0 errors, 101 shaders compile, loose PASS. Films without errors. The rules are those of f8909994. Tests on those rules run beside my films: story 80 passed; net and modes were stopped by the time limit of 1500 s (394 and 81 passed, no check failed), so NOT complete; they are run again alone.
+- **Not verified:** what it costs on a real card (one look into the map for each point of a front, more only where there is damage), Low, night, snow, rain, the change from one match to the next by eye.
+- **Films:** --marks=0 shows the same town without the marks. Sheet: docs/art/port/marks_before_after.jpg.
 ## 2026-12-26 12:05 UTC, h33/ui: words in the story, on foot and above 400 m; the ready friend
 - **Goal (lead):** hints and big words never over the hero in the story, on foot and above 400 m; settle the ready page of the lobby.
 - **Lobby, ready friend:** in the place of "I am ready" stands a quiet plate "You are ready. Ana starts." (`PartyScreen.Rest`): it keeps the light, and a second click or Enter does nothing. "Wait for me" beside it takes it back. The same on the result page ("Waiting for the others, 1 of 2"). A friend's match in the list on the page Together is now the bright button ("Join Ana, 1 of 2 are here") and Host the quiet one; the number is kept up to date.
@@ -9822,6 +9843,17 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **Houses on ARM against Intel after the mended rubble:** 89 of 89 lines equal (online lane).
 - **Joined, not checked as a whole:** fx 778dd8be (prey goes into the mouth at nearly full size; reader R 1.5 / R 8: DEEPMAW 5/6, SKRITCH 4/4, GORMAUL 5/6, FERROX 4/4, SKRITCH mended after it), speed 3f025120 (ten chapter runs and Together: 0 programs in play), late c26def87 (storm from its edge).
 - **Open:** "Handle is not initialized" in 1 of 12 guest starts; the speed lane provokes it with a collector that runs while loading.
+
+## 2026-12-26 13:35 UTC, h33/ui: the wheel of words, the task of a fight, the lobby folded; the last judge
+- **Goal (lead):** (1) the Maker's wheel, (2) the task in a fight, plates under big words on bright ground, (3) the lobby with a code; then one judge on the same 20 places, and stop either way.
+- **Wheel** (`game/Ui/MakerHud.cs`, `game/Modes/MakerPanel.cs`): a ring round a clear middle; name and price at the top, "let go: make it" and "leave" below; signs over the world and the street's keys go while it is open. Point with mouse, right stick or 1 to 8; choose by letting go, click, Enter or A; leave with Escape, B or the middle. Before, one could not leave it without making something. While it is open its buttons do nothing in the street.
+- **Task** (`game/Story/StoryGame.cs`, `HudState.Task`): the first open goal, or what FERROX needs next in chapter 8, stands large for 5 s when it is new, then small (in gold in the fight). `shaders/ui/behind.gdshader`: a soft plate under big words only where the picture behind is bright. A lesson waits while somebody speaks or there is news; a warning does not wait.
+- **Lobby** (`game/Ui/PartyScreen.cs`): code, Copy and the invitation in one plate with one line; longer reasons behind "Why?", the four monsters (with names) behind "Change".
+- **Marks (one reader, 20 stills, same places, told nothing; before in brackets):** menus 7.5 (7.5), friends 6.5 (6.5), in play 6 (6.5), typing 7 (5), end pages 6.5 (7). **8 is not reached.** Only typing moved clearly; half a mark either way is within what two readers differ by.
+- **Open from it, by weight:** (1) a monster inside the picture gets no sign even when a house hides it: `SignBoard.Lay` leaves out every rival whose point lies in the picture. So at 83 m there was no arrow while one stood for the other at 867 m. Older than this round, and in version 11 too. Hunted has no such signs and is not concerned. (2) The light of cover was not understood: read as a torch, or as something to avoid. The hint that names it was not on that picture. (3) Chapter 8: nothing says which power knocks FERROX down, its armour has no bar, spoken lines still lie over a body when it fills the lower half; powers stepping back reads as powers lost. (4) End page: "1,284 things eaten" above parts that add up to more (numbers of the demo page; whether a real match can show that was not looked at).
+- **Tests:** interface demo all PASS; net_pages code, duel, hunted all passed on b20bcf27; the wheel headless with made events, six ways (go, click, esc, mid, pad, padb): made 1, 1, 0, 0, 1, 0 as it should (`-- --mode=maker --wheel=go,click,esc,mid,pad,padb --playfor=60`).
+- **Not run in this round:** core, modes, story, fight, make (nothing in core/ changed by me; join9 acddb0b8 was merged). **Not verified:** a real gamepad, the wheel with friends, the plate on a real card, the wheel looked at in a match (pictures are of the demo page).
+
 ## 2026-12-26 - Effects lane, step 38 (branch h33/fx): plates of the ground stand up out of a stomp
 
 **Goal (lead):** slabs that stand up out of a stomp, one thing with the breaking ground. Merged first: join9 024e4960 (raised heaps, hollow vehicles).
@@ -9871,6 +9903,17 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **Joined, not checked as a whole:** build f33276dd (falls and steps from R 7 on leave marks on standing houses for the rest of the match; picture only; judge 3 to 5 for the neighbours), fight c5bc6401 (key to first jolt of DEEPMAW's bite 1.37 to 0.63 s at R 8, 2.63 to 1.02 s at R 100; one blow judged 6 of 10), city a139da84 (people of the town: clothes, faces, suit and tie). city's word that it is ready is still out, its state builds and its log is written.
 - **Next orders:** build: grey slabs that look like cracked mud, then roofs and shots.
 
+## 2026-12-26 (13:23 UTC) Port, modes lane (h33/modes): the road at the wheel, bars that bow, the hit, the magnet, a box to sit in
+- **Corrections to my entry above:** (1) its time was written ahead, it was about 12:10 UTC. (2) "modes 91 pass, new checks among them" was wrong: the checks between, seats, hands and things were NOT part of the whole modes suite; I had run them alone (0 FAIL). They are part of it from now on (test/modes/Program.cs).
+- **At the wheel (SurvivalGame.Road):** the eye swings behind the car by itself once the mouse rests, over the roof, farther for a long one. G (left shoulder button) held: a look back; the keys keep their directions. With the monster at the bumper the eye stays out of it and looks down on the car, its shadow over it. No mirror: it would draw the town twice; its name with the distance stands at the edge of the picture as before. Seen in the film, driven by the test player; NOT tried with a real mouse or gamepad, nor with bus, plane or horse.
+- **Cage:** the bars bow outward where it strikes, more at every blow (Hollow.Fine, Bowed; worked out beside the picture), then it breaks out: both seen in the film. The rules keep the blows in Made.Bends; whether a guest online sees the bent bars was not looked at (nothing sends them).
+- **The hit:** a heavy one turns the view to the monster for a second, unless one looks round oneself, and 0.2 s go by slowly when alone. NOT seen: the film's own eye looks at the monster anyway.
+- **Magnet:** "Clank! The bicycle sticks to the magnet", "The cars fly to the magnet"; the sound was there already. The second line seen in the film, the first not (the monster broke the bicycle first).
+- **Box, basket with wheels** without a size is large enough to sit in and is driven; a tiny one stays tiny. The film showed the monster with the box on its snout and the player still in it, floating: with somebody aboard nothing goes on its head or legs any more (check added, not filmed again).
+- **Tests on a6b1fff7 (h33/join9 merged):** core 1071 passed, 0 failed; modes 91 pass, 0 FAIL; between 25, seats 14, hands 7, things 6, 0 FAIL, alone; make 35, 9, 100, 0 FAIL; net_test make 33, houses all passed. After that only the line that puts the four parts into the suite: built, the whole suite not run again.
+- **Seen in net_test make, "bm":** one own correction of 146.3 m on a guest. The same on 98139a8e, so not from this work; cause not looked into.
+- **Not run:** fight, story, scale, city, same, perf, the rest of net_test. Balance not measured.
+- **Films:** docs/art/port/maker12_cage (new), maker13_road, maker14_magnet.
 **Step 32 (online lane), not finished: the Mac and voices; an evening with friends.** Goal from the lead. Merged join9 0ec3e0fb.
 (1) Mac: `tools/port/mac.sh` gives the reason for the microphone (NSMicrophoneUsageDescription), `mac.entitlements` the right com.apple.security.device.audio-input, `mac_check.py` looks for both. The package was built whole from a copy: MAC PASS, 391 MB; not started, there is no Mac. `VoiceLine.MayListen` asks when the microphone is switched on (the engine's Mac program holds the call for it; whether the name of the permission is the right one for the Mac is not verified). Pure silence for five seconds: one line in the chat and on the settings page, with the way through the Mac's settings, and everything goes on. The list of matches says after eight seconds without a match what to do, on a Mac also where to allow the local network; so does the word when nobody answers. README-mac.txt told of an address and buttons that are gone; it now tells of the code.
 (2) New `net_pages evening`: three programs play Hunted, each is the monster once, the line of one is dead for 15 s, the host takes another mode twice, one leaves, a fourth comes in the middle, all speak. What the first run showed, and what became of it:
@@ -9902,7 +9945,7 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 ## 2026-12-26 (12:57 UTC) Port, lead session: who holds whom
 - **Joined:** anim, newest (the held one throws neck and head back, the holder keeps its breast off; sums the same; core 1056/0, fight 105/0, city 50/0 on the lane). Seen by me on anim57_hold: clear for DEEPMAW, FERROX, SKRITCH; GORMAUL still covers SKRITCH from the fight camera's side, that is the eye's side, for the fight lane.
 
-## 2026-12-26 13:10 UTC (h33/late): cyclones seen, the end lands, blind marks
+## 2026-12-26 13:45 UTC (h33/late): land to stand on at R 1,000 to 6,000
 
 - **Cyclone not drawn, mended:** only the three nearest to the eye were drawn, those behind it too; the one before the hero got no place. Now five (three on Low and Medium), only those in view. My first test pictures also looked the wrong way (the fight camera turned). New form (`scale/cyclone.gdshader`): eye and arms from above; from the edge a storm on the horizon with rain down to the sea. Placed 34 again, none starts in another. Picture `cyclone.jpg`.
 - **The end:** `Finale.Over` 23 to 21.6 s, when black is full, and the page 0.1 s later. Measured in the running game: one black picture (about 0.25 s) before the page.
@@ -9945,3 +9988,197 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 - **Tests:** core 1081 passed, 0 failed; programs.sh PASS (High, 30 s). **Cost** (High, --costof=PlantsView, two rounds in turn against b11de376): R 8 92 > 100 ms, R 20 136 > 123 ms, of about 600: within the noise, no more can be said.
 - **Not verified:** burnt and thrown trees (not filmed; a burnt one goes the same way as a crushed one, read in the code only), Medium and Ultra, test/same after this step (no core rule changed, only the colours of the plant maker), night, a real card.
 - Picture: docs/art/port/nature6_whole_tree.jpg (top left the fault, top right the same corner now, below the fall). Commits 74653f2e, 22572745 and the one with this entry.
+## 2026-12-26, h33/ui, after the last judge: hidden monsters, the sign at cover, sums that agree (not for version 11)
+- **Goal (lead):** a monster inside the picture but behind a house gets its sign, the nearer before the far one (alone in Survival and Maker; Hunted stays without); a small sign at the thing that hides; parts on the end page that add up.
+- **Hidden monster** (`GameLink.Hidden`, `SignBoard`, `HudState.Mark.Behind/Near`): a house between the eye and both head and body; a third of a second of patience against blinking. One that is seen has no sign, as before. With friends nothing changed.
+- **Cover** (`ShelterView.Sign`, `Hud.DrawHide`): an eye with a line through it and "Hides you" on the nearest wall or car that hides, never over the person, while crouching.
+- **End page** (`EndResult.Agree`): storeys are counted by the rules apart from things eaten, so they stand with the buildings ("Storeys eaten"); what no part knows are "other things". The 1,284 the judge saw were numbers of the demo page; that page adds up now too.
+- **Tests:** interface demo all PASS with two new checks (sign for the hidden one and the order; sums). A film of Survival, 70 s, looked at in 13 pictures: both monsters had a sign in every one of them.
+- **Seen and left:** beside a car that lies behind the person in the picture there is no "Hides you", because its only place would be on the person. In two pictures a hint lies over the name of a far monster.
+- **Not verified:** the same in the Maker, on a real card, not judged again. Core, modes, story, fight, net_pages not run (nothing in core/ changed by me; join9 merged before it).
+
+## 2026-12-26 - Effects lane, step 39 (branch h33/fx): the ground sinks under a stomp, and the slow picture
+
+**Goal (lead):** ground that really sinks, up to 8 pits, no rule; and no picture above 1.5 ms at R 14 on Low.
+**Changed, only drawn:**
+- `godot/game/Fx/FxPits.cs`, `shaders/fx/pit.gdshader` (new): a bowl 0.18 R deep with a broken edge, a raised rim, shallower under the one who stands there; it fills with rubble from 17 to 25 s and is gone at 28 s. Only on level, paved, dry ground without a house; not on Low (there the picture of step 38).
+- **Not built as ordered:** the ground and road shaders have no list of pits and discard nothing. A flat box is drawn over bare road only (read from the depth picture) and follows the line of sight into the bowl. Reason: the street pays nothing while there is no pit; feet, cars and plates stay in front by themselves. The price: the feet are not lowered, and nothing in the pit throws a shadow into it of its own.
+- `FxSlabs.cs`, `FxPowers.cs`: the inner plates stand on the rim and lean in.
+- `Fx.cs`, `FxPowers.cs`: `--parts=1` prints which part of the effects took over 0.5 ms, and how much of that was compiling or clearing memory.
+**The slow picture was not the slabs.** It was .NET compiling methods when the first house falls: 2.32 of 2.43 ms. The film scene did not wait for the translation beforehand that a match does; now it does (`FxGame.cs`). Even with it 1.84 ms were left, because `Beforehand` left out lists and tables of the game's own structs. `game/Look/Beforehand.cs` (another lane's file, serves everybody) now prepares those too; the sort and the turning of a tower are played once at loading (`FxBites.cs`).
+**Longest picture of the effects, FERROX R 14 on Low:** 3.99 / 3.53 / 4.75 / 2.74 ms before; 2.80 with the translation; 2.09, 1.92 and at last 1.46 ms (one film; 0.42 ms of it still compiling). Average 0.41 ms. Others: GORMAUL R 6 0.89, DEEPMAW R 6 night 0.41, SKRITCH R 2 0.39 ms.
+**One blind reader, slabs and pit together:** GORMAUL R 6 6, SKRITCH R 2 3, DEEPMAW R 6 night 7 ("a real bowl"), FERROX R 14 on Low 2 (no pit there by order). Before: 6, 4, 5, 3. Worst: the cracks look like ink, soft and wavy; plates look laid on top. Changed after that, NOT judged again: the edge drops like a wall and is dark at its foot, depth 0.17 to 0.18 R.
+**Sheet:** `docs/art/port/fx_step39_pits.jpg`: GORMAUL R 6; DEEPMAW night (before the steeper edge); SKRITCH R 2; FERROX R 14 Low; GORMAUL at 22 s, filling, and at 29 s, gone (both before the steeper edge).
+**Checks:** build 0 errors, loose PASS, all_shaders PASS (103, odd 0). Core, fight, city NOT run: no rule touched.
+**Not verified:** a real card (what the pit costs it), how much longer the translation at loading takes now, two stomps on one spot, somebody else walking through a pit, movement by eye.
+**Open:** thin, sharp, angular cracks in place of the soft ones; it would help Low most.
+
+## 2026-12-26 - Effects lane, step 40 (branch h33/fx): eaten trees and lamp posts are seen in the hand and the mouth
+
+**Goal (lead, found by the pc lane):** the body played the meal, but trees and posts were drawn neither in hand nor mouth. Merged first: join9 0f7211e4 (only the log clashed).
+**Changed, only drawn; small changes in other lanes' files:**
+- `game/World/PlantsView.cs` (Dine): a tree in the hand or jaws, crown with stem from the break up, held by its middle, drawn with the falling trees' mesh; it loses leaves with every bite. `shaders/plants/plant.gdshader`: a held one feels no wind and does not make way for the lens (else its leaves between lens and monster vanish).
+- `game/Look/Lamps.cs` (Dine), `Look.cs`, `World/Stage.cs`: one post with its arm, light out, at most 12 at once, a mesh that is there already.
+- `game/Camera/ChaseCamera.cs`: the meal camera now also counts trees and posts, as they are drawn now.
+- Size: by the rule for cars and people (CrowdView.Held), at most 1.4 times, less if it is large for the monster.
+- `game/Fx/FxGame.cs`: `--prey=tree|lamp --thing=2.4` for the staged bite; it now waits for the translation BEFORE the scene runs (in step 39 the scene ran on while it waited, films could start too late).
+**Looked at (own eyes, no reader):** DEEPMAW R 6 and FERROX R 4 with a tree, SKRITCH R 3 with a post: plain to see. GORMAUL R 6: the tree yes, the post hardly (thin, dark, before dark fur).
+**Sheet:** `docs/art/port/fx_step40_trees_eaten.jpg`.
+**Checks:** build 0 errors, loose PASS, all_shaders PASS (104, odd 0), no shader error in the films. Core, fight, city NOT run: no rule touched.
+**Not verified:** bushes, firs and birches in the hand, trees of the far towns, night, Low, Together, a real card.
+
+## 2026-12-26 - Effects lane, step 41 (branch h33/fx): broken ground with corners instead of ink; what Beforehand costs
+
+**Goal (lead):** fewer, angular cracks that follow the slabs, edges with a light and a dark side, on Low too; measure what `Beforehand` adds to loading.
+**Changed, only drawn:**
+- `game/Fx/FxPowers.cs` (Rift): the mark of a stomp is made anew: straight cracks between plates, most of them running outwards, a hole with corners under the foot, no soot. It has bumps now, so the sun itself lights one side of every edge. The same on all levels. The glow is a mark of its own that ends after 14 s: its colour also dyed the grey edges.
+- `FxSlabs.cs`: the outer plates that stand up take the middles of the drawn ones, so the cracks run round them.
+- `Fx.cs`: marks that are used again lose the bumps.
+- `game/Look/Beforehand.cs`, `FxGame.cs`: say how many methods, how long, and what the lists took.
+**Beforehand:** 24950 methods in 2.58 and 3.29 s (two films), of them 3570 for lists and tables in 0.17 and 0.21 s: that is what step 39 added. It runs on a thread of its own; how much later a match starts by it was not measured.
+**One blind reader:** FERROX R 6 at 11 h 6, SKRITCH R 2 6.5 (3 before), FERROX R 14 on Low 2.5 (2 before). "Really broken" for the first two. Low is held down by having no pit there (by order). Other faults: the pit at R 6 is a nearly flat disc, its outline too round; plates like an even collar; lane markings hardly shift. Not judged: DEEPMAW by night, GORMAUL (own eyes: good).
+**Sheet:** `docs/art/port/fx_step41_cracks.jpg`: FERROX R 6 (twice), FERROX R 14 on Low, SKRITCH R 2, DEEPMAW night, GORMAUL.
+**Checks:** build 0 errors, loose PASS, all_shaders: see the last line. Core, fight, city NOT run: no rule touched. Longest picture of the effects 0.91 to 1.51 ms in five films (1.38 at R 14 on Low; 1.51 at R 2, once, a hair over the limit).
+**Not verified:** a real card, what the larger mark (512 instead of 256, and bumps) takes in loading and memory, stomps on grass and slopes.
+**all_shaders:** SHADERS 104 odd 0 PASS 
+
+## 2026-12-26 - Effects lane, step 42 (branch h33/fx): one pit on Low
+
+**Goal (lead):** on Low one pit, the player's newest; everything else there as it was; picture time at R 14 before and after.
+**Changed, only drawn:** `game/Fx/FxPits.cs` (Own, one on Low: a new one takes the place of the old at once, whose painted mark stays), `FxPowers.cs`, `World/Stage.cs` (says who plays). **On all levels:** up to 3 of the 8 places on the rim may now lie on a wall or a bed, else the pit of a giant never fits into a street. `FxGame.cs`: `--cost=pit` compares pictures with and without.
+**Picture time, FERROX R 14 on Low, 960x540, one film, software drawing:** 1101.8 ms with the pit, 1100.8 without (lower quarter of 48 each; medians 1131.5 and 1129.1), 0.1 %. A real card: not verified.
+**Correction to step 39:** "1.46 ms at most" does not always hold. Two films of the same scene now had one picture of 8.90 and 5.34 ms. In the second it was measured: 4.28 ms in Fx.Fall (things that break: Fall builds the mesh of the broken thing there and then), nothing of it compiling or clearing memory. Not the pit, not mended.
+**Sheet:** `docs/art/port/fx_step42_low_pit.jpg`: above before, below now.
+**Checks:** build 0 errors, loose PASS. No shader changed since all_shaders PASS (step 41). Core, fight, city NOT run: no rule touched.
+**Not verified:** pits beside walls on the higher levels, two stomps after each other on Low, a guest online (the pit follows the one the camera belongs to), no reader.
+## 2026-12-26 (13:22 UTC) Port, buildings lane, part 54: nothing hangs in the air any more
+- Goal (lead, 11:13): in the tower film the domed top of the brick house stood in the air for about three seconds.
+- **True, and not only there:** a mass that topples turns about the edge it stood on; nobody asked whether that stump was still there. A giant walking through ten towns: at worst 1.0 to 3.3 s without anything of its house touching the mass, 14 to 25 m up.
+- **Mended** (core/City/Breaking.cs, Rests): from the moment nothing of its house touches it from below or the side, it drops as it goes on turning; a tower cut off at once waits 0.3 s, not 1.1. Now at worst 0.4 to 0.7 s in the ten towns.
+- **New check** in city: "no falling mass stays in the air with nothing under it", towns 1, 3 and 6, limit 1.2 s (the lead allowed 1.8). It judges the rules' masses with their real support, not pixels: a mass that leans on ANOTHER house or on rubble counts as hanging, so it is on the strict side. `CityTest hangs` prints it for ten towns.
+- **Drawing:** the bars of a burst glass crown stood still in the air over the heap; once the mass lies they go too.
+- h33/join9 88524967 merged, sums stored anew.
+- **Tests, merged state:** same 26, city 51, net_houses 70, net_giants 84 passed, 0 failed; 102 shaders compile. fight, core, perf, scale, modes and net not finished when this was written; the end stands below.
+- **Not verified:** the domed top itself in a film: the match runs another way now and it does not fall in these 12 s.
+- **Films:** docs/art/port/tower_falls.mp4 (12 s, this state; a second tower brings the hotel down), tower_before_now.mp4 (above the state of this morning, 3990fd7b, below now).
+- Added to part 54: the run on its rules has ended: fight 105, core 1071, perf 18, scale 28 passed, 0 failed (scale alone: its red one in part 53 was the load of the films).
+
+## 2026-12-26 (13:50 UTC) Port, buildings lane, part 55: no more dried mud; marks from shots, rays and on roofs
+- Goal (lead, 12:49): (1) the grey slabs that look like cracked mud; (2) marks from shots and rays, then roofs; late joiners if it costs nothing.
+- **(1)** shaders/city/ruin.gdshaderinc: what falls breaks into blocks of 5 to 8 m along straight edges, each with a tone and a tilt of its own, instead of an even net of wavy cells with black gaps; panes are holes with the floor above behind them; a third of the blocks has lost its front (floors, painted rooms, steel in the edge); some of the roof has lost its felt. Blind judge, same six moments: falling masses 4 to 6, heap 4 to 5, scene 5 to 6. After that: breaks show the dark inside and not the sky (walls were lace), panes on neighbours less flat; not judged again.
+- **(2)** HurtMap has a third number, soot: blows and rays that break rooms out of a house blacken what is round the hole; flat roofs get stones, dust, torn felt and soot where what came down was as high as they are. A shell that breaks nothing leaves no mark. Neither soot nor roofs were looked at in a picture of their own.
+- **Late joiners:** what I wrote in part 53 was wrong. They work through all falls and so paint the same marks; only steps and blows from before they came may be missing. New check in net_houses: everybody sees the same masses come down (98 of 98; first 91, the list of landed masses was cut off at 64, now 512).
+- **Tests:** same 26, city 51, net_houses 74 (4 new), net_giants 84 passed, 0 failed; 102 shaders compile. modes and net (the long one): NOT finished on any state of today after f33276dd; they run next.
+- **Not verified:** cost of the longer shader on a real card, night, snow, Low.
+## 2026-12-26 (13:58 UTC) Port, modes lane (h33/modes): the hit as the player sees it, the bent bars for guests
+- **The hit (SurvivalGame.Road):** filmed with an eye that looks where the player runs (--runs). As pushed before (993ffb03) it would hardly ever have come: it asked for a strength of 0.62, an anvil gives 0.40. Now a blow from 0.37, a fall or shock from 0.42. The first film showed two more faults: the view stopped at the edge of the monster and turned back just before it fell. Now it turns all the way, stays for the fall (at most about 3.5 s), then goes back; at the wheel 0.8 s; not with "less motion"; not while one looks round oneself. At most every 7 s. Film: docs/art/port/maker15_hit. The 0.2 s of slow time are not in the film (it counts its own pictures) and have not been seen.
+- **Guests see the bars bow** and need no more data: the eight bits a thing sends for its own deeds are free for a cage and carry the number of blows; the guest works out the rest (MakeNet.cs, Made.Bend). New check in net_test make ("make cage" alone): 8 blows on the host, 8 on the guest, at most 1 behind, and it breaks there too. No picture of a guest was looked at.
+- **Orders** ("make me fly", "make him sneeze"): not begun, 64189006 was not in h33/join9 at 13:34 UTC.
+- **Tests on 43141ce9 (h33/join9 of 13:34 merged):** core 1081 passed, 0 failed; the whole modes suite, for the first time with the maker's four parts, 143 PASS, all passed; net_test make 34, houses all passed; make 35, 9, 100. In make three checks failed while the other suites and a film ran beside them (a step of a dance, word to picture, "degrees of danger"); alone all three pass. That "degrees" fails under load is probably the time limit of a word pattern (Rx), not proven: a slow computer might then get a wrong thing for a phrase.
+- **Not run:** fight, story, scale, city, same, perf, the rest of net_test. Not tried: a real mouse or gamepad, a real card, two real computers.
+**Step 33 (online lane): version 11 looked over, on exactly 0f7211e4, real programs without a picture.** Goal from the lead. Two programs, then three with one of them behind a line of 80 ms (10 ms uneven) and 2 % loss: the host opens, the friend comes in with the code, is ready at once, two rounds of Hunted (each a different monster), the host changes to Free Play and nobody leaves, a made voice tone in all directions, text: no error in any program. One PC silent for 12 s: "Waiting for Bo…", then the match goes on (the check in my script wanted "Connection lost", which comes only after 15 s; no fault). In Hunted a line typed by one of the people goes to the people only, marked [Team]: as built. Story, chapter 1 for two, joined by code: the line dead for 20 s, the seat was lost and taken again by itself; a second run without a cut went on to the last page, 162 s of play and more, no error; whether won or lost was not looked at. (The first story run printed errors of the test's own picture-taking, which needs a screen.)
+The evening before the merge (state 55eee416): 4 PASS. net_pages there: feast 4, hunted 2, knocks 2 PASS; duel, maker and hostleaves each had FAILs that come from what the tests expect: they wait for "I am ready", for "Play again" on a page that now says "Waiting for", or start before the friend's choice of the monster has arrived; maker on 0f7211e4: 5 PASS. The expectations of duel and hostleaves are not mended yet.
+Repaired: `tools/port/pack/README.txt` (choosing Hunted, no "I am ready", "Copy the code", Y for writing before a match, waiting at the door). README-mac.txt agrees with the screens.
+Not verified: real PCs, a real Mac, a real microphone, pictures of this evening. The film of the evening and the blind reader are put off, as ordered.
+## 2026-12-26 (12:35 UTC) Port, words lane: second half of the most wished things, orders, round 17
+- **Goal (lead):** the 100 to 150 most wished things we lack, each batch checked by a blind reader, then list A again with new wishes. This is the second batch.
+- **Things** (`Cards/often.txt`, 35; `Cards/animals.txt`, goose and hamster): wheel, coil of wire, thread, knot, plank, bicycle pump, dog collar, drain, hoop, magic wand, river, field, library, fire station, village, kitchen, party table, ice cream van, moat with its castle, dentist chair, dumbbell, treadmill, golf club, snowboard, game controller, gramophone, crystal ball, lipstick, wig, avocado, onion, chilli, peanut, jelly, toast.
+- **Orders** (`Wide/Orders.cs`, new): "make me fly", "make him sneeze" bring a wand whose deed does it. The world has to act on these deeds; whether it does is not verified.
+- **Seats** (`Limits.MostSeats(recipe, asked)`): a car wished with seven seats gets seven. "banana car" is a car made of banana.
+- **A fault of my own, mended before the push:** since a village is a thing, "a girl riding a giant snail through the town" gave a village. The way a rider takes is no thing ridden now (`Tidy.cs`).
+- **Round 17, fresh list A, blind judge: 71 right, 7 wrong before; 77 right, 5 wrong after.** 80 is not reached. The commonest miss (11 of 23) is a known word answered by something wider: moose as a deer, camper van as a van. Details in docs/expect/README.md.
+- **Blind reader:** 29 of 37 right at the first guess, 33 after corrections. Not: coil of wire, library, wig, goose. Hamster, chilli and peanut are found but badly made (3 to 4 of 10).
+- **Tests before joining h33/join9:** the quick library run (`MakeTest nature`) without a FAIL, old lists 117/120, 100/100, 118/120, 198/200 as before; mean 0.38 ms a wish. The full runs of library, core and modes on the joined state follow below as a line of their own.
+- **Not verified:** how the new things sound and play, two PCs giving the same thing, the look of the avocado after its last small shift. Clothes on animals still lie beside.
+- Full runs on a clean export of 64189006 (h33/join9 8e0619cc joined): core 1071 passed, 0 failed; modes all passed; library 6 red. Two of them ("under 100 ms", 158 ms here) were red before too. **Four were mine:** "fly agaric" was read as an order to fly, the candles of the party table came off at a push, the hamster's nose had triangles turned inward, the goose had a wrong number for its pace in its card (it means flight for water birds: 12 to 26 like the duck). All four mended after it, also the avocado, whose flesh flickered into its skin after my last shift. The full run of the mended state follows as a line of its own.
+- Full run of fe416ab9: core 1071 passed, 0 failed; modes all passed; library 3 red: the two of "under 100 ms" (166 and 171 ms) and one still mine, an empty name left in Names.txt behind "pear" when the avocado got its own card. Mended in the next commit.
+- Full run of de7a63d5 on a clean export: core 1071 passed, 0 failed; modes all passed; library 2 red, both "under 100 ms" (182 and 178 ms, slowest: koala), red before this work too. **The commit to join is de7a63d5.** Newer joins of h33/join9 (from 024e4960 on) are not in it.
+## 2026-12-26 - Core lane (branch h33/pc): the whole tail in duels, and a giant among low houses
+
+**Goal (lead):** the tail was cut by the frame at R 20 and 400; the town at R 20 was the weakest street (5).
+**Tail:** `Camera/FightView.cs`: with DEEPMAW and SKRITCH the picture's middle moves 1.2 R away from the foe: a third of the picture was empty beyond him. Fixed-set duels filmed again: at R 20 the tail is whole in all pictures of the fight, at R 400 in all but the first or second (before: cut in about 10 of 24). fightarm 3 PASS with it (420598f4). Only DEEPMAW against GORMAUL looked at.
+**Roofs:** `Camera/ChaseCamera.cs` (`Over`): between R 10 and 60, with houses of 0.35 to 1.6 R before it, the eye looks up to 7.5 degrees more steeply over the roofs, over two seconds; not while it breathes fire, nor when the player looks up. Legs and tail show in 5 of the 12 pictures where roofs hid them.
+**Tests:** build 0 errors; camtown R 8: tilts 1, jumps 0, hidden 0.4 % (as before); R 20: tilts 4 in 2 minutes, jumps 0, hidden 0.9 % (no earlier number to compare with). fightarm NOT run again after the roofs.
+**Still open at R 20:** a tower close beside the lens can fill a quarter of the picture; dust and fire over the monster; signs and names of rivals over it. The first picture after a cut stands behind a house for a third of a second.
+**Sheet:** `docs/art/port/cam_tail_roofs.jpg`: rows in pairs, before and after: town R 20, duel R 20, duel R 400 (each fight plays differently, only the framing is compared). No judge was asked.
+
+**Later:** fightarm run again on c21a5e46, with the roofs: 3 PASS, the same figures as before them.
+- **FERROX's sweep** (3.5 from a blind reader): the whole upper body goes once round on the hip like a crane, wound up the other way, one arm stretched out low, a hard stop that rocks (Mover.Acts.cs, Crane). Drawing only: reach and time are the rule's, and the arm is where the rule strikes. Feet braced; the slid foot is not done. docs/art/port/fight9_crane.jpg. No reader has seen it yet.
+- **A rim of light** in the colour of each while hero and rival are at close quarters (kaiju_skin.gdshader grip_rim, KaijuView.Edge), no new program. docs/art/port/fight9_rim.jpg, top row without. The picture shows 0.55, now 0.42. Not seen at night, nor on the fur of SKRITCH's own shader.
+- **Tests:** fight 105, net_fights 84, blows 27 (the crane is new) passed before the rim; the rim is only in the picture.
+- **Country** (`isle.gdshaderinc`, `country()`; no new system, no rule changed): the lands of the second sea have fields with hedges, rivers, roads and suburbs under a giant's feet; their cities stand on a street grid with towers in the middle, 420 blocks instead of 120 (260 on Low and Medium), and glow at night. Picture `coast_city.jpg` (R 1,100, night, from the player's camera, set there by script).
+- **Ice** (`banks.gdshaderinc`, `ice_at`; sea and far sea): from about 190 km north of the first island the sea is a closed shelf along the coasts, with floes and dark leads farther out. Picture `ice_shelf.jpg` (R 2,200 and 6,000). Only a picture: one swims through it as through water, nothing breaks.
+- Shallows no longer climb steep cliffs as coloured triangles.
+- **Budget:** on Low and Medium at most three cyclones and four whales, whales only up to 42 of their sizes away, far smoke in few large puffs. Whales, fires and cyclones at R 4,400, Medium, software: 607 and 606 ms without, 624 and 663 with, so **about 6 % by this one pair of runs; the aim of 2 to 3 % is not shown.** Scatter is as large. Ground at R 1,100, Medium: 736 and 728 ms with `country()`, 739 without: nothing to be measured.
+- **Tests:** test/scale all passed, test/same 0 FAIL, SeaChecks 21 passed, all_shaders PASS, programs.sh PASS at Medium from R 1,500 to 2,131 (0 waited; not in the ice and not on the new land).
+- **Not verified:** how soon a player meets these lands (the nearest begin some 65 km out; seen only by script), cost of the ice, High and Low on the land, a city eaten in a picture, a real card, whole godot/test, modes, story, a new blind reader.
+- **Open:** ice that breaks under a step, footprints in the fields, mountains on the lands (true heights are low, raising them needs the rules).
+## 2026-12-26 (13:10 UTC) Port, city lane (branch h33/city): one set of heads for the town and for typed people
+- **Goal (lead):** one good body for both, so that work counts twice; the hard discs round the necks away.
+- **Done:** the people of the town wear the heads of core/Make/Life/Figure.cs now (tools/port/people_heads writes heads.bin, 12 heads; tools/port/people.py sets them on the CC0 bodies in place of the scanned heads; people.bin written anew). Cards/more.txt: the king's collar is a roll of fur, the clown's a ruff; the hard discs are gone.
+- **Blind marks:** (1) town before all of this work > now 3.20 > 4.11, one fresh reader, better in all 7 views. (2) Only the heads, scanned > typed, two more fresh readers on the same 14 pictures: 4.00 > 4.17 and 4.09 > 3.73. So the change of heads is a DRAW, no gain in looks: the scanned ones are called blotchy, lumpy, mannish, the typed ones flat, drawn on, with hair like a cap and staring eyes. Kept because both kinds of people now share one head. Nobody marked the collars.
+- **Cost:** triangles a figure 8770 / 1643 / 365, points 4692 / 967 / 266 (before 4720 / 975 / 268).
+- **Tests on this state:** city ALL GOOD, same all passed, loose PASS. Not run on it: make, core, modes, programs (Low PASS was before the heads).
+- **Half done:** the head is shared, the BODY is not: typed people still have the built body, not the town's. Not tested: real card, night, the figures of the story with other outfits.
+- **Picture:** docs/art/port/city65_street_heads_scan_typed.jpg (above scanned, below typed).
+
+## 2026-12-26 (13:57 UTC) Port, city lane (branch h33/city): folds, hair, eyes and a walk that does not glide
+- **Goal (lead):** the people of the town at R 1: folds, hair, hands, a walk without gliding; far ones as cheap as now, at most 2 % on Medium.
+- **Folds, hair, eyes** (shaders/street/person.gdshader, no triangle, no picture file; only nearer than 16 m): ridges where cloth is pulled or pushed (armpit, elbow, waist, crotch, knee, over the shoe) and long ones in skirts and coats; black clothes are a little lighter and catch light at the edge; locks in the hair; eyes mostly brown instead of green for many; jeans no longer show through a coat. They are worked out in the shader, NOT from a normal picture as ordered: the picture would need coordinates the figures do not have.
+- **Walk** (tools/port/people.py, bake): the game moves everybody 1.25 m in a cycle, but the sole that stands went at another, uneven speed: off by 35 % of the way on average (worst 125 %), running 22 %. Now swing and hips are solved for each figure until the standing sole keeps to the ground: 0 % (worst 1 %) by the same measure, hips turned by 6 degrees at most. A running cycle is 3.2 m now instead of 2.5 (core/Street/Crowd.cs, game/Street/Guests.cs), so legs go slower at the same speed. Left: bodies are drawn 6 % smaller to larger, their steps are not, so up to 6 % slip stays. Creeping, and people of the story, not looked at.
+- **Blind marks, before (9fd4e7e0) > now,** one fresh reader, 7 views: 3.76 > 4.31, better in all 7. Taken before the walk was changed and nearly at the end of the shader work. Still named, most often: flat faces with drawn-on eyes and mouth; also stiff standing, and in some pictures still clothes without folds.
+- **Cost:** --cost=40 (new in StreetDemo), Medium, five people filling the view at 2.3 m, software, old and new in turns, three each: medians 723, 699, 666 ms before, 694, 687, 699 after. No difference to be seen, but the runs spread by about 4 %, so "at most 2 %" is NOT proven. Real card not measured.
+- **Tests on this state:** core 1045 passed, 0 failed; city ALL GOOD; same all passed; loose PASS. programs.sh Low PASS (0 of 73 pictures waited) before the walk was changed. Not run: make, modes, fight, story, net_test. The walk was looked at in single pictures only, not as a film.
+- **Open:** faces with depth (nose, lids), hands, posture and idle life, more builds and ages, one BODY for both.
+- **Pictures:** docs/art/port/city66_street_folds.jpg (above before, below now), city67_street_walk_run.jpg.
+
+## 2026-12-26 14:12 UTC: version 11 sent, first join after it
+
+(The entry headed 13:22 UTC was written at 13:08 UTC.)
+
+- Version 11 = 67aa9a0b. Windows as one setup file (NSIS, solid LZMA, 384,098,426 bytes; unpacked again and compared: 70 of the 71 files identical, README.txt adapted to the installer on purpose), sent to the owner. Never run on a real Windows PC (wine does not work on this machine).
+- itch.io: page of the owner, restricted by password. Channels `windows` and `mac`, version 11, pushed with butler 15.32.0, both "completed", both hidden until the owner unhides them. The key is a network secret of the environment; butler gets a made-up BUTLER_API_KEY.
+- Tests of the package: title 6 of 6, Free Play 12 of 12, Survival 3 of 3, Story 3 of 3, 13 chapters without an error, Mac build passes its check (409,740,114 bytes, 146 entries, never started on a Mac). Long story test 80/0. The other long tests are still running.
+- The GitHub project is still public: this session may not change repository settings; the owner has the steps.
+- Joined after version 11: ui 4ca73402, fx 1fb2c4bc, build 9868c50f, modes 993ffb03, online 52f404a8 (README: ours kept), story 8b870cb5, sea 5aadbe35, pc db927a46, nature 74653f2e (its own mark says "do not join yet"; the lane finishes it), fight 9a6a949f, late edd0cfc8 (the hero seems to float over the new fields in its picture; sent back), city 50894731. Not joined: ultra ba45bd68, same lines as nature; the lane merges.
+- Checked on the join: build 0 errors, shaders 104 odd 0, sums stored. NOT run yet: gate, long tests, programs.
+- **Fourth blind judge on whole duels (on 9a6a949f): 5** (blows land 5, reading 6, decisions 5, four ways 5, finish 5). The row is 4.5, 5, 6, 5: one judge strays by about a mark, so rounds three and four cannot be told apart, and the bite that is felt, the rim and the snap have NOT raised the mark for a whole duel. The film of SKRITCH's end was cut off by the time limit after 15 pictures (counted as "no finish" by the judge).
+- **What the four judges agree on:** in the middle of a fight the two stand chest to chest too long, and the ring tells what the body should. Both need held poses of the big wind-ups and shorter holds at R 8 to 20; more effects will not do it.
+- **Not run on 9a6a949f:** the full set (before the rim: fight 105, net_fights 84; modes 91 and net 898 on e8f99e49), a night scene of the rim, cost of the rim.
+
+## 2026-12-26 14:10 UTC: second join
+
+(The entry above headed 14:12 was written at 14:03 UTC.)
+
+- Joined: modes c8de847c, fx 979f5cb5, fight 0c3596dd (all others as above). Sums as stored, build 0 errors.
+- Version 11's long tests so far: story 80/0, fight 105/0, scale 27/1: "the two seas are made quickly 468 ms". Builds of the join ran on the same machine at that moment; to be repeated alone.
+- NOT run yet on this join: gate, long tests, programs.
+
+## 2026-12-26 14:27 UTC: version 11, long tests
+
+- modes 91/0, net_test 910/0. scale 27/1 (time, to be repeated alone). net_pages duel, feast, silent, hostleaves: 15 PASS, 1 FAIL: "the guest reads that the line was lost". Not a fault of the game: 55eee416 changed the sentence to "Lost connection to the host. These are the last known results.", the check still looked for the old one. Check mended here; NOT run again yet.
+
+## 2026-12-26 (late lane): the coast and the ice mended, feet measured, one run from R 1,000
+- **Goal (lead):** DEEPMAW seemed to float over the fields; the forest a flat round patch; clay-brown rock and a loose tile in the ice; how long until a player sees and stands on a land of the second sea. Picture: `docs/art/port/land_mended.jpg`.
+- **Feet:** the drawn land and the rules' ground are the same: 0.000 R apart at the 64 and 160 mesh points within 2 R of a hero standing at R 3,000 and 4,700; lowest joint -0.007 and 0.019 R from the ground, and the shadow meets the foot. The floating look came from the running stride seen from above. No game code changed for this. `godot/game/Scale/Strip.cs`: `--look=city` prints FEET, DRAWN and MESH lines, `--stand=1` makes him stand.
+- **Woods** (`godot/shaders/scale/woods.gdshader`): cut by the same parcels as the fields, thinner to the rim, no round edge, 1.5 to 2.4 times as high, crowns catch light.
+- **Ice** (`godot/shaders/scale/isle.gdshaderinc`): every island of the second sea beyond z -160 km is snow and dark rock; the loose tile beside a cliff is no longer drawn.
+- **Found on the way** (`godot/shaders/scale/cyclone.gdshader`): a cyclone seen from inside covered the picture with hard white stripes; close to the eye it now thins to a haze.
+- **Run from R 1,000** (new mode `dotnet run -c Release --project godot/test/scale -- lands`; 12 seeds, pilot 0.6, 3 rivals, at most 420 s; "in sight" = the land's radius is over a quarter of the way to its coast): in sight at once in 6 of 12, else after 11 to 137 s. Stands on it in 8 of 12, after 90 to 273 s, median about 173 s, at R 3,300 to 12,800; 4 of 12 never. The nearest land begins 91 to 367 km off. Over the 90 s asked for. What would have to move: the inner limit of the lands in `Isles.Wild` (`inner = 1.3 * core`), or the sign that leads the player (`Lead`) pointing to a land. No rule changed.
+- **Tests:** all_shaders PASS, test/scale all passed, test/same 0 FAIL, SeaChecks 21 passed 0 failed.
+- **Not verified:** the woods from close by, High and Low, the cost of these changes, a real card, programs.sh on this state, whole godot/test, modes, story.
+- **Open:** a cyclone at middle distance (about 3 of its sizes) still shows streaks; the snow close by looks a little like pressed foil; the 6 % at Medium stays for a real card.
+- Added to part 55: films from the player's own camera, state 9868c50f: docs/art/port/tower_player_r8.mp4 (11 s) and tower_player_r20.mp4 (8 s). At R 8 a tower comes apart overhead; at R 20 it breaks in the air and falls away behind the monster: its landing and heap are hidden by the houses in front.
+- Added to part 55 (14:15 UTC): modes 91 passed and net 914 passed, 0 failed, run alone on 79c4b9a8. The Normal duels on the meadow, red since before this work, pass with 84 / 65 / 49 % (merged base, not mine). fight, core, perf, scale ran on e3eb7883, story on f8909994; since then only the picture and the length of the list of landed masses have changed after e3eb7883; nothing hanging in the air (ac6530b0) came after story.
+
+## 2026-12-26 (14:25 UTC) Port, buildings lane, part 56: soot and roof marks looked at
+- Goal (lead, 14:15): one picture each of the soot and of the marks on a flat roof, from the player's camera; mend what looks wrong. Sheet: docs/art/port/marks_soot_roofs.jpg.
+- **Soot:** right, nothing changed. Black and ragged round the hole only.
+- **Roofs:** were clean even beside a fallen tower. Marks reached up to 0.45 of the tower's height everywhere; now nearly its full height at its foot, falling to a quarter at its end (HouseView). So glass towers beside a fall are blown out much higher than before. Roof marks themselves stronger (front_head.gdshaderinc, hurt_roof): dust, some stones of 1 to 3 m. From high up they are still modest.
+- **Tests:** build 0 errors, all shaders compile, loose PASS. Only the picture changed; no rule tests run again. Not judged by anybody else, no cost measured on a card.
+
+## 2026-12-26 14:33 UTC: late and build once more
+
+- Joined: late d170d762 (woods along parcels, snow and dark rock, the hero stands on the fields; looked at in docs/art/port/land_mended.jpg: good), build's marks on roofs beside a fall. Build 0 errors. Sums, gate, long tests, programs NOT run yet on this state.
+- Decided, not begun: from R 1,000 a computer player needs 90 to 273 s (median 173 s) to stand on the new land and in 4 of 12 worlds does not reach it in 420 s. The sign that points the way shall point to such a land when none is in sight; the world itself stays as it is.
+- Open there: snow close by looks like crumpled foil; streaks of a cyclone at middle distance.

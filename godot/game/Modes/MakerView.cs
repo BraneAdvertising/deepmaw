@@ -10,7 +10,7 @@ namespace Deepmaw;
 /// <summary>Draws what the person of the maker's mode has made (core/Modes/Maker): the mesh of the recipe where the rules say the thing is; fire, current, slippery and sticky ground by the states of Fx (game/Fx/FxStates.cs).</summary>
 public partial class MakerView : Node3D
 {
-    sealed class One { public MeshInstance3D Mesh, Cabin; /* the limbs of a living thing (game/Make/Walker.cs) */ public Walker Walks; public Limbs Moves; public float Born, Shocks; /* with people inside: without its panes, so that one sees them */ public ArrayMesh Shut, Bare; public bool Manned, Asked; public bool Lit, Wet; }
+    sealed class One { public MeshInstance3D Mesh, Cabin; /* the limbs of a living thing (game/Make/Walker.cs) */ public Walker Walks; public Limbs Moves; public float Born, Shocks; /* with people inside: without its panes, so that one sees them */ public ArrayMesh Shut, Bare; public bool Manned, Asked; /* a cage: cut into short lengths, so that its bars can bow; how many blows are in the picture */ public MakeView.Raw Fine; public int Bent; public bool Lit, Wet; }
     public Maker Maker; public Fx Fx; readonly Dictionary<Maker.Made, One> shown = new(); readonly List<Maker.Made> gone = new();
     public override void _Ready() { Depot.Reserve(Depot.Pages); MakeView.Skin(); MakeView.Clear(); }
     static Vector3? Snout(Core.Monster who) { foreach (var v in KaijuView.Live) if (v.Of == who && v.Mover is { Scale: > 0 } mv) { var p = mv.MouthAt; return new Vector3(p.X, p.Y, p.Z); } return null; }
@@ -65,6 +65,13 @@ public partial class MakerView : Node3D
     {
         for (; met < Maker.Meetings.Count; met++) { var q = Maker.Meetings[met]; if (Maker.World.Time - q.At > 0.5f) continue; var at = To(q.Where); switch (q.What) { case Core.Modes.Met.Quenched: Fx.Steam(at, 0.8f); break; case Core.Modes.Met.Shorted: case Core.Modes.Met.Jolted: Fx.Leap(To(q.By.Centre), at + Vector3.Up * 0.4f, 1); Fx.Trail(at, 0.5f); break; case Core.Modes.Met.Popped: Fx.GiveOff(Fx.Gift.Glitter, at, Vector3.Up, 1, 0.2f, 0); break; case Core.Modes.Met.Tumbles: case Core.Modes.Met.Squashed: Fx.Dust(at, 0.7f, Vector3.Up); break; case Core.Modes.Met.Rattles: Fx.Dust(at - Vector3.Up * q.By.Half.Y, 0.5f, Vector3.Up); break; case Core.Modes.Met.Freed: Fx.Dust(at, 1.2f, Vector3.Up); foreach (var v in KaijuView.Live) if ((v.Position - at).Length() < 12) v.Cried?.Invoke(v.Of); break; case Core.Modes.Met.Stuck: Fx.GiveOff(Fx.Gift.Light, at, Vector3.Up, 1, 0.1f, 0); break; } }
     }
+    readonly System.Collections.Concurrent.ConcurrentQueue<(Body B, One O, MakeView.Raw Fine, MakeView.Raw Now)> bowed = new();
+    /// <summary>The bars of a cage bow outward where the monster has struck them, more with every blow; worked out beside the picture.</summary>
+    void Bows()
+    {
+        while (bowed.TryDequeue(out var q)) if (!q.B.Gone && IsInstanceValid(q.O.Mesh)) { q.O.Fine = q.Fine; q.O.Mesh.Mesh = MakeView.Build(q.Now); }
+        foreach (var (m, o) in shown) { if (m.Bends.Count == o.Bent || m.Body.Gone || o.Walks != null || o.Born < 0.5f) continue; o.Bent = m.Bends.Count; var t = m.Body.Thing; var b = m.Body; var blows = m.Bends.ToArray(); var fine = o.Fine; float age = m.Age; System.Threading.Tasks.Task.Run(Crew.Of(() => { fine ??= Hollow.Fine(MakeView.Work(t, 0, age), t, 9); bowed.Enqueue((b, o, fine, MakeView.Ahead(Hollow.Bowed(fine, t, blows)))); })); }
+    }
     readonly System.Collections.Concurrent.ConcurrentQueue<(Body, One, MakeView.Raw, MakeView.Raw)> hollow = new();
     /// <summary>One hollow shell a picture is handed to the card; it was worked out beside the picture.</summary>
     void Hollows() { if (!hollow.TryDequeue(out var q)) return; var (b, o, open, cabin) = q; if (b.Gone || !IsInstanceValid(o.Mesh)) return; using var clock = Hitch.Of("hollow car"); long began = System.Diagnostics.Stopwatch.GetTimestamp(); o.Shut = o.Mesh.Mesh as ArrayMesh; o.Bare = MakeView.Build(open); o.Mesh.AddChild(o.Cabin = new MeshInstance3D { Mesh = MakeView.Build(cabin) }); o.Mesh.Mesh = o.Manned ? o.Bare : o.Shut; o.Cabin.Visible = o.Manned; if (Main.Arg("film") != null) GD.Print($"HOLLOW {b.Thing.Name}: closed {Faces(o.Shut)}, open {Faces(o.Bare)}, inside {Faces(o.Cabin.Mesh as ArrayMesh)} triangles, {System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds:F1} ms of the picture"); }
@@ -86,7 +93,7 @@ public partial class MakerView : Node3D
     static Vector3 To(V v) => new(v.X, v.Y, v.Z);
     public void Draw(float blend, float dt)
     {
-        Hollows();
+        Hollows(); Bows();
         for (int i = 0; i < 1 && done.TryDequeue(out var j); i++) if (IsInstanceValid(j.O.Mesh)) { if (j.Swap) Change(j.M, j.O, j.Raw); else { ArrayMesh one; using (Hitch.Of("far one")) one = MakeView.Build(j.Raw); Wear(j.M, j.O, one); } }   /* one piece a picture */
         foreach (var m in Maker.All)
         {

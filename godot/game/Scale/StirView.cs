@@ -62,7 +62,7 @@ public partial class StirView : Node3D
     {
         int n = 0; for (int i = 0; i < h.All.Count; i++)
         {   // the six that look largest
-            var a = h.All[i]; if (a.Size < 0.12f * hero || a.Food >= 0 && !w.Food.Alive[a.Food]) continue; float x = a.Food >= 0 ? w.Food.X[a.Food] : a.X, z = a.Food >= 0 ? w.Food.Z[a.Food] : a.Z, dx = x - eye.X, dz = z - eye.Z, d = MathF.Sqrt(dx * dx + dz * dz + eye.Y * eye.Y); if (d > 75 * a.Size + 4 * a.A || (dx * to.X - eye.Y * to.Y + dz * to.Z) < 0.35f * d - 4 * a.Size) continue;
+            var a = h.All[i]; if (a.Size < 0.12f * hero || a.Food >= 0 && !w.Food.Alive[a.Food]) continue; float x = a.Food >= 0 ? w.Food.X[a.Food] : a.X, z = a.Food >= 0 ? w.Food.Z[a.Food] : a.Z, dx = x - eye.X, dz = z - eye.Z, d = MathF.Sqrt(dx * dx + dz * dz + eye.Y * eye.Y); if (d > (lean ? 42 : 75) * a.Size + (lean ? 0 : 4 * a.A) /* what one cannot make out is not drawn */ || (dx * to.X - eye.Y * to.Y + dz * to.Z) < 0.35f * d - 4 * a.Size) continue;
             float q = d / a.Size; int most = lean ? 4 : Most; if (n == most && q >= key[n - 1]) continue; int k = n < most ? n++ : most - 1; while (k > 0 && key[k - 1] > q) { key[k] = key[k - 1]; best[k] = best[k - 1]; k--; } key[k] = q; best[k] = i;
         }
         for (int k = 0; k < n; k++)
@@ -90,7 +90,7 @@ public partial class StirView : Node3D
         Awake = 0; if (fx == null) return; for (int k = 0; k < n; k++)
         {
             int i = fire[k]; var f = h.Fires[i]; float hot = f.Cone ? MathF.Max(heat[i], 0.5f) /* the chain burns all the time: it is what one steers for */ : heat[i], s = MathF.Min(f.Size, 9000); var at = new Vector3(f.X, f.Y, f.Z); if (hot > 0.05f) Awake++;
-            if ((puff[i] -= dt) <= 0) { puff[i] = Num.Lerp(1.0f, 0.21f, hot) * (lean ? 1.6f : 1); fx.Crater(at, s, hot); }
+            if ((puff[i] -= dt) <= 0) { puff[i] = Num.Lerp(1.0f, 0.21f, hot) * (lean ? 1.6f : 1) * (f.Size * (lean ? 7 : 16) < eye.DistanceTo(at) ? 2.6f : 1) /* far off a column is a few large puffs */; fx.Crater(at, s, hot); }
             if (hot > 0.3f && near[k] < 14 && (bomb[i] -= dt) <= 0) { bomb[i] = dice.RandfRange(0.15f, 0.5f); fx.Bomb(at, s); }
         }
     }

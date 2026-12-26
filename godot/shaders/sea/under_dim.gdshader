@@ -18,4 +18,4 @@ void fragment() {
 	float lit = 1.0; if (z > 0.0 && sea_sun.w > 0.02) {   // moving light on sand, rock and body alike: from the place of each pixel, on what looks upward, weaker with depth and distance
 		vec3 w = (INV_VIEW_MATRIX * vec4(p.xyz / p.w, 1.0)).xyz, face = normalize(cross(dFdx(w), dFdy(w)) + vec3(0.0, 1e-9, 0.0)); if (dot(face, v) > 0.0) face = -face; float under = level - w.y, wide = 1.0 + 0.05 * under, g = sqrt(clear);
 		float k = sea_sun.w * (1.0 - 0.7 * sea_gale) * smoothstep(0.0, 0.8, under) * exp(-under / (14.0 * clear)) * exp(-l / (26.0 * clear)) * smoothstep(-0.1, 0.6, face.y); if (k > 0.004) lit = 1.0 + k * (0.75 * min(1.2, net((w.xz + sea_sun.xz / max(sea_sun.y, 0.35) * under) * 0.85 / (wide * g), sea_time / sqrt(g))) - 0.22); }
-	ALBEDO = lit * mix(vec3(1.0), water_keep(l / clear) * mix(vec3(0.03, 0.07, 0.12), vec3(1.0), exp(-down / clear * vec3(0.040, 0.021, 0.015))), wet); }
+	ALBEDO = lit * mix(vec3(1.0), water_keep(l / clear) * mix(vec3(0.03, 0.07, 0.12), vec3(1.0), exp(-down / clear * vec3(0.034, 0.015, 0.011))), wet); }
