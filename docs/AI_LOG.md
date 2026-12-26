@@ -8528,3 +8528,4 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - **Not tested on dd8581a8:** core and modes; both runs were stopped before they ended. They passed on 17c98e4c, before the merge and before the rule for the little words. Whoever joins this branch should run them.
 - **Open:** 65 % right on a fresh list, not 75; the modes lane does not call Party.Of yet; Deed.Word in the sound not listened to; the 80 new things judged by nobody.
 - **Next, if wanted:** Party.Of in the maker mode, then a part in another colour ("a pink mane") and several persons who each act.
+- **Correction:** core had ended before the stop: 969 passed, 0 failed on dd8581a8. Only modes was cut off there.
