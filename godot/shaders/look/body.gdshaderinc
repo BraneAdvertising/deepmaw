@@ -22,3 +22,5 @@ vec3 body_light(vec3 at, vec3 c, vec3 map, float depth, float ao, vec3 t, vec3 b
 float body_wet(float rough) { return mix(rough, max(0.18, rough * 0.55), look_body_side.z); }
 /* GORMAUL's own fire: in the dark his cracks burn a little stronger and light the fur beside them. wide: the same picture read coarse */
 vec3 body_fire(vec3 e, vec3 wide) { float dark = min(1.0, look_body_sky.g * 6.0 + look_body_day.g) * (1.0 - street_share); return e * 0.5 * dark + wide * vec3(1.0, 0.75, 0.55) * 0.8 * dark; }
+/* The small DEEPMAW's hide is a green teal, the big one's a dark blue; by lamp light the small one turned to pale mint. At night teal goes over into blue, a little darker; blue, grey and brown hides stay as they are */
+vec3 body_night(vec3 c, float night) { float teal = smoothstep(1.25, 1.9, min(c.g, c.b) / max(c.r, 0.004)) * smoothstep(0.80, 1.10, c.g / max(c.b, 0.004)) * night; return mix(c, vec3(c.r * 0.45, c.g * 0.58, max(c.b, c.g) * 1.05), teal); }

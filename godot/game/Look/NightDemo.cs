@@ -23,7 +23,7 @@ public partial class NightDemo : Node3D
     {
         var ci = System.Globalization.CultureInfo.InvariantCulture; RenderingServer.RenderLoopEnabled = false; string to = Main.Arg("out", "read"); var only = Main.Arg("only")?.Split(','); foreach (string size in Main.Arg("sizes", "0.6,4,20,100").Split(','))
         {
-            float r = float.Parse(size, ci); foreach (var (name, hour, sky) in new[] { ("shade", 9f, "clear"), ("noon", 12f, "clear"), ("dusk", 17.9f, "clear"), ("night", 23f, "clear"), ("snow", 13f, "snow"), ("rain", 14f, "rain"), ("under", 13f, "clear") })
+            float r = float.Parse(size, ci); foreach (var (name, hour, sky) in new[] { ("shade", 9f, "clear"), ("noon", 12f, "clear"), ("dusk", 17.9f, "clear"), ("night", 23f, "clear"), ("wetnight", 22f, "rain"), ("snow", 13f, "snow"), ("rain", 14f, "rain"), ("under", 13f, "clear") })
             {
                 if (only != null && Array.IndexOf(only, name) < 0) continue; below = name == "under"; ready = false; float x = r < 10 ? 3 : 0, z = r < 10 ? -86 : r < 50 ? 270 : 430, y; if (below) { x = 700; z = 0; while (x < 9000 && w.Island.HeightAt(x, 0) > -6 * r - 8) x += 40; y = -3.2f * r - 4; } else y = w.Island.HeightAt(x, z);
                 for (int i = 0; i < 4; i++) { if (body[i] != null) body[i].QueueFree(); float yaw = below ? 2 : MathF.PI + .35f; who[i] = new Monster((Species)i, x, z, r, yaw) { Y = y }; who[i].PrevX = x; who[i].PrevZ = z; who[i].PrevY = y; who[i].PrevYaw = yaw; if (below) who[i].Depth = 6 * r + 8; AddChild(body[i] = new KaijuView(who[i], w)); Look.Edge(body[i]); }
