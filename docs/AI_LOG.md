@@ -9020,11 +9020,21 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Tests:** fight 104 passed, 0 failed (species 44 to 53 %, pairs 48 to 56 %). My run of it at 0acf4cfb had died for want of memory and I had pushed all the same; that was my mistake.
 - **Also new since then:** a sign on the rival itself (game/Ui/FightSign.cs), SKRITCH claws in front and bites the flank, DEEPMAW flings what it holds, the eye rises at the end of a fight, FERROX stands up on his jets for his meal in the sea (NOT seen yet: the film showed only bites), rivals pause less against a person. Levels by `modes rates 250` just before the last factor: Easy 87, Normal 72, Hard 54, Brutal 34 of 100; the factor was then raised by about an eighth, not measured again.
 - **Not tested yet on this state:** modes, same, net_fights, net_giants (running), core, story, the long net set.
-=======
 ## 2026-12-26 (07:37 UTC) Port, speed lane: memory split by who holds it
 - Goal (lead): split the 11.8 GB of High and 6.2 of Low, the largest pictures, cut without visible loss. Result and table: docs/PORT_SPEED.md, "Memory, split by who holds it".
 - Changed: game/Make/Depot.cs and MakerView.cs (the picture of the made things grows with need, 64 > 16 MB in Free Play), CardBook.cs (--cardlist names the shaders held), tools/port/who.c (allocator, WHO_STEP), tools/port/shadersize.py (new).
 - Tests: people and street furniture the same point for point with 64 pages, 16 and one at a time; Low R 8 pictures on the card 541 > 485 MB, no errors.
 - Not verified: a real PC; the Maker drawn after this change; the ten largest sounds (the packs are 91 MB on disk in all, not looked into one by one).
 - Decision asked of the lead: merging about 20 look-alike shaders (about 0.8 GB on High and Ultra) or a default of Medium for PCs with little main memory.
->>>>>>> origin/h33/speed
+=======
+
+## 2026-12-26 Port, sound lane (branch h33/audio): speech beside giants, own steps, voices of monsters, Hunted, the monster heard on foot
+- **Goal (lead):** speech at least 0.6 beside a battle of giants; own steps; live voices for players who are monsters, understood; Hunted: strings and tension, a mood for the hunter; a person tells far, next street and here, left and right, big and small by ear.
+- **Changed:** core/Sound: BeastVoice.cs, Afoot.cs (new), Speaking.cs, Packs.cs; game/Audio: SoundHunted.cs, SoundTread.cs (new), SoundSpeech, SoundMix, SoundFocus, SoundLevels, SoundView, SoundAround, SoundOwner, SoundBank, SoundProof; pack hunted (tools/port/sound/hunted.py, made by us, no recordings); rulers heard.py, buried.py, tread.py, beasts.sh; test/sound.
+- **Corrections of earlier numbers:** speech in a match 0.17 to 0.69 came from a ruler that did not follow a voice that catches up; own steps "30 to 42 % buried" from one that gave every other sound 9 dB off for nothing (honestly 86 %).
+- **Measured** (docs/SOUND.md): plain speech beside two giants of R 60 0.72 to 0.78 (0.53 to 0.71 before, same ruler); own steps buried 38 %, bite into the rival 19 %; monster voices 0.64 to 0.83 in quiet, 0.55 to 0.72 in a match near by, 10 to 12 ms late, at most 0.65 ms a picture each; R 6 at 20/60/200/600 m -19.5/-30.0/-36.8/-47.7 dBFS. Start of a match at R 40: -19, -17, -15 LUFS in the first three seconds, PASS.
+- **Tests:** test/sound 32 PASS; core 1014 passed, 0 failed (with h33/join9 merged). After that run Quake.Arrives (pc lane's file, on its offer) was made to call Afoot.Late, the same formula in one place; core not run again since.
+- **Not verified:** by ear; Hunted in the game itself (it is on h33/online only; calls sent to that lane); a real microphone, a real line; whether a guest hears far steps; GORMAUL in a match 0.55 to 0.57 in two of three lines, under the mark of 0.6.
+- **Open:** the hook SurvivalGame.Ground.Arrived of the pc lane (rattle) is not used, my windows rattle by core/Sound/Afoot.cs at the same delay.
+- **Samples:** sound_44 (voice beside giants), 45 (six monsters), 46 (a hunt), 47 (steps far and near) in docs/art/port, 45 to 47 with .txt.
+>>>>>>> origin/h33/audio
