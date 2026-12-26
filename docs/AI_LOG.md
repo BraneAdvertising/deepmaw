@@ -8381,3 +8381,11 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - After it 114 / 120 / 96 on the same list, which is known now.
 - **Not good yet:** many verbs share one deed (insult, whisper and count are all "talk"); "steal" is a pull, "dig" breaks the ground, "sink" dives; a clause may read as the wrong sense without anybody noticing, no judge has looked at that. Nothing in the world reads Deeds yet.
 - **Tests:** godot/test/make all passed, the game builds.
+
+## 2026-12-26 (02:25 UTC) Port, story lane: verbs1, doers, nothing left out in silence
+- **verbs1** (docs/expect/verbs1.tsv, 100 fresh phrases with what one expects to see): **71 understood, the right thing 84, a deed 83 of 100** when it was fresh; round 3, the first list with verbs, had begun at 58 of 120, 98 and 56 of 100. After mending 91, 95, 95, but now it is known. The goal of 85 % is not met by a fresh list for "understood"; for the deed it is close. "About" fitted in 67, "when" in 54 by a rough comparison: the lists say "sometimes" or "near" where the sentence does not.
+- **Round 1, manner alone, before and after** (asked by the lead): 104 of 200 on 363f1696, 184 now.
+- **New:** nouns that are doers (juggler, tap dancer, fire breather; "two dancers"); a sad breakdance is slower and smaller; "refuses to", "until" and what else is not used is said in the note; "to stop the monster"; "turns cars into frogs"; Wish.Company: in "a cat chasing a mouse" the mouse is a thing of its own, whoever makes the cat has to make it too.
+- **By hand:** the 380 commonest verbs looked through, some 130 given rows of their own. Phrasal verbs are no longer taken from the dictionary (wink at: tolerate). VerbKin.txt 3,872 verbs.
+- **Tests:** core 966 passed, 0 failed (on the merge before these last changes); godot/test/make all passed and the game builds on this state; modes still running when this was written.
+- **What remains:** nothing in the world reads Deeds or Company yet; films before a blind judge not made; a deed found is not proven to be the right one; many voices share one sound.
