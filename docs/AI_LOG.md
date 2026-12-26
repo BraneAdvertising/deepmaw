@@ -8717,3 +8717,11 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **621fd83d:** gate: see port/next. test/make: 2 FAIL, horse backflip foot 0.0325, snake twerk drifts 2.65 sizes.
 - **Films for the owner** from 81de6c40, Medium, drawn in software. Seen in them: the tail near the camera dissolves into dots, worst at night.
 - **Not verified:** long tests after e67c4d37; a real card; by ear; two real computers.
+
+## 2026-12-26, port, play lane (branch h33/play), part 14: second round of marks, Maker mode, typed things, long matches
+
+**Goal (lead):** all areas of docs/POLISH.md again on 86fd1320, two new ones; then long matches of every mode; no more series for win rates (the owner judges balance).
+**Result:** docs/POLISH.md (newest on top), docs/LONG_MATCHES.md (12 points, worst first). **Files:** those two, docs/art/port/round, docs/art/port/long.
+**Tests:** build 0 errors. 21 films of the round: 20 exit 0, `continent` exit 134 (abort while quitting, after the script). camtown.sh 10 of 10 exit 0. test/perf: no FAIL. test/sound: no FAIL. modes maker 24: table in POLISH.md. Films of long matches: 6, all exit 0.
+**Wrong and taken back:** "FERROX hangs over his shadow" (05:45 UTC) came from pictures too small; enlarged and by the numbers his standing foot is on the ground. "Goal done but its star dark" (story 2) was the page still lighting its stars.
+**Not verified:** point 3 of LONG_MATCHES by a person; Together, story from chapter 3 on; a real card. **Commits:** 35730204 and the one with this entry.
