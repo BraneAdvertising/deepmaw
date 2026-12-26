@@ -27,8 +27,8 @@ void fragment() {
 		e += machine * edge * vec3(2.2, 0.5, 0.08); // torn plate still glows at its edge
 	}
 	if (charge > 0.0) { float lit = smoothstep(0.0, 0.12, charge * 1.12 - w.g); float veins = w.b * w.b * mix(0.45, 1.0, smoothstep(0.15, 0.5, dot(c, vec3(0.6)))); e = e * (1.0 + 1.8 * charge) + colour * colour * veins * lit * 1.7; }
-	soak(c, o.g, o.b, UV, 1.0 - 0.5 * machine);
+	soak(c, o.g, o.b, UV, 1.0 - 0.5 * machine); float below = sunk((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y, c, o.g, o.b);
 	if (look_snow.x > 0.0) { float s_ = 0.5; o.b *= 1.0 - lk_snow(beside * 3.0, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.50 * (1.0 - water.x), c, o.g, s_); }   // it lies on backs and shoulders
 	space_form(c, o.g, o.b, e, UV, w, NORMAL, VIEW);
-	ALBEDO = c; ROUGHNESS = body_wet(o.g); METALLIC = o.b; AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = bump; EMISSION = e * glow + body_light(VERTEX, c, n, bump, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX) * mix(0.55, 1.0, smoothstep(0.10, 0.50, o.r)); /* less light of the sky deep in a fold */
+	ALBEDO = c; SPECULAR = mix(0.5, 0.12, below); ROUGHNESS = mix(body_wet(o.g), 0.92, below); METALLIC = o.b; AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = bump; EMISSION = e * glow + (1.0 - 0.8 * below) * body_light(VERTEX, c, n, bump, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX) * mix(0.55, 1.0, smoothstep(0.10, 0.50, o.r)); /* less light of the sky deep in a fold */
 }
