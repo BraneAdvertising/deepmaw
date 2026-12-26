@@ -1,0 +1,27 @@
+using System; using System.Collections.Generic; using System.Diagnostics; using System.Linq; using Making;
+/// <summary>Nobody gets more than the table allows (core/Make/Wide/Limits.cs), nothing is refused, and each cut is said.</summary>
+static class LimitChecks
+{
+    /* asked for, at most so many of the first thing, a cut that has to be said */
+    static readonly (string Say, int Most, bool Told)[] nasty =
+    {
+        ("a hundred penguins", 12, true), ("car for one hundred", 1, true), ("1000 ladders with wings", 12, true), ("a dog with 500 legs", 1, true), ("million foot tall chair", 1, true), ("ten elephants", 4, true), ("50 buses", 2, true), ("ten buses with ten horses each", 2, true), ("a hundred cats and then fifty more", 12, true), ("a million dragons", 3, true),
+        ("a ton of cats", 12, true), ("endless cars", 4, true), ("infinite dogs", 12, true), ("a zillion bees", 12, true), ("999999999999999999999 ducks", 12, true), ("a car with 40 seats", 1, true), ("a bike for a thousand people", 1, true), ("a cat with 90 heads", 1, true), ("a bird with a hundred wings", 1, true), ("a chair 500 metres tall", 1, true),
+        ("a dog the size of the moon", 1, true), ("two dozen eggs", 12, true), ("a thousand thousand frogs", 12, true), ("100 cats with 100 hats", 12, true), ("a box full of a million cats", 1, true), ("a bus full of 500 elephants", 1, true), ("a cake with a thousand candles", 1, true), ("1e9 cats", 12, true), ("five hundred and six pigs", 12, true), ("several hundred whales", 2, true),
+        ("a car as big as the universe", 1, true), ("a dog 100 times bigger than a house", 1, true), ("10,000 castles and 10,000 whales and 10,000 trains", 2, true), ("a hundred giant elephants", 2, true), ("two hundred and fifty thousand trees", 4, true), ("a dog and a cat and a cow and a pig and a duck and a frog and a horse and a lion and a bear", 1, false), ("a house 3 km high", 1, true), ("500k mice", 12, true), ("a hundred dogs each chasing a hundred cats", 12, true), ("99 buses full of 99 elephants with 99 hats", 2, true),
+    };
+    static readonly (string Say, int Count)[] fair = { ("two dogs", 2), ("a dozen eggs", 12), ("three cats and two more", 5), ("six ducks", 6), ("a swarm of bees", 1), ("a herd of elephants", 3), ("zero dogs", 1), ("half a dozen apples", 6), ("two buses", 2), ("a 3 metre tall dog", 1), ("a car for four", 1), ("a clock that strikes at ten o'clock", 1), ("a dog that barks every ten minutes", 1), ("a dog that bows three times", 1), ("a cat with two tails", 1), ("a robot with four arms", 1) };
+    public static (int Things, int Triangles, float Cost, double Ms, string Note) Measure(string say) { var w = Stopwatch.StartNew(); var p = Party.Of(say, 3); double ms = w.Elapsed.TotalMilliseconds; int tris = 0; float cost = 0; foreach (var m in p.Members) { tris += m.Thing.Draw(0).Triangles; cost += Limits.Cost(m.Thing); } return (p.Members.Count, tris, cost, ms, p.Note); }
+    public static void Run(Action<string, bool, string> check)
+    {
+        var bad = new List<string>(); int tris = 0, things = 0; float cost = 0; double ms = 0; string dear = ""; foreach (var (say, most, told) in nasty)
+        {
+            var f = Words.Understand(say); var m = Measure(say); if (f.Recipe == null) bad.Add(say + ": nothing came"); if (f.Count > most) bad.Add($"{say}: {f.Count}"); if (told && !f.Note.Contains(" would not fit.")) bad.Add($"{say}: not said, \"{f.Note}\""); if (f.Note.Length > 140) bad.Add($"{say}: a lecture of {f.Note.Length} letters"); if (m.Triangles > tris) (tris, dear) = (m.Triangles, say); things = Math.Max(things, m.Things); cost = MathF.Max(cost, m.Cost); ms = Math.Max(ms, m.Ms);
+        }
+        check($"limits: {nasty.Length} nasty requests get what is allowed, and one line says so", bad.Count == 0, string.Join("; ", bad));
+        check("limits: the worst of them is within what a phrase may have", tris <= 160_000 && things <= 24, $"most: {things} things, {tris} triangles from close by ({dear}), cost {cost:0.0}, made in {ms:0} ms beside the picture");
+        bad.Clear(); foreach (var (say, count) in fair) { var f = Words.Understand(say); if (f.Count != count || f.Note.Contains("would not fit")) bad.Add($"{say}: {f.Count}, \"{f.Note}\""); } check("limits: what is sensible is left alone", bad.Count == 0, string.Join("; ", bad));
+        bad.Clear(); foreach (string n in Recipes.Names) { if (!Limits.Known(n, out float said)) { bad.Add(n + " is missing"); continue; } var t = Recipes.Make(n, 1); float now = MathF.Max(0.01f, MathF.Max(t.Size.Y, MathF.Max(t.Size.X, t.Size.Z))); if (MathF.Abs(now - said) > 0.25f * said + 0.01f) bad.Add($"{n} {now:0.00} m, the list says {said:0.00}"); } check("limits: Sizes.txt fits the things (else: MakeTest sizes godot/core/Make/Wide/Sizes.txt)", bad.Count == 0, string.Join("; ", bad.Take(12)));
+        var purse = new Purse(); var gone = new List<long>(); for (int i = 0; i < 400; i++) { purse.Add(i % 5, i, Limits.Cost(i % 3 == 0 ? "bus" : "cat"), i, gone); if (i > 20) purse.Use(0, i); } bool kept = !gone.Contains(0) && !gone.Contains(399); check("limits: asking again and again: the thing nobody used for longest goes, the used one stays", kept && purse.Spent() <= Limits.Match && purse.Spent(0) <= Limits.Player && gone.Distinct().Count() == gone.Count && gone.Count + purse.Count == 400, $"{purse.Count} left, cost {purse.Spent():0.0}, first used one kept {kept}");
+    }
+}
