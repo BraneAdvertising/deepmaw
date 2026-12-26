@@ -18,7 +18,7 @@ public static class Anatomy
         float Deep(int k) => 0.5f * (f.Rings[k].A - f.Rings[k].B).Length; float R0 = 0; for (int k = c0.From + 1; k < c0.To; k++) R0 = MathF.Max(R0, Deep(k)); if (R0 == 0) R0 = Deep(c0.To); float R1 = Deep(c1.From), R2 = Deep(c2.From), W0 = 0, W1 = f.Rings[c1.From].Wide, W2 = f.Rings[c2.From].Wide; for (int k = c0.From + 1; k <= c0.To; k++) W0 = MathF.Max(W0, f.Rings[k].Wide); V M(V a, V b, float k) => V.Mix(a, b, k); bool fore = l.Pair > 0 || o.Beast.Pairs < 2;
         if (m > 0 && fore)
         {
-            p.Group(0.7f * W0); p.Capsule(S + new V(-l.Side * 0.55f * W0, 0.75f * R0, -0.35f * R0), M(S, K, 0.35f) + side * (0.16f * m * W0), 0.62f * W0, 0.8f * W0, thigh);   // the blade of the shoulder and what covers it
+            p.Group(0.7f * W0); p.Capsule(S + new V(-l.Side * 0.35f * W0, 0.30f * R0, -0.30f * R0), M(S, K, 0.38f) + side * (0.14f * m * W0) + ahead * (0.12f * R0), 0.70f * W0, 0.82f * W0, thigh);   // the blade of the shoulder and what covers it
             p.Group(0.5f * W0); p.Capsule(M(S, K, 0.25f) - ahead * (0.5f * R0) + side * (0.08f * W0), M(S, K, 0.92f) - ahead * (0.45f * R1), 0.62f * W0, 0.55f * W1, thigh);   // the triceps
             p.Group(0.5f * W1); p.Capsule(K - ahead * (0.72f * R1), K - ahead * (0.8f * R1) + V.Up * (0.25f * R1), 0.45f * W1, 0.35f * W1, shin);   // the point of the elbow
             p.Group(0.5f * W1); p.Capsule(M(K, A, 0.06f) + ahead * (0.22f * R1) + side * (0.12f * W1), M(K, A, 0.55f) + ahead * (0.12f * R2), 0.86f * W1, 0.7f * W2, shin);
@@ -59,18 +59,26 @@ public static class Anatomy
             V e0 = (o.Looks[0].At + o.Looks[1].At) * 0.5f; int last = head.Rings.Length - 1; V nose = head.Rings[last].Middle, t = (nose - e0).Unit; float r = o.Looks[0].R, wide = 0; foreach (var q in head.Rings) wide = MathF.Max(wide, q.Wide); float big = MathF.Max((nose - e0).Length, 1.6f * wide); p.Near(e0 + t * (0.38f * (nose - e0).Length), 1.75f * big, card.Number("fine", 2.3f));
             foreach (var (E, n0, R) in o.Looks)
             {
-                float s = MathF.Sign(E.X); V n = n0, up = (V.Up - n * V.Dot(V.Up, n)).Unit, fw = V.Cross(up, n).Unit; if (V.Dot(fw, t) < 0) fw = -fw; p.Cut(E + n * (1.05f * R), E + n * (1.05f * R), 1.12f * R, 1.12f * R, 0.45f * R);
-                V Lid(float a, float h) => E + (n * (MathF.Cos(a) * MathF.Cos(h)) + fw * MathF.Sin(a) + up * (MathF.Cos(a) * MathF.Sin(h))) * (1.04f * R); foreach (var (h, thick) in new[] { (0.62f, 0.30f), (-0.60f, 0.22f) }) { p.Group(0.22f * R); for (int i = 0; i < 4; i++) { float a = -1.45f + 0.725f * i, c = a + 0.725f; float Bow(float x) => h * MathF.Max(0.12f, MathF.Cos(x * 1.02f)); p.Capsule(Lid(a, Bow(a)), Lid(c, Bow(c)), thick * R, thick * R, on); } }
+                float s = MathF.Sign(E.X); V n = n0, up = (V.Up - n * V.Dot(V.Up, n)).Unit, fw = V.Cross(up, n).Unit; if (V.Dot(fw, t) < 0) fw = -fw; p.Cut(E + n * (0.95f * R), E + n * (0.95f * R), 1.05f * R, 1.05f * R, 0.55f * R);
+                V Lid(float a, float h) => E + (n * (MathF.Cos(a) * MathF.Cos(h)) + fw * MathF.Sin(a) + up * (MathF.Cos(a) * MathF.Sin(h))) * (1.03f * R); foreach (var (h, thick) in new[] { (0.62f, 0.34f), (-0.60f, 0.26f) }) { p.Group(0.22f * R); for (int i = 0; i < 4; i++) { float a = -1.45f + 0.725f * i, c = a + 0.725f; float Bow(float x) => h * MathF.Max(0.12f, MathF.Cos(x * 1.02f)); p.Capsule(Lid(a, Bow(a)), Lid(c, Bow(c)), thick * R, thick * R, on); } }
                 p.Paint(E, E, 1.24f * R, 1.24f * R, rim); p.Paint(E + fw * (1.1f * R) - up * (0.1f * R), E + fw * (1.75f * R) - up * (0.55f * R), 0.32f * R, 0.12f * R, rim);
                 if (brow > 0) { p.Group(1.1f * R); p.Capsule(E + up * (1.45f * R) - n * (0.35f * R) - fw * (1.0f * R), E + up * (1.35f * R) - n * (0.3f * R) + fw * (0.9f * R), 0.62f * brow * R, 0.72f * brow * R, on); }
-                if (cheek > 0) { V under = E - up * (2.6f * R) - n * (0.9f * R); p.Group(1.6f * R); p.Capsule(under + fw * (0.4f * R), under - fw * (2.6f * R) - up * (0.3f * R), 0.95f * cheek * R, 1.25f * cheek * R, on); }
+                if (cheek > 0) { V under = E - up * (1.9f * R) - n * (0.75f * R); p.Group(1.8f * R); p.Capsule(under + fw * (0.6f * R), under - fw * (2.4f * R) - n * (0.5f * R), 0.62f * cheek * R, 0.9f * cheek * R, on); }
             }
             V over = head.At(0, 0); { float best = 1e9f, at = 0; for (float s = 0; s < last; s += 0.1f) { float d = MathF.Abs(V.Dot(head.Of(s).Middle - e0, t)); if (d < best) { best = d; at = s; } } V a = head.At(MathF.Max(0, at - 0.8f), 0), c = head.At(MathF.Min(last, at + 0.35f), 0); if (brow > 0) p.Cut(a + V.Up * (0.45f * r), c + V.Up * (0.35f * r), 0.45f * brow * r, 0.6f * brow * r, 1.3f * r); }
         }
-        foreach (var (line, r) in o.Lips) for (int i = 0; i + 1 < line.Length; i++) { p.Cut(line[i], line[i + 1], 1.5f * r, 1.5f * r, 1.6f * r); p.Paint(line[i], line[i + 1], 2.4f * r, 2.4f * r, 0x1c1210); }
+        float muzzle = card.Number("muzzle", 0); if (muzzle > 0 && o.Noses.Count > 0 && o.Looks.Count >= 2)
+        {   // two pads under the nose with the furrow between them, the chin, a broad bridge from between the eyes, and the line of the mouth
+            var part = o.B.Thing.Parts[o.Noses[0]]; V N = part.Pose.Place(part.Middle), eyes = (o.Looks[0].At + o.Looks[1].At) * 0.5f, t = (N - eyes).Unit, up = (V.Up - t * V.Dot(V.Up, t)).Unit, x = V.Right; float q = 0.62f * MathF.Abs(o.Looks[0].At.X) * muzzle, lng = card.Number("snout", 1), chin = card.Number("chin", 1); V At(float a, float b, float c) => N + x * (a * q) + V.Up * (b * q) + V.Ahead * (c * q); uint pale = card.Has("pale") ? card.Colour("pale", 0) : 0;
+            p.Group(0.9f * q); p.Capsule(eyes + up * (0.35f * q) + t * (0.3f * q), N - V.Ahead * (0.55f * q) + V.Up * (0.02f * q), 0.95f * q, 0.72f * q, on); p.Group(0.5f * q); foreach (int k in new[] { 1, -1 }) p.Capsule(At(0.50f * k, -0.62f, -0.55f), At(0.78f * k, -0.70f, -0.75f - 1.2f * lng), 0.66f * q, 0.72f * q, on);
+            if (chin > 0) { p.Group(0.4f * q); p.Capsule(At(0, -1.52f, -0.75f), At(0, -1.55f, -1.6f - lng), 0.42f * chin * q, 0.62f * q, on); }
+            void Line(uint c, float r, params V[] l) { for (int i = 0; i + 1 < l.Length; i++) { p.Cut(l[i], l[i + 1], r, r, 1.3f * r); p.Paint(l[i], l[i + 1], 1.7f * r, 1.7f * r, c); } } Line(0x1a100c, 0.075f * q, At(0, -0.35f, 0.12f), At(0, -1.12f, 0.02f)); foreach (int k in new[] { 1, -1 }) Line(0x1a100c, 0.095f * q, At(0, -1.12f, 0.02f), At(0.62f * k, -1.36f, -0.35f), At(1.15f * k, -1.22f, -1.0f - 0.4f * lng), At(1.42f * k, -0.98f, -1.5f - 1.0f * lng));
+            if (pale != 0) { foreach (int k in new[] { 1, -1 }) p.Tone(At(0.55f * k, -0.72f, -0.5f), At(0.75f * k, -0.8f, -1.0f - 0.6f * lng), 0.95f * q, 0.8f * q, pale); p.Tone(At(0, -1.6f, -0.7f), At(0, -1.9f, -2.2f), 0.75f * q, 0.8f * q, pale); foreach (var (E, n, R) in o.Looks) p.Tone(E - V.Up * (0.9f * R), E - V.Up * (1.3f * R), 1.0f * R, 0.9f * R, pale); }
+        }
+        else foreach (var (line, r) in o.Lips) for (int i = 0; i + 1 < line.Length; i++) { p.Cut(line[i], line[i + 1], 1.5f * r, 1.5f * r, 1.6f * r); p.Paint(line[i], line[i + 1], 2.4f * r, 2.4f * r, 0x1c1210); }
         foreach (int i in o.Noses)
         {   // nostrils: the nose itself is a piece of its own, wet and dark; the skin draws up to it
-            var q = o.B.Thing.Parts[i]; V mid = q.Pose.Place(q.Middle); float w = q.Half.X; p.Paint(mid, mid - V.Ahead * (0.5f * q.Half.Z), 1.12f * w, 1.0f * w, rim); p.Cut(mid - V.Up * (0.9f * q.Half.Y) + V.Ahead * (1.0f * q.Half.Z), mid - V.Up * (q.Half.Y + 1.5f * w) + V.Ahead * (0.3f * q.Half.Z), 0.14f * w, 0.12f * w, 0.35f * w);
+            var q = o.B.Thing.Parts[i]; V mid = q.Pose.Place(q.Middle); float w = q.Half.X; p.Cut(mid - V.Up * (0.9f * q.Half.Y) + V.Ahead * (1.0f * q.Half.Z), mid - V.Up * (q.Half.Y + 1.5f * w) + V.Ahead * (0.3f * q.Half.Z), 0.14f * w, 0.12f * w, 0.35f * w);
         }
     }
 }

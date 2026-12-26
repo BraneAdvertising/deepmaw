@@ -10,9 +10,9 @@ public sealed class Pelt
     /// <summary>A round thing in the field: a piece of a tube between two slices, or a capsule. Group: what runs together without a seam; Bone: the part that moves it.</summary>
     struct Lump
     {
-        public V M0, M1, U0, U1, S0, S1, N0, N1; public float A0, A1, B0, B1, W0, W1, Cap, Reach; public V Mid; public int Group, Bone; public Flesh Of; public float From, To; public bool Tube;
+        public V M0, M1, U0, U1, S0, S1, N0, N1; public float A0, A1, B0, B1, W0, W1, Cap, Reach; public V Mid; public int Group, Bone; public Flesh Of; public float From, To; public bool Tube; public uint Tint;
     }
-    readonly List<Lump> all = new(); readonly List<float> melt = new(); readonly List<(V A, V B, float Ra, float Rb, float Melt)> cuts = new(); readonly List<(V A, V B, float Ra, float Rb, uint Colour)> paint = new(); readonly List<(V At, float R, float Fine)> near = new();
+    readonly List<Lump> all = new(); readonly List<float> melt = new(); readonly List<(V A, V B, float Ra, float Rb, float Melt, int After)> cuts = new(); readonly List<(V A, V B, float Ra, float Rb, uint Colour)> paint = new(); readonly List<(V At, float R, float Fine)> near = new();
     readonly Thing thing; public readonly HashSet<int> Covers = new(); readonly HashSet<int> bones = new(); public V K = new(1, 1, 1); readonly Mesh[] made = new Mesh[3]; readonly int[] asked = new int[3]; readonly object gate = new(); int groups; int group = -1; Lump[] lumps; Pelt from; Beast bent; Pose[] now;
     public Pelt(Thing t) { thing = t; }
 
@@ -28,9 +28,12 @@ public sealed class Pelt
             float big = MathF.Max(MathF.Max(l.A0, l.B0), MathF.Max(MathF.Max(l.A1, l.B1), MathF.Max(l.W0, l.W1))); l.Cap = 0.55f * MathF.Min(MathF.Min(l.W0, l.W1), 0.5f * MathF.Min(l.A0 + l.B0, l.A1 + l.B1)); l.Mid = (m0 + m1) * 0.5f; l.Reach = d.Length * 0.5f + big; all.Add(l);
         }
     }
-    public void Capsule(V a, V b, float ra, float rb, int bone) { ra = MathF.Max(ra, 1e-4f); rb = MathF.Max(rb, 1e-4f); if (a == b) b = a + new V(0, 1e-4f, 0); all.Add(new Lump { M0 = a, M1 = b, A0 = ra, A1 = rb, Group = group, Bone = bone, Mid = (a + b) * 0.5f, Reach = (a - b).Length * 0.5f + MathF.Max(ra, rb) }); }
-    public void Cut(V a, V b, float ra, float rb, float k) => cuts.Add((a, b, ra, rb, MathF.Max(k, 1e-5f)));
+    public void Capsule(V a, V b, float ra, float rb, int bone, uint tint = 0) { ra = MathF.Max(ra, 1e-4f); rb = MathF.Max(rb, 1e-4f); if (a == b) b = a + new V(0, 1e-4f, 0); all.Add(new Lump { M0 = a, M1 = b, A0 = ra, A1 = rb, Group = group, Bone = bone, Tint = tint, Mid = (a + b) * 0.5f, Reach = (a - b).Length * 0.5f + MathF.Max(ra, rb) }); }
+    public void Cut(V a, V b, float ra, float rb, float k) => cuts.Add((a, b, ra, rb, MathF.Max(k, 1e-5f), group)); /* what comes later lies over it: lids over the socket */
     public void Paint(V a, V b, float ra, float rb, uint colour) => paint.Add((a, b, ra, rb, colour));
+    /// <summary>A colour that fades out at its rim, under what is painted.</summary>
+    public void Tone(V a, V b, float ra, float rb, uint colour) => tones.Add((a, b, ra, rb, colour));
+    readonly List<(V A, V B, float Ra, float Rb, uint Colour)> tones = new();
     /// <summary>Round this place the net is so many times finer.</summary>
     public void Near(V at, float r, float fine) => near.Add((at, r, fine));
 
@@ -45,12 +48,12 @@ public sealed class Pelt
     }
     float Field(V p, int[] some, int count, int[] cut, int cutCount)
     {
-        float d = 1e9f; int i = 0; while (i < count) { int g = lumps[some[i]].Group; float e = 1e9f; for (; i < count && lumps[some[i]].Group == g; i++) e = MathF.Min(e, One(lumps[some[i]], p, out _, out _, out _)); if (d > 1e8f) d = e; else { float k = melt[g], h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Min(d, e) - h * h * k * 0.25f; } }
-        for (int j = 0; j < cutCount; j++) { var (a, b, ra, rb, k) = cuts[cut[j]]; float e = -Round(p, a, b, ra, rb), h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Max(d, e) + h * h * k * 0.25f; } return d;
+        float d = 1e9f; int i = 0, j = 0; void Dig(int before, ref float d) { for (; j < cutCount && cuts[cut[j]].After < before; j++) { var (a, b, ra, rb, k, _) = cuts[cut[j]]; if (d > 1e8f) continue; float e = -Round(p, a, b, ra, rb), h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Max(d, e) + h * h * k * 0.25f; } } while (i < count) { int g = lumps[some[i]].Group; if (cutCount > 0) Dig(g, ref d); float e = 1e9f; for (; i < count && lumps[some[i]].Group == g; i++) e = MathF.Min(e, One(lumps[some[i]], p, out _, out _, out _)); if (d > 1e8f) d = e; else { float k = melt[g], h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Min(d, e) - h * h * k * 0.25f; } }
+        if (cutCount > 0) Dig(int.MaxValue, ref d); return d;
     }
     /// <summary>Which of all can matter within r of a place.</summary>
     int Some(V at, float r, int[] from, int count, int[] to) { int n = 0; for (int i = 0; i < count; i++) { ref readonly var l = ref lumps[from[i]]; float far = r + l.Reach + melt[l.Group]; V v = at - l.Mid; if (V.Dot(v, v) < far * far) to[n++] = from[i]; } return n; }
-    int SomeCuts(V at, float r, int[] from, int count, int[] to) { int n = 0; for (int i = 0; i < count; i++) { var (a, b, ra, rb, k) = cuts[from[i]]; if (Round(at, a, b, ra, rb) < r + k) to[n++] = from[i]; } return n; }
+    int SomeCuts(V at, float r, int[] from, int count, int[] to) { int n = 0; for (int i = 0; i < count; i++) { var (a, b, ra, rb, k, _) = cuts[from[i]]; if (Round(at, a, b, ra, rb) < r + k) to[n++] = from[i]; } return n; }
     /// <summary>The net is even in its own numbers; here they become a place. Round the face its fields are small.</summary>
     V Warp(V q) { foreach (var (c, r, a) in near) { V d = q - c; float l = d.Length; if (l < r) q = c + d * (1 / a + (1 - 1 / a) * (l / r)); } return q; }
 
@@ -97,12 +100,23 @@ public sealed class Pelt
     }
     int Point(Mesh m, V p, V n, int[] some, int count)
     {
-        float best = 1e9f, tubeBest = 1e9f; int bone = -1, tube = -1; float tt = 0, tx = 0, ty = 0; for (int i = 0; i < count; i++) { ref readonly var l = ref lumps[some[i]]; float d = One(l, p, out float t, out float x, out float y); if (d < best) { best = d; bone = l.Bone; } if (l.Tube && d < tubeBest) { tubeBest = d; tube = some[i]; tt = t; tx = x; ty = y; } }
-        int id = m.Point(p, n); m.Of[id] = bone; m.Part[id] = (byte)Math.Min(255, bone); if (tube >= 0 && lumps[tube].Of is { Coat: Coat c } f)
+        float best = 1e9f, tubeBest = 1e9f; uint tint = 0; int bone = -1, tube = -1; float tt = 0, tx = 0, ty = 0; for (int i = 0; i < count; i++) { ref readonly var l = ref lumps[some[i]]; float d = One(l, p, out float t, out float x, out float y); if (d < best) { best = d; bone = l.Bone; tint = l.Tint; } if (l.Tube && d < tubeBest) { tubeBest = d; tube = some[i]; tt = t; tx = x; ty = y; } }
+        int id = m.Point(p, n); if (thing == null) { m.Colour[id] = tint; return id; } m.Of[id] = bone; m.Part[id] = (byte)Math.Min(255, bone); if (tube >= 0 && lumps[tube].Of is { Coat: Coat c } f)
         {
             float s = lumps[tube].From + (lumps[tube].To - lumps[tube].From) * tt, along = f.Along(s), a = MathF.Atan2(tx, ty); var (one, two, mark) = c.Look(p, n, f.End0 + (f.End1 - f.End0) * along / MathF.Max(1e-6f, f.Length), along, a); m.Colour[id] = one; if (c.Pattern is not (Pattern.Plain or Pattern.Shades)) m.Print[id] = Coat.Packed(two, mark);
         }
-        else m.Colour[id] = thing.Parts[bone].Colour; foreach (var (a, b, ra, rb, colour) in paint) if (Round(p, a, b, ra, rb) < 0) { m.Colour[id] = colour; m.Print[id] = (-1, -1); } return id;
+        else m.Colour[id] = thing.Parts[bone].Colour; foreach (var (a, b, ra, rb, colour) in tones) { float w = Math.Clamp(-Round(p, a, b, ra, rb) / (0.45f * ra), 0, 1); if (w > 0) { m.Colour[id] = Coat.Blend(m.Colour[id], colour, w); if (w > 0.5f) m.Print[id] = (-1, -1); } } foreach (var (a, b, ra, rb, colour) in paint) if (Round(p, a, b, ra, rb) < 0) { m.Colour[id] = colour; m.Print[id] = (-1, -1); } return id;
+    }
+
+    /// <summary>A mass of locks, melted into each other where they lie close: a mane, the tail of a horse. One stiff part.</summary>
+    public sealed class Locks : Shape
+    {
+        readonly Pelt own = new(null); readonly Mesh[] made = new Mesh[3]; readonly int[] most; V half, middle; V lo = new(1e9f, 1e9f, 1e9f), hi = new(-1e9f, -1e9f, -1e9f); public int Count { get; private set; }
+        /// <param name="most">triangles near, in the middle, far</param>
+        public Locks(params int[] most) => this.most = most;
+        public void Add(V[] line, float r0, float r1, uint tint, float melt) { own.Group(melt); Count++; for (int i = 0; i + 1 < line.Length; i++) { float a = i / (line.Length - 1f), b = (i + 1) / (line.Length - 1f), ra = r0 + (r1 - r0) * a * a, rb = r0 + (r1 - r0) * b * b; own.Capsule(line[i], line[i + 1], ra, rb, 0, tint); V e = new(ra, ra, ra); lo = V.Least(lo, V.Least(line[i], line[i + 1]) - e); hi = V.Most(hi, V.Most(line[i], line[i + 1]) + e); } half = (hi - lo) * 0.5f; middle = (hi + lo) * 0.5f; }
+        public override (V, V) Bounds => (half, middle);
+        public override void Draw(Mesh m, int level) { Mesh q; lock (own) q = made[level] ??= own.Grow(most[level]); uint was = m.Tint; int o = m.At.Count; for (int i = 0; i < q.At.Count; i++) { m.Tint = q.Colour[i]; m.Point(q.At[i], q.Normal[i]); } m.Tint = was; for (int i = 0; i < q.Index.Count; i += 3) m.Three(o + q.Index[i], o + q.Index[i + 1], o + q.Index[i + 2]); }
     }
 
     // ---- for the picture
