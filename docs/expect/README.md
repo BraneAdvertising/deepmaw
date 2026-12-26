@@ -97,3 +97,16 @@ New writer, new list (a17.tsv), one blind judge, old code (13630c2f) and new shu
 - **80 % right is not reached (77, the same as round 16), and 5 % wrong is on the edge, not under it.** Only 7 of 100 answers changed.
 - The 23 misses by class: a known thing taken for a wider one (camper van, walrus, moose, llama, electric eel, bakery, mango tree, rice cooker, pirate ship, nuns, kids: 11); more than the most allowed (2); a word after the verb read as stuff or lost (ice skating, fishing, yoga, in a line: 4); clothes not worn (1); others (red button, ladder to the moon, football match, something scary, full of tulips: 5).
 - Blind reader of the 37 new things (things2_*.tsv, first picture, made before the last corrections; things2b_*.tsv, twelve again after them): 29 of 37 named right at the first guess in the first picture; wheel, avocado, chilli and hamster were corrected and then named right, which makes 33, by my count. Not: coil of wire (garden hose), library (bank), wig (raspberry), goose (swan). Named right but badly made: hamster 3 of 10, chilli 4, peanut 4, avocado 5.
+
+## Round 18, list A only: narrower words
+
+New writer, new list (a18.tsv), one blind judge, code of de7a63d5 and new (c60780ac) shuffled together. First answers stored before the list was read.
+
+| list A, 100 | right | half | wrong | answers judged differently |
+|---|---|---|---|---|
+| round 18, code before | 81 | 18 | 1 | |
+| round 18, code after | **85** | 14 | **1** | four from half to right |
+
+- **80 % right and under 5 % wrong are both reached on this list.** But the code before stood at 81 on it, and at 77 on list 17: this list was easier. What this round itself brought is 4 points; one more list has to show whether 80 holds.
+- What is left: numbers over the limit (3), clothes beside instead of worn (tutu), a deed read as going there (sliding on ice, walking seven dogs, floating down the street), raining things (cupcakes), sumo, cherry blossom, samovar, stork, "wooden bridge" where the word is taken without a note.
+- Blind reader (things3_*.tsv): 12 of 12 named right at the first guess. Marks 5 to 8 of 10, but **hamster 3** ("reads as no clear animal"): still not good.
