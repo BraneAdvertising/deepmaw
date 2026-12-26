@@ -24,7 +24,7 @@ public partial class HouseView
     bool Through(Vector3 q) { foreach (var c in cuts.Values) if (c.Open > 0.5f) { var b = world.Town.Buildings[c.Id]; if (MathF.Abs(q.X - b.X) <= b.W / 2 + 0.1f && MathF.Abs(q.Z - b.Z) <= b.D / 2 + 0.1f) return true; } return false; }
     /// <summary>For checks: so many windows are open, and the most there ever were at once.</summary>
     public static int Windows => now?.open ?? 0; public static int MostWindows => now?.mostOpen ?? 0; int open, mostOpen, cutMade; float fallen; int cutSlow, cutTimes; double cutWorst, cutAll;
-    const int Many = 8; const float Fade = 0.25f; public const float Wide = 1.6f; readonly (int id, float d)[] best = new (int, float)[Many]; readonly int[] near = new int[64]; readonly HashSet<int> met = new(); readonly List<int> old = new();
+    const int Many = 10; const float Fade = 0.18f; public const float Wide = 1.6f; readonly (int id, float d)[] best = new (int, float)[Many]; readonly int[] near = new int[64]; readonly HashSet<int> met = new(); readonly List<int> old = new();
 
     /// <summary>Once per picture, after Draw. eye: where the picture is taken from, hero: the middle of the one it follows, r its size; on: false while another camera is at work.</summary>
     public void Look(Vector3 eye, Vector3 hero, float r, float dt, bool on, bool wait = false)
@@ -34,10 +34,10 @@ public partial class HouseView
             {
                 var q = eye + way * ((1 - 0.4f * r / far) * (i / 16f)); int k = t.Near(q.X, q.Z, 2.6f * r, near); for (int j = 0; j < k; j++) if (met.Add(near[j]))
                     {
-                        int id = near[j]; var b = t.Buildings[id]; if (b.Y + b.H < 0.5f) continue; float d = 1e9f, close = 1e9f; for (int s = 0; s <= 16; s++) { var p = eye + way * ((1 - 0.4f * r / far) * (s / 16f)); float x = MathF.Max(0, MathF.Abs(p.X - b.X) - b.W / 2), z = MathF.Max(0, MathF.Abs(p.Z - b.Z) - b.D / 2), y = MathF.Max(0, MathF.Max(p.Y - b.Y - b.H, b.Y - p.Y)); float e = MathF.Sqrt(x * x + y * y + z * z); d = MathF.Min(d, e); if (s <= 9) close = MathF.Min(close, e); }
-                        d /= r; if (d > 2.6f) continue; bool torn = Torn(id, out _); if (!cuts.TryGetValue(id, out var c)) { if (torn && d > 0.95f) continue; cuts[id] = c = new Cut { Id = id }; } c.Used = breakingTime; if (close < 0.35f * r) c.Whole = true; else if (close > 0.8f * r || c.Open <= 0) c.Whole = false;
+                        int id = near[j]; var b = t.Buildings[id]; if (b.Y + b.H < 0.5f) continue; float d = 1e9f, close = 1e9f; for (int s = 0; s <= 16; s++) { var p = eye + way * ((1 - 0.4f * r / far) * (s / 16f)); float x = MathF.Max(0, MathF.Abs(p.X - b.X) - b.W / 2), z = MathF.Max(0, MathF.Abs(p.Z - b.Z) - b.D / 2), y = MathF.Max(0, MathF.Max(p.Y - b.Y - b.H, b.Y - p.Y)); float e = MathF.Sqrt(x * x + y * y + z * z); d = MathF.Min(d, e); if (s <= 13) close = MathF.Min(close, e / r - 1.6f + 0.095f * s); }   /* how much nearer than it may be: 1.6 R beside the eye, 0.4 R close to the hero */
+                        d /= r; if (d > 2.6f) continue; bool torn = Torn(id, out _); if (!cuts.TryGetValue(id, out var c)) { if (torn && d > 1.6f) continue; cuts[id] = c = new Cut { Id = id }; } c.Used = breakingTime; if (close < 0) c.Whole = true; else if (close > 0.4f || c.Open <= 0) c.Whole = false;
                         if (!torn && !c.Asked && cutAsked < 4) { c.Asked = true; cutAsked++; var job = cutIdle.Count > 0 ? cutIdle.Pop() : new Room1(); job.Id = id; job.Is = b; Masons.Do(() => { try { var h = new House(job.Id, job.Is); job.Ruin.Build(h, h.Cells, job.Mesh, false); job.Made = Hand(job.Mesh); } catch (Exception e) { GD.PrintErr($"ERROR window of house {job.Id}: {e}"); job.Made = new ArrayMesh(); } cutDone.Enqueue(job); }); }
-                        if (d > (c.Open > 0 ? 1.15f : 0.95f) /* before the wall comes between the two: it takes a moment to open */) continue; int at = n; while (at > 0 && best[at - 1].d > d) { if (at < Many) best[at] = best[at - 1]; at--; } if (at < Many) { best[at] = (id, d); if (n < Many) n++; }
+                        if (d > (c.Open > 0 ? 1.9f : 1.6f) /* before the wall comes between the two: it takes a moment to open */) continue; int at = n; while (at > 0 && best[at - 1].d > d) { if (at < Many) best[at] = best[at - 1]; at--; } if (at < Many) { best[at] = (id, d); if (n < Many) n++; }
                     }
             }
         for (int i = 0; i < n; i++) cuts[best[i].id].Wanted = true; if (wait) while (cutDone.Count < cutAsked) System.Threading.Thread.Sleep(1);
