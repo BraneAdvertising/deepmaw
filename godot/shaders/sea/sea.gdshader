@@ -38,10 +38,19 @@ float dome(vec2 p) {
 	if (rise.w <= 0.0) return 0.0; vec2 q = on_rise(p); if (dot(q, q) > 36.0) return 0.0; float r2 = dot(q, q);
 	if (dot(rise_go.xy, rise_go.xy) > 0.5) { q.x *= q.x > 0.0 ? 1.15 : 0.42; q.y *= 0.72; return rise.z * rise.w * 0.85 * (exp(-0.9 * dot(q, q)) - 0.16 * exp(-2.0 * (q.x - 1.9) * (q.x - 1.9) - 0.5 * q.y * q.y)); }   // pushed: steep before, long behind, a hollow in front of it
 	return rise.z * rise.w * (0.85 * exp(-0.75 * r2) - 0.10 * exp(-1.6 * (sqrt(r2) - 2.3) * (sqrt(r2) - 2.3))); }
+// Whoever swims: x, z, radius, how hard it pushes 0..1; and the way it goes (game/Sea/SeaView.cs, Hulls). A hill before the breast, a hollow along the flanks, two crests that run off to the sides, and the swell that follows.
+uniform vec4 hulls[3]; uniform vec4 hulls_go[3]; uniform int hulls_n = 0;
+float sq(float x) { return x * x; }
+vec2 hull(vec2 p) {   // x height, y where it breaks
+	vec2 o = vec2(0.0); for (int i = 0; i < hulls_n; i++) { vec4 k = hulls[i]; vec2 q = (p - k.xy) / k.z; if (dot(q, q) > 170.0) continue; vec2 g = hulls_go[i].xy; float a = dot(q, g), s = abs(q.x * g.y - q.y * g.x), d = max(0.0, 1.35 - a), line = 0.42 + 0.40 * d, w = 0.20 + 0.055 * d;
+		float front = exp(-sq((a - 1.45) / (a > 1.45 ? 0.34 : 0.55)) - sq(s / 0.72)), arms = smoothstep(0.0, 0.5, d) * exp(-sq((s - line) / w)) * exp(-d / 5.5), sink = exp(-sq((a + 0.7) / 1.5) - sq(s / 0.6)), swell = smoothstep(2.6, 4.5, d) * cos(1.9 * (d - 4.2)) * exp(-d / 5.0) * exp(-sq(s / (0.5 + 0.30 * d)));
+		o.x += k.z * k.w * (0.34 * front + 0.24 * arms - 0.13 * sink + 0.12 * swell); o.y = max(o.y, k.w * max(front * smoothstep(1.2, 1.55, a), arms * smoothstep(3.6, 0.6, d) * step(line - 0.3 * w, s))); }
+	return o; }
 void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
 	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
 	if (rise.w > 0.0) { o.y += dome(o.xz); u.y += dome(u.xz); v.y += dome(v.xz); }
+	if (hulls_n > 0) { o.y += hull(o.xz).x; u.y += hull(u.xz).x; v.y += hull(v.xz).x; }
 	if (plunged) { o.y += hole(o.xz).x; u.y += hole(u.xz).x; v.y += hole(v.xz).x; }
 	if (look_ball.w > 0.5) o.y -= 0.02 * max(0.0, distance(p, look_ball.xy) - 126000.0);   /* from high up the smooth sea of the look lane lies there (game/Look/FarSea.cs); two at one height tore each other to rings */
 	wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(ball(o), 1.0)).xyz; }   // wp stays on the flat world: waves, foam and coast go by it
@@ -92,8 +101,9 @@ void fragment() {
 	if (spectrum) fo = max(fo, sea_only * 0.75 * smoothstep(0.36, 0.66, folded + 0.4 * torn) * exp(-far * 0.004));   // small crests that fold over, and what they leave
 	if (gale > 0.0) { vec2 along = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float str = texture(foam_tile, vec2(along.x / 95.0, along.y / 9.0)).x; fo = max(fo, gale * 0.62 * smoothstep(0.35, 0.75, texture(foam_tile, along / vec2(260.0, 73.0) + 0.21).x + 0.5 * (r3.z - 0.5)) * smoothstep(0.22, 0.6, str) * (0.7 + 0.6 * r4.z) * smoothstep(60.0, 120.0, s) * exp(-far * 0.0012)); }   // foam drawn out in streaks down the wind
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
-		float hull = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, hull) * smoothstep(0.72, 1.0, hull) * (0.4 + 0.4 * pace);
+		float rim = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, rim) * smoothstep(0.72, 1.0, rim) * (0.4 + 0.4 * pace); vec2 rq = p / body.z; ring *= smoothstep(0.30, 0.62, 0.6 * texture(ripples, rq * 0.9 + time * 0.03).z + 0.4 * texture(ripples, rq.yx * 2.3 - time * 0.05).z);   /* broken, or it is a line drawn round him */
 		fo = max(fo, body.w * ring); }
+	if (hulls_n > 0) { vec2 b = hull(p); vec2 q = p / hulls[0].z; fo = max(fo, 0.95 * smoothstep(0.42, 0.85, b.y + 0.55 * (texture(ripples, q * 0.7 - time * 0.04).z - 0.5) + 0.35 * (texture(ripples, q.yx * 2.1 + time * 0.06).z - 0.5))); }
 	/* a giant stands in the sea (look lane): white water wherever a leg cuts the surface, measured by how little water lies before what is behind it; so it fits every monster and pose. Its grain grows with the giant. */
 	float big = smoothstep(40.0, 220.0, body.z), by = length(p - body.xy) / max(body.z, 1.0), girdle = 0.0, gloom = 0.0; if (big > 0.0 && by < 2.6) {
 		float R = body.z; vec3 bw = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz, bn = normalize(cross(dFdx(bw), dFdy(bw)) + vec3(0.0, 1e-12, 0.0)); float leg = smoothstep(0.92, 0.70, abs(bn.y)) /* the flat shelf of an island is no leg */, thin = max(0.0, VERTEX.z - bed.z) / R, reach = smoothstep(2.6, 1.7, by) * smoothstep(80.0, 200.0, s); vec3 l1 = texture(foam_tile, p / (R * 0.21) + vec2(time * 0.012, 0.0)).xyz, l2 = texture(foam_tile, p.yx / (R * 0.47) - vec2(0.0, time * 0.02)).xyz; float pat = 0.6 * l1.x + 0.4 * l2.x, beat = 0.5 + 0.5 * sin(time * 0.7 - by * 9.0);
