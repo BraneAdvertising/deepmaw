@@ -34,7 +34,7 @@ public sealed partial class Nature
     static void Grid(List<Place> l, Part p, Grasp how, float y, float share, Thing t) { var (hx, hz) = Flat(p); Fill(l, p.Pose.Place(p.Middle), new V(share * hx, 0, share * hz), how, y, p == null ? 0 : t.Parts.IndexOf(p)); }
     static void Fill(List<Place> l, V mid, V half, Grasp how, float y, int part, float wide = Wide, float deep = Deep, int most = Most)
     {
-        int cx = Math.Max(1, (int)(2 * half.X / wide + 0.12f)), cz = Math.Max(1, (int)(2 * half.Z / deep + 0.12f)); /* along the longer side of a bench one sits next to the other */ if (half.Z < 0.42f) cz = 1; else if (half.X < 0.42f && how == Grasp.Sit) { cx = 1; cz = Math.Max(1, (int)(2 * half.Z / 0.65f)); } while (cx * cz > most) { if (cz > cx) cz--; else cx--; }
+        /* clamped before they are multiplied: with a side of kilometres the product ran over and the list filled the memory */ int cx = Math.Clamp((int)(2 * half.X / wide + 0.12f), 1, most), cz = Math.Clamp((int)(2 * half.Z / deep + 0.12f), 1, most); /* along the longer side of a bench one sits next to the other */ if (half.Z < 0.42f) cz = 1; else if (half.X < 0.42f && how == Grasp.Sit) { cx = 1; cz = Math.Clamp((int)(2 * half.Z / 0.65f), 1, most); } while (cx * cz > most) { if (cz > cx) cz--; else cx--; }
         for (int k = 0; k < cz; k++) for (int i = 0; i < cx; i++) l.Add(new(how, new V(mid.X + (i + 0.5f - 0.5f * cx) * 2 * half.X / cx, y, mid.Z - (k + 0.5f - 0.5f * cz) * 2 * half.Z / cz), part));
     }
     /// <summary>Upper side of what carries the body there, looked for within so many metres.</summary>
@@ -62,14 +62,14 @@ public sealed partial class Doings
         var n = Of(on).Nature; if (n.Helm >= 0 && n.Steered && At(on, n.Helm) == null && (may == null || may(n.Places[0].How))) return n.Helm; int best = -1; float d = 1e9f; for (int i = 0; i < n.Places.Count; i++) { var p = n.Places[i]; if (p.How == Grasp.Take || may != null && !may(p.How) || At(on, i) != null) continue; float l = (on.Stand.Place(p.At * on.Size) - from).Length + (p.How is Grasp.Hang ? 2 : p.How == Grasp.Stand ? 1 : 0); if (l < d) { d = l; best = i; } } return best;
     }
     /// <summary>Takes a place. Null: somebody is there. Whoever was on another thing leaves it.</summary>
-    public Rider Board(int who, float weight, Body on, int place) { var l = Of(on).Nature.Places; if (place < 0 || place >= l.Count || At(on, place) is { } o && o.Who != who) return null; Drop(who, false); var r = new Rider { Who = who, Weight = weight, On = on, Hold = l[place], Place = place }; Riders.Add(r); on.Wake(); return r; }
+    public Rider Board(int who, float weight, Body on, int place) { var l = Of(on).Nature.Places; if (place < 0 || place >= l.Count || At(on, place) is { } o && o.Who != who) return null; Drop(who, false); var r = new Rider { Who = who, Weight = weight, On = on, Hold = l[place], Place = place }; Helms(r); Riders.Add(r); on.Wake(); return r; }
     /// <summary>A made thing takes a place: from then on it goes where the other goes.</summary>
     public Rider Board(Body who, Body on, int place) { if (Board(Name(who), who.Weight, on, place) is not { } r) return null; who.On = on; who.Seat = Pose.To(r.Hold.How == Grasp.Hang ? r.Hold.At - new V(0, 0.95f * 2 * who.Half.Y, 0) : r.Hold.At - (r.Hold.How == Grasp.Sit && who.Half.Y > 0.6f && who.Thing.Alive?.Pairs is < 2 ? new V(0, 0.45f * who.Half.Y, 0) : V.Zero), 0); who.Held = true; who.Rests = false; return r; }
     /// <summary>To another place of the same thing, if it is free: a passenger takes the helm that was left.</summary>
     public bool Move(int who, int place) { if (Riding(who) is not { } r || place < 0 || place >= Of(r.On).Nature.Places.Count || Of(r.On).Nature.Places[place].How == Grasp.Take || At(r.On, place) != null) return false; Put(r, place); return true; }
     /// <summary>The one at the helm gives it to somebody on the same thing: they change places.</summary>
     public bool HandOver(int from, int to) { if (Riding(from) is not { } a || Riding(to) is not { } b || a.On != b.On || a.Place != Of(a.On).Nature.Helm) return false; int p = b.Place; Put(b, a.Place); Put(a, p); return true; }
-    void Put(Rider r, int place) { r.Place = place; r.Hold = Of(r.On).Nature.Places[place]; r.Ahead = r.Turn = r.Up = 0; if (r.Who < 0 && bodies.Find(-1 - r.Who) is { } b) b.Seat = b.Seat with { At = r.Hold.At }; }
+    void Put(Rider r, int place) { r.Place = place; r.Hold = Of(r.On).Nature.Places[place]; r.Ahead = r.Turn = r.Up = 0; Helms(r); if (r.Who < 0 && bodies.Find(-1 - r.Who) is { } b) b.Seat = b.Seat with { At = r.Hold.At }; }
     /// <summary>On what it rides, or null; what it has in its hands, or null. One can do both.</summary>
     public Rider Riding(int who) { foreach (var r in Riders) if (r.Who == who && r.Hold.How != Grasp.Take) return r; return null; }
     public Rider Holding(int who) { foreach (var r in Riders) if (r.Who == who && r.Hold.How == Grasp.Take) return r; return null; }

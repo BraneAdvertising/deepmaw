@@ -10,14 +10,14 @@ public enum Way : byte { Dropper, Trapper, Burner, Builder, /* gets away on thin
 /// <summary>Plays the person of the maker's mode: Runner (Survival.cs) does the walking, this one the making. It needs a moment for every word, misses a little, and sees only what stands about.</summary>
 public sealed class MakerPilot
 {
-    readonly Maker g; readonly Way way; readonly Runner legs; readonly Rng dice; readonly string only; float wait = 3; readonly Queue<string> late = new(); readonly float skill;
+    readonly Maker g; readonly Person me; readonly Way way; readonly Runner legs; readonly Rng dice; readonly string only; float wait = 3; readonly Queue<string> late = new(); readonly float skill;
     static readonly string[] Up = { "ladder with wings", "domesticated winged ladder with saddle and reins", "car", "tame horse with saddle and reins", "sofa with wings" }, Light = { "brick", "ball", "frying pan", "vase", "bowling ball", "bucket" }, Helpers = { "dragon that breathes fire", "statue that scares the monster", "piano that chases the monster", "snowman that freezes the monster", "hippo that pushes the monster", "dog that guards me" };
     Maker.Made mount; float on;
     static readonly string[] Heavy = { "anvil", "safe", "piano", "boulder", "vending machine", "dumpster", "kiosk", "phone box", "letterbox" }, Ground = { "oil", "glue", "banana skin", "net", "honey", "bollard", "log", "soap", "barrier" }, Hot = { "camp fire", "battery", "torch", "generator", "crate" }, Off = { "wall", "meat", "siren", "crate", "fish", "radio", "lion", "bear", "cow" };
-    public MakerPilot(Maker m, Way w, float skill, uint seed, string word = null) { g = m; way = w; only = word; this.skill = skill; legs = new Runner(m.Game, skill, seed); dice = new Rng(seed * 101 + 7); }
+    public MakerPilot(Maker m, Way w, float skill, uint seed, string word = null, Person who = null) { g = m; me = who ?? m.Game.Person; way = w; only = word; this.skill = skill; legs = new Runner(m.Game, skill, seed, me); dice = new Rng(seed * 101 + 7); }
     public void Step(float dt)
     {
-        legs.Step(dt); if (mount != null && Goes(dt)) return; if (way == Way.Runs || (wait -= dt) > 0 || !g.Game.Person.Here) return; Survival.Hunter h = null; float d = 1e9f; var p = g.Game.Person; foreach (var q in g.Moods) if (!q.Off && !q.Trapped) { float e = MathF.Sqrt((q.Hunter.M.X - p.X) * (q.Hunter.M.X - p.X) + (q.Hunter.M.Z - p.Z) * (q.Hunter.M.Z - p.Z)); if (e < d) { d = e; h = q.Hunter; } }
+        legs.Step(dt); if (mount != null && Goes(dt)) return; if (way == Way.Runs || (wait -= dt) > 0 || !me.Here) return; Survival.Hunter h = null; float d = 1e9f; var p = me; foreach (var q in g.Moods) if (!q.Off && !q.Trapped) { float e = MathF.Sqrt((q.Hunter.M.X - p.X) * (q.Hunter.M.X - p.X) + (q.Hunter.M.Z - p.Z) * (q.Hunter.M.Z - p.Z)); if (e < d) { d = e; h = q.Hunter; } }
         wait = 0.3f; if (h == null || d > 28 + 1.5f * h.M.R || !g.Game.Open) return; bool after = h.State is Hunt.Chase or Hunt.Stare, saw = !g.Blocks(p.X, p.Y + 1.6f, p.Z, h.M.X, h.M.Y + 1.6f * h.M.R, h.M.Z) || after; if (!saw && !after) return; string word = Choose(h, d, after); if (word == null) return;
         var m = h.M; float r = m.R, yaw = MathF.Atan2(m.X - p.X, m.Z - p.Z), miss = (1.1f - skill) * 1.6f, x, y, z; var t = Maker.Meant(word).Make(1); var s = Sense.Of(t); if (t.Size.Length > Maker.Largest) return; float ux = MathF.Sin(yaw), uz = MathF.Cos(yaw);
         var kin = Making.Nature.Of(t); bool from2 = Array.IndexOf(Up, word) >= 0 || Array.IndexOf(Light, word) >= 0;
@@ -31,7 +31,7 @@ public sealed class MakerPilot
     /// <summary>Runs to what it has made for itself and uses it as anybody would: picks it up and throws it, gets on and away, hangs on until the monster is far. False: that is over.</summary>
     bool Goes(float dt)
     {
-        var p = g.Game.Person; var b = mount.Body; on += dt; var r = g.Doings.Find(p.No); if (b.Gone || !p.Here || on > (r is { Steers: true } ? 300 : 46) || r == null && on > 6) { if (r != null) p.WantUse = true; mount = null; wait = 0.5f; return false; } Monster m = null; float far = 1e9f; foreach (var q in g.Moods) if (!q.Off && !q.Trapped) { var a = q.Hunter.M; float e = MathF.Sqrt((a.X - p.X) * (a.X - p.X) + (a.Z - p.Z) * (a.Z - p.Z)); if (e < far) { far = e; m = a; } } if (m == null) return false;
+        var p = me; var b = mount.Body; on += dt; var r = g.Doings.Find(p.No); if (b.Gone || !p.Here || on > (r is { Steers: true } ? 300 : 46) || r == null && on > 6) { if (r != null) p.WantUse = true; mount = null; wait = 0.5f; return false; } Monster m = null; float far = 1e9f; foreach (var q in g.Moods) if (!q.Off && !q.Trapped) { var a = q.Hunter.M; float e = MathF.Sqrt((a.X - p.X) * (a.X - p.X) + (a.Z - p.Z) * (a.Z - p.Z)); if (e < far) { far = e; m = a; } } if (m == null) return false;
         if (r == null)
         {
             if (on > 6.5f) return false; float dx = b.At.X - p.X, dz = b.At.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; p.MoveX = d > 0.5f ? dx / d : 0; p.MoveZ = d > 0.5f ? dz / d : 0; p.WantSprint = d > 2.5f; if (g.Offer(p, out var what, out _, out _) && what == b) { p.WantUse = true; on = 8; } else if (d < 2.2f && b.Foot > p.Y + 1.9f && !p.Air) p.WantJump = true; return true;
@@ -42,6 +42,6 @@ public sealed class MakerPilot
     string Choose(Survival.Hunter h, float d, bool after)
     {
         if (way == Way.Lazy) return Can(only) ? only : null; string[] from = way switch { Way.Dropper => Heavy, Way.Trapper => Ground, Way.Burner => Hot, Way.Builder => Off, Way.Flyer => Up, Way.Thrower => Light, Way.Teller => Helpers, _ => null }; if (from == null) { float u = dice.Next(); from = after ? u < 0.3f ? Heavy : u < 0.55f ? Ground : u < 0.65f ? Hot : u < 0.7f ? Light : u < 0.8f && d > 13 ? Up : Helpers : u < 0.3f ? Off : u < 0.55f ? Ground : u < 0.75f ? Helpers : Heavy; }
-        for (int i = 0; i < 6; i++) { string w = from[(int)(dice.Next() * from.Length) % from.Length]; if (!late.Contains(w) && Can(w)) return w; } return null; bool Can(string w) => g.Price(Maker.Meant(w).Make(1), w) <= g.Charge;
+        for (int i = 0; i < 6; i++) { string w = from[(int)(dice.Next() * from.Length) % from.Length]; if (!late.Contains(w) && Can(w)) return w; } return null; bool Can(string w) => g.Price(Maker.Meant(w).Make(1), w, me) <= g.ChargeOf(me);
     }
 }

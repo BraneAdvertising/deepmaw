@@ -15,10 +15,12 @@ public sealed partial class Doings
     /// <summary>Is it the time for it?</summary>
     bool Now(Ongoing d, Deed w) => d.Touch > 0 && (w.Verb is Verb.Move or Verb.Sound or Verb.Shine) && (w.When is When.Touched or When.Told or When.Hurt) || w.When switch
     {
-        When.Touched or When.Told => Riders.Exists(r => r.On == d.Body) || Met(d.Body), When.Near => scene.Near(d.Body, Whom.Maker, out V a, out _) && (a - d.Body.At).Length < 7 || scene.Near(d.Body, Whom.Foe, out V f, out float s) && (f - d.Body.At).Length < 9 + s, When.Hurt => d.Body.Whole < 1 || Met(d.Body), When.Night => scene.Dark, When.Day => !scene.Dark, When.Wet => scene.Water(d.Body.At.X, d.Body.At.Z) is var u && !float.IsNaN(u) && d.Body.Foot < u, When.Once => d.Body.Age < 6, When.Now_and_then => d.Body.Age % 12 < 4 /* as Dancer.Of has it */, _ => true
+        When.Touched or When.Told => Riders.Exists(r => r.On == d.Body) || Met(d.Body), When.Near => scene.Near(d.Body, Whom.Maker, out V a, out _) && (a - d.Body.At).Length < 7 || scene.Near(d.Body, Whom.Foe, out V f, out float s) && (f - d.Body.At).Length < 9 + s, When.Hurt => d.Body.Whole < 1 || Met(d.Body), When.Night => scene.Dark, When.Day => !scene.Dark, When.Wet => scene.Water(d.Body.At.X, d.Body.At.Z) is var u && !float.IsNaN(u) && d.Body.Foot < u, When.Once => d.Body.Age < 6, When.Now_and_then => d.Body.Age % 12 < 4 /* as Dancer.Of has it */, When.After => d.Body.Age % 12 is >= 4 and < 8, When.Seen or When.Unseen => (scene.Near(d.Body, Whom.Maker, out V e, out _) && (e - d.Body.At).Length < 12) == (w.When == When.Seen), When.Meets => Close(d.Body, w.Cue), _ => true
     };
     /// <summary>Whose hour it is: told once a step, for the sound and the picture as well.</summary>
     void Hours(Ongoing d, float dt) { d.Acts = 0; if (d.Body.Thing.Deeds is not { Count: > 0 } l) return; d.Touch = Met(d.Body) || Riders.Exists(r => r.On == d.Body) ? 5 : d.Touch - dt; for (int i = 0; i < l.Count && i < 64; i++) if (Now(d, l[i])) d.Acts |= 1ul << i; }
+    /// <summary>Is one of that kind near?</summary>
+    bool Close(Body b, string kind) { foreach (var o in bodies.All) if (o != b && !o.Gone && !o.Piece && o.Thing.Name == kind) { V q = o.At - b.At; float r = 8 + o.Reach; if (V.Dot(q, q) < r * r) return true; } return false; }
     bool Met(Body b) { foreach (var k in bodies.Knocks) if (k.Id == b.Id && k.Speed > 1.5f && k.Other >= 0) return true; return false; }
     /// <summary>Whom or what it is about: a place, how large that is, and the thing if it is one.</summary>
     bool Target(Body b, Deed w, out V at, out float size, out Body thing)
@@ -60,6 +62,6 @@ public sealed partial class Doings
     }
     /// <summary>What it carries on its back, or null.</summary>
     public Body Load(Body b) { foreach (var o in bodies.All) if (o.On == b && !o.Gone) return o; return null; }
-    bool Again(Body b, int i, float gap) { if (next.TryGetValue((b.Id, i), out float at) && b.Age < at) return false; next[(b.Id, i)] = b.Age + gap; return true; }
+    internal bool Again(Body b, int i, float gap) { if (next.TryGetValue((b.Id, i), out float at) && b.Age < at) return false; next[(b.Id, i)] = b.Age + gap; return true; }
     static bool Toward(Ongoing d, V to, float near, out float a, out float t) { var b = d.Body; float dx = to.X - b.At.X, dz = to.Z - b.At.Z, yaw = (d.Nature.Can & (Can.Roll | Can.Walk)) != 0 ? MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z) : d.Yaw, off = MathF.Atan2(dx, dz) - yaw; off -= MathF.Tau * MathF.Round(off / MathF.Tau); t = Math.Clamp(2 * off, -2, 2); float far = MathF.Sqrt(dx * dx + dz * dz) - near; a = far <= 0 ? 0 : Math.Clamp(far / (0.6f * MathF.Max(1, d.Nature.Pace)), 0.15f, MathF.Abs(off) > 1 ? 0.2f : 1); return a > 0; }
 }

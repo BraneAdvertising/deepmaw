@@ -44,7 +44,7 @@ public partial class IslesView : Node3D
     {
         Deck.Off = false; Ball.Again();         shader = GD.Load<Shader>("res://shaders/scale/isle.gdshader"); block = new BoxMesh { Size = Vector3.One }; block.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/block.gdshader") }; outlines = FarTown.Make(block.Material); plainBlock = Plain(block); islet2 = Islet(28, 9); islet2.SurfaceSetMaterial(0, Small(shader, Core.Isles.U2 / Core.Isles.U)); islet3 = Islet(28, 9); islet3.SurfaceSetMaterial(0, Small(shader, Core.Isles.U3 / Core.Isles.U)); rough2 = (Quality.Now.Trees < 0.5f ? Islet(10, 3, 0) : Islet(16, 4, 0)); rough2.SurfaceSetMaterial(0, islet2.SurfaceGetMaterial(0)); rough3 = (Quality.Now.Trees < 0.5f ? Islet(10, 3, 0) : Islet(16, 4, 0)); rough3.SurfaceSetMaterial(0, islet3.SurfaceGetMaterial(0)); if (isles.Open) { Bitten = new BitesView(this, world); foreach (var (shape, first) in new[] { (islet2, 0), (islet3, 3) }) { var bare = BitesView.Lump(5 + first); bare.SurfaceSetMaterial(0, shape.SurfaceGetMaterial(0)); for (int k = 0; k < 3; k++) AddChild(torn[first + k] = new MeshInstance3D { Mesh = bare, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); } Speck(islet3, false); Speck(islet2, false); Speck(Woods(), false); Speck(outlines[7], true); } if (isles.Skies != null) AddChild(skies = new SkiesView(world));
         var all = isles.All; int n = all.FindIndex(o => o.Unit > 1); if (n < 0) n = all.Count; var arrays = new Godot.Collections.Array[n]; var top = new float[n]; Parallel.For(0, n, i => arrays[i] = Land(all[i], out top[i])); for (int i = 0; i < n; i++) Isle(i, arrays[i], top[i]);
-        Stones(); if (isles.Open && Main.Arg("calm") == null /* without herds and fires: what do they cost? */) AddChild(Stir = new StirView(world));
+        Banks.Make(isles); Stones(); if (isles.Open && Main.Arg("calm") == null /* without herds and fires: what do they cost? */) AddChild(Stir = new StirView(world));
         if (Main.Arg("noplants") == null) foreach (var q in Squares(1, 2400)) if (IsleTrees.Clumps(isles, q.of, q.mid, 4200, Rise, groves) is { } g) { AddChild(g); clumps.Add(g); far.Add(new(g, IsleTrees.FineOf(q.mid.X, q.mid.Z), IsleTrees.SpeckOf(q.mid.X, q.mid.Z), 6, 1700, q.mid)); }
         ships = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Hull(), InstanceCount = isles.Ships.Length }; var fleet = new MultiMeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Multimesh = ships, CustomAabb = new Aabb(new Vector3(-5e4f, -100, -5e4f), new Vector3(1e5f, 400, 1e5f)) }; fleet.AddToGroup(ShadowGuard.Own); this.fleet = fleet; AddChild(fleet); for (int i = 0; i < isles.Ships.Length; i++) if (isles.Ships[i].Food >= 0) small[isles.Ships[i].Food] = (fleet, i); Sail();
         if (Main.Arg("nofolk") == null) AddChild(new FarPeople(world));   // people in the towns of the first sea (game/Street/FarPeople.cs)
@@ -86,12 +86,12 @@ public partial class IslesView : Node3D
         m.SetShaderParameter(Names.Of("ground_col"), Surfaces.Layers("ground_col")); if (!p.Port) return; m.SetShaderParameter(Names.Of("beach_road"), new Vector4(p.RoadX0, p.RoadZ0, p.RoadX1, p.RoadZ1)); m.SetShaderParameter(Names.Of("yard"), new Vector4(p.YardX, p.YardZ, p.YardW, p.YardD));
     }
     /// <summary>From some kilometres up a land stands far from where the engine believes (the shaders put it on the ball), farther than a margin can make good: from then on that is no judge of what is in the picture.</summary>
-    readonly List<Node3D> clumps = new(); float shaped = -1;
+    bool coned; readonly List<Node3D> clumps = new(); float shaped = -1;
     /// <summary>From R 260 on an islet of the first sea is a spot in the picture, and all were round and alike: within three seconds each gets the coast and the ridges of its own that those of the later seas have. Their trees stand on the round one and go.</summary>
     void Shape(float hero, float dt)
     {
         if (shaped >= 1 || shaped < 0 && hero < 260 || spot == null) return; if (shaped < 0) { shaped = EmptyGuard.Loading || dt <= 0 ? 1 : 0; foreach (var n in clumps) if (IsInstanceValid(n)) n.Visible = false; } shaped = MathF.Min(1, shaped + dt / 3);
-        for (int k = 0; k < stoneCount; k++) if (isles.Islets[k].Unit == 1) { spot[k * 16 + 12] = Number(k); spot[k * 16 + 13] = 1 - shaped; }
+        for (int k = 0; k < stoneCount; k++) if (isles.Islets[k].Unit == 1) { spot[k * 16 + 12] = Number(k); spot[k * 16 + 13] = spot[k * 16 + 14] > 0 ? 0 : 1 - shaped; }
     }
     void Loose() { if (loose) return; loose = true; foreach (var n in FindChildren("*", "GeometryInstance3D", true, false)) if (!n.IsInGroup(IsleTrees.Woods) && !(Stir?.IsAncestorOf(n) ?? false)) /* without culling their range does not count either: all 1956 groves were drawn, 13.6 million triangles at R 2000 */ RenderingServer.InstanceSetIgnoreCulling(((GeometryInstance3D)n).GetInstance(), true); }
     /// <summary>For a mesh with rougher versions of itself: its box reaches down to where the ball of the Earth may take it. ExtraCullMargin would do that to all sides, and then the camera always stands in the box and the engine draws the finest version however far off it is.</summary>
@@ -147,7 +147,7 @@ public partial class IslesView : Node3D
         if (making == null)
         {
             if (r < Ahead) return; var all = isles.All; int n = all.FindIndex(o => o.Unit > 1); if (n < 0) { making = System.Threading.Tasks.Task.CompletedTask; return; } due = all.Count - n;
-            making = System.Threading.Tasks.Task.Run(() => { foreach (float u in new[] { Core.Isles.U2 / Core.Isles.U, Core.Isles.U3 / Core.Isles.U }) foreach (var q in Squares(u, 12000 * u)) waiting.Enqueue(() => Sector(q)); for (int i = n; i < all.Count && !left; i++) { var a = Land(all[i], out float top); Bitten?.Lay(all[i]); made.Enqueue((i, a, top)); } });
+            making = System.Threading.Tasks.Task.Run(Crew.Of(() => { foreach (float u in new[] { Core.Isles.U2 / Core.Isles.U, Core.Isles.U3 / Core.Isles.U }) foreach (var q in Squares(u, 12000 * u)) waiting.Enqueue(() => Sector(q)); for (int i = n; i < all.Count && !left && !Crew.Over; i++) { var a = Land(all[i], out float top); Bitten?.Lay(all[i]); made.Enqueue((i, a, top)); } }));
         }
         if (Left <= 0) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         while (System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds < PerPicture) { if (made.TryDequeue(out var m)) { Isle(m.i, m.a, m.top); due--; } else if (waiting.TryDequeue(out var f)) f(); else break; }
@@ -189,7 +189,7 @@ public partial class IslesView : Node3D
             else if (land.Remove(e.Target, out var n)) { Lift(n); flying.Add(new Fly { Node = n, From = n.GlobalTransform, To = to, Size = e.Size }); }
             else if (world.Food.Kind[e.Target] == (byte)Isles.BlockKind && Block(e.Target) is { } houses) flying.Add(new Fly { Node = houses, Once = true, From = houses.GlobalTransform, To = to, Size = e.Size });
             else if (Bites.Is(world.Food.Kind[e.Target])) { if (Bitten?.Bitten(e.Target, to, Busy()) is { } piece) flying.Add(new Fly { Node = piece, Tilt = 0.5f + e.Target % 7 * 0.12f, From = piece.Transform, To = to, Size = e.Size }); }
-            else if (world.Food.Kind[e.Target] == (byte)Herds.Kind) Stir?.Apply(e, to);
+            else if (world.Food.Kind[e.Target] is (byte)Herds.Kind or (byte)Cyclone.Kind) Stir?.Apply(e, to);
             else if (stoneOf.Remove(e.Target, out int no))
             {
                 var rock = rocks[nextRock++ % rocks.Length]; flying.RemoveAll(f => f.Node == rock); var q = isles.Islets[no]; rock.Transform = new Transform3D(new Basis(Vector3.Up, Core.Isles.IsletYaw(no)).Scaled(Vector3.One * q.Size), new Vector3(q.X, 0, q.Z)); if (shaped > 0.5f) rock.SetInstanceShaderParameter(Names.Of("own_seed"), Number(no)); rock.Visible = true;
@@ -225,7 +225,9 @@ public partial class IslesView : Node3D
         if (own > 0) stones = new Herd(this, "Islets", new Aabb(new Vector3(-6e4f, -9000, -6e4f), new Vector3(1.2e5f, 11000, 1.2e5f)), stoneCount, 2.2f, meshes, new[] { 330f, 90, 2.5f }, new[] { own, own, own }, own) { ShadowFrom = 60 };
         var bareStone = Islet(28, 9, 0); bareStone.SurfaceSetMaterial(0, mat); for (int k = 0; k < rocks.Length; k++) AddChild(rocks[k] = new MeshInstance3D { Mesh = bareStone, Visible = false });   // the one that is on its way into a mouth
     }
-    void Draw(Camera3D cam) { if (stones == null) return; stones.Begin(cam, 1, Quality.ShadowReach); for (int k = 0; k < stoneCount; k++) { var q = isles.Islets[k]; if (q.Unit == 1 && isles.There(q.Food)) stones.Put(k, q.Size, spot, k * 16, false); } stones.End(); }
+    /// <summary>What is smaller lies as a crumb of six points in the picture and is no meal any more: thirteen hundred of them made every sea look like a strewn floor.</summary>
+    float crumb;
+    void Draw(Camera3D cam) { if (stones == null) return; stones.Begin(cam, 1, Quality.ShadowReach); for (int k = 0; k < stoneCount; k++) { var q = isles.Islets[k]; if (q.Unit == 1 && q.Size > crumb && isles.There(q.Food)) stones.Put(k, q.Size, spot, k * 16, false); } stones.End(); }
     /// <summary>A block of houses as a plain box, white, so that the colour of the block shows.</summary>
     static ArrayMesh Plain(BoxMesh b) { var a = b.GetMeshArrays(); var c = new Color[((Vector3[])a[(int)Mesh.ArrayType.Vertex]).Length]; Array.Fill(c, new Color(0.84f, 0.8f, 0.76f)); var o = new Godot.Collections.Array(); o.Resize((int)Mesh.ArrayType.Max); o[(int)Mesh.ArrayType.Vertex] = a[(int)Mesh.ArrayType.Vertex]; o[(int)Mesh.ArrayType.Normal] = a[(int)Mesh.ArrayType.Normal]; o[(int)Mesh.ArrayType.Color] = c; o[(int)Mesh.ArrayType.Index] = a[(int)Mesh.ArrayType.Index]; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, o); m.SurfaceSetMaterial(0, b.Material); return m; }
     /// <summary>The islands stand a kilometre away: their shadows are worked out only for a hero whose shadows reach that far.</summary>
@@ -239,10 +241,10 @@ public partial class IslesView : Node3D
     public void Follow(float dt, bool ahead = true)
     {
         Sink(); if (towns.Count > 0 && GetViewport()?.GetCamera3D() is { } eye) foreach (var t in towns) t.Follow(eye);
-        float hero = 0; foreach (var m in world.Monsters) if (m.IsPlayer) hero = m.R; Shade(hero > 30); Green(hero < 700); Green(hero < 700);
+        float hero = 0; foreach (var m in world.Monsters) if (m.IsPlayer) hero = m.R; Shade(hero > 30); crumb = hero < 700 ? 0 : 0.045f * hero; Green(hero < 700); Green(hero < 700);
         if (ahead) { float r = 0; foreach (var m in world.Monsters) if (m.Alive) r = MathF.Max(r, m.R); Prepare(r); }
         if (!isles.HomeThere && !homeOff && isles.Open) { homeOff = true; if (!flying.Exists(f => OfHome.Contains(f.Node))) { HomeTaken?.Invoke(); foreach (var n in OfHome) n.Visible = false; } }
-        Shape(hero, dt); if (hero > 2000) Loose(); if (specks.Count > 0 && !EmptyGuard.Loading) { foreach (var n in specks) n.QueueFree(); specks.Clear(); } Bitten?.Follow(dt, fell ??= Fell, stands ??= land.ContainsKey);
+        if (!coned && spot != null && isles.Herds != null) { coned = true; foreach (int k in isles.Herds.Chain) { spot[k * 16 + 12] = Number(k); spot[k * 16 + 14] = 1; } } Shape(hero, dt); if (hero > 2000) Loose(); if (specks.Count > 0 && !EmptyGuard.Loading) { foreach (var n in specks) n.QueueFree(); specks.Clear(); } Bitten?.Follow(dt, fell ??= Fell, stands ??= land.ContainsKey);
         if (skies != null) { skies.Follow(hero, dt); if (swallowed >= 0) { swallowed += dt / 1.1f; Ball.Swallow(swallowed, new Vector2(by.X, by.Z)); if (swallowed >= 1) { swallowed = -1; Gone = Deck.Off = true; foreach (var c in GetChildren()) if (c != skies && c is Node3D q) q.Visible = false; } } }
         if (isles.Ships.Length > 0 && !Gone) Sail(); if (GetViewport().GetCamera3D() is { } cam) { Distances(cam); Draw(cam); if (!Gone) Stir?.Follow(cam, hero, dt); }
         for (int i = flying.Count - 1; i >= 0; i--)
@@ -267,11 +269,11 @@ public partial class IslesView : Node3D
     static readonly Core.Noise bumps = new(5);
     static float Rise(float cs, float sn, float q) => Isles.IsletAt(q) * (q < 1 ? 0.8f + 0.9f * (0.5f + 0.5f * bumps.Fbm(cs * q * 3 + 4, sn * q * 3, 3)) : 1);
     /// <summary>One islet of size 1, turned and scaled for all: the dome of Isles.IsletAt.</summary>
-    static ArrayMesh Islet(int A, int R, int Foot = 2)
+    static ArrayMesh Islet(int A, int R, int Foot = 3)
     {
-        R += Foot; float Q(int r) => r < R - Foot ? (r + 1) * 1.35f / (R - Foot) : r == R - Foot ? 2.1f : 3.6f;   // two more rings run down out of sight: the shallows ended in the open water with a hard edge
+        R += Foot; float Q(int r) => r < R - Foot ? (r + 1) * 1.35f / (R - Foot) : r == R - Foot ? 2.1f : r == R - Foot + 1 ? 3.6f : 9;   // more rings run down out of sight: the shallows ended in the open water with a hard edge; the last one falls off into the deep, or a diver saw a saucer hang in the water
         var v = new Vector3[A * R + 1]; var nn = new Vector3[v.Length]; var c = new Color[v.Length]; var ix = new List<int>();
-        for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = Q(r), cs = MathF.Cos(th), sn = MathF.Sin(th), wob = Isles.IsletRim(cs, sn), h = Rise(cs, sn, q); v[r * A + a] = new Vector3(cs * q * wob, h, sn * q * wob); c[r * A + a] = new Color(Num.Clamp01((1 - q) * 1.6f), 0, 0); }
+        for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = Q(r), cs = MathF.Cos(th), sn = MathF.Sin(th), wob = Isles.IsletRim(cs, sn), h = q > 4 ? -7 : Rise(cs, sn, q); v[r * A + a] = new Vector3(cs * q * wob, h, sn * q * wob); c[r * A + a] = new Color(Num.Clamp01((1 - q) * 1.6f), 0, 0); }
         v[A * R] = new Vector3(0, 0.27f, 0); c[A * R] = Colors.Red; for (int a = 0; a < A; a++) { ix.Add(A * R); ix.Add(a); ix.Add((a + 1) % A); } for (int r = 0; r + 1 < R; r++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = r * A, p = o + A; ix.Add(o + a); ix.Add(p + a); ix.Add(p + b); ix.Add(o + a); ix.Add(p + b); ix.Add(o + b); }
         for (int t = 0; t < ix.Count; t += 3) { var f = (v[ix[t + 2]] - v[ix[t]]).Cross(v[ix[t + 1]] - v[ix[t]]); for (int k = 0; k < 3; k++) nn[ix[t + k]] += f; } for (int i = 0; i < nn.Length; i++) nn[i] = nn[i].Normalized();
         var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, Pack(v, nn, c, ix.ToArray())); return m;

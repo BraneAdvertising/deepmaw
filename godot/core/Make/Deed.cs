@@ -20,7 +20,7 @@ public enum Verb : byte
 public enum About : byte { Nobody, Maker, Foe, Other, Kind, Itself, Ground, Sky, Water }
 
 /// <summary>When it does it.</summary>
-public enum When : byte { Always, Touched, Near, Hurt, Night, Day, Wet, Told, Once, Now_and_then }
+public enum When : byte { Always, Touched, Near, Hurt, Night, Day, Wet, Told, Once, Now_and_then, /* somebody looks at it */ Seen, /* nobody does, or nobody is there */ Unseen, /* a thing of the kind Deed.Cue is near */ Meets, /* when what it did before is over */ After }
 
 /// <summary>How a body moves in time, for any body: every number works on roles (Job, Role), never on a certain animal. A dance is one row of these; so is a shiver, a waddle or a bow.</summary>
 /// <param name="Beat">movements a second</param> <param name="Bob">up and down, in heights of the body</param> <param name="Sway">from side to side, radians</param> <param name="Nod">fore and aft, radians</param>
@@ -59,7 +59,12 @@ public sealed record Deed(Verb Verb, About About = About.Nobody, string Object =
     public string Word { get; init; } /// <summary>The object with its adjectives, as it was said ("tiny golden egg"): Words.Understand(Of).Make(seed) is what comes out. Null: Object alone.</summary>
     public string Of { get; init; } /// <summary>When Object is what comes out and it is done to something else: "waters the flowers" (Object water, Whom flower), "turns frogs into cakes" (Object cake, Whom frog). A recipe; the nearest of that kind.</summary>
     public string Whom { get; init; } /// <summary>Where, by a thing that is there: "jumps on roofs", "hides behind doors", "knocks it off the table". Prep is the little word, At a recipe, the nearest of that kind.</summary>
-    public string At { get; init; } public string Prep { get; init; }
+    public string At { get; init; } public string Prep { get; init; } /// <summary>With When.Meets: the recipe whose nearness is the sign ("when a dog barks": dog).</summary>
+    public string Cue { get; init; } /// <summary>It stops when this happens ("until i sit on it"); Always: nothing stops it.</summary>
+    public When Until { get; init; } /// <summary>So many times: "bows twice". 0: not said.</summary>
+    public int Times { get; init; } /// <summary>In the manner of this recipe: "walks like a crab", "sings like a duck". Moves are bent that way already; for a voice the sound may take that of Like.</summary>
+    public string Like { get; init; } /// <summary>The part that does it, if it is not the whole: "a spinning light". Null: all of it.</summary>
+    public string Part { get; init; }
 }
 
 /// <summary>Reads Verbs.txt: words and what they mean as deeds. A new word is a line; a new way to move is a line of numbers; only a new KIND of deed is code.</summary>

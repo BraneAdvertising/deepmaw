@@ -23,7 +23,11 @@ uniform vec4 from = vec4(0.0); /* where that piece lay: place, size */ uniform v
 #ifndef BITES
 /* An islet of the two later seas (game/Scale/IslesView.cs): its number makes its shape, so no two are alike, and the coast is worked out for every point of the picture: bays, headlands, outliers and the shelf stay the same on the roughest mesh. */
 instance uniform float own_seed = 0.0;   // more than 0: it is on its way into a mouth, with this number; on the sea the number comes with the herd
-varying flat float islet; varying flat float young; /* 1: still the round spot it is from close by, 0: its own coast (IslesView.Shape) */ varying vec3 isl_at;
+varying flat int region;   /* what grows there, by the place of the whole island: 0 green, 1 desert, 2 jungle, 3 autumn, 4 black rock, 5 ice. So the sea one swims through changes its face every minute or two */
+int region_of(vec2 p) {
+	float wide = unit < 1.5 ? 17e3 : 190e3; vec2 g = p / wide; vec2 c = floor(g); float best = 9.0, dice = 0.0; vec2 at = vec2(0.0); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 q = c + vec2(float(i), float(j)); vec3 h = fract(sin(vec3(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)), dot(q, vec2(419.2, 371.9)))) * 43758.5453); vec2 o = q + 0.15 + 0.7 * h.xy; float d = distance(o, g); if (d < best) { best = d; dice = h.z; at = o; } }
+	if (unit > 1.5 && at.y < -0.9) return 5; return int(dice * 4.999); }
+varying flat float islet; varying flat float cone; /* 1: a burning mountain with a crater (Herds.Chain) */ varying flat float young; /* 1: still the round spot it is from close by, 0: its own coast (IslesView.Shape) */ varying vec3 isl_at;
 #endif
 varying vec3 wp; varying vec4 what; instance uniform float lifted = 0.0;
 float hash(vec2 p) { p = fract(p * vec2(0.1234, 0.3456)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -36,15 +40,19 @@ float shore(vec2 p, float n, float detail) {
 	float rough = (noise(p * 1.55 + o) - 0.5) * 1.15 + (noise(p * 3.9 + o.yx) - 0.5) * 0.62 + (noise(p * 9.3 + o) - 0.5) * 0.27; if (detail > 0.0) rough += ((noise(p * 22.0 + o.yx) - 0.5) * 0.13 + (noise(p * 53.0 + o) - 0.5) * 0.06) * detail;   /* never for the corners of the mesh */
 	return 0.86 + 0.12 * young - d + rough * (1.0 - young) * smoothstep(1.34, 0.85, out_) - 0.5 * smoothstep(1.05, 1.34, out_); }
 float height_of(vec2 p, float n) {
+	if (cone > 0.5) { float d = length(p), rib = 0.05 * (noise(vec2(atan(p.y, p.x) * 5.0, d * 3.0) + n) - 0.5) * smoothstep(0.1, 0.5, d); return shore(p, n, 0.0) <= 0.0 ? -0.02 : max(0.004, 1.55 * pow(max(0.0, 1.0 - d / 1.0), 1.75) * smoothstep(-0.16, 0.10, d) + rib * (1.0 - d)); }
 	float s = shore(p, n, 0.0); if (s <= 0.0) return 0.35 * s; vec2 o = vec2(fract(n * 0.531), fract(n * 0.177)) * 40.0; float ridge = 1.0 - abs(noise(p * 2.6 + o) * 2.0 - 1.0), hill = noise(p * 5.2 + o.yx);
-	return smoothstep(0.0, 0.34, s) * (0.05 + 0.17 * ridge * ridge * mix(0.35, 1.3, fract(n * 0.919)) + 0.05 * hill) + 0.004; }
+	return (unit < 100.0 ? 1.8 : 1.0) /* from above, true heights read as a map */ * smoothstep(0.0, 0.34, s) * (0.05 + 0.17 * ridge * ridge * mix(0.35, 1.3, fract(n * 0.919)) + 0.05 * hill) + 0.004; }
 #endif
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; if (lifted > 0.0) wp = VERTEX + vec3(home_at.x, 0.0, home_at.y); what = COLOR;
 #ifndef BITES
-	islet = max(own_seed, INSTANCE_CUSTOM.x); young = own_seed > 0.0 ? 0.0 : INSTANCE_CUSTOM.y; isl_at = vec3(0.0);
+	region = unit > 100.0 ? 0 : region_of(lifted > 0.0 ? home_at : MODEL_MATRIX[3].xz); islet = max(own_seed, INSTANCE_CUSTOM.x); young = own_seed > 0.0 ? 0.0 : INSTANCE_CUSTOM.y; cone = own_seed > 0.0 ? 0.0 : INSTANCE_CUSTOM.z; if (cone > 0.5) region = 4; isl_at = vec3(0.0);
 	if (islet > 0.0) { isl_at = VERTEX; if (own_seed <= 0.0 || COLOR.g < 0.01) { vec2 p = VERTEX.xz; float e = 0.06; vec3 hs; for (int k = 0; k < 3; k++) hs[k] = height_of(p + vec2(k == 1 ? e : 0.0, k == 2 ? e : 0.0), islet); float h = hs.x; NORMAL = normalize(vec3(h - hs.y, e, h - hs.z)); isl_at.y = h; bool high = own_seed <= 0.0 && CAMERA_POSITION_WORLD.y > 72e3;   /* from there the sea is one solid skin (far_sea): the shelf lies on it as colour */
 		float big = length(MODEL_MATRIX[0].xyz); VERTEX.y = high ? max(h, 0.0) + 60.0 / big : own_seed > 0.0 ? max(h, 0.0) : length(p) > 1.4 ? VERTEX.y : mix(h, VERTEX.y, young); } wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+#endif
+#ifndef BITES
+	if (islet <= 0.0 && unit < 1.5 && lifted <= 0.0 && VERTEX.y > 14.0) { float k = 1.0 + 0.9 * smoothstep(2400.0, 5200.0, CAMERA_POSITION_WORLD.y); VERTEX.y = 14.0 + (VERTEX.y - 14.0) * k; NORMAL = normalize(vec3(NORMAL.x * k, NORMAL.y, NORMAL.z * k)); }   /* mountains nearly twice as high once the trees are gone */
 #endif
 #ifdef BITES
 	if (loose > 0.5) { wp = vec3(from.xy + VERTEX.xz * from.z, VERTEX.y * from.z).xzy; on_land = (wp.xz - of_land) / (2.0 * land_half) + 0.5; }   /* it carries its own piece of the map */
@@ -52,6 +60,15 @@ void vertex() {
 #endif
 	if (lifted > 0.0) { float k = smoothstep(-4.0, -50.0, VERTEX.y); VERTEX.xz *= 1.0 - k; VERTEX.y *= 1.0 + 3.0 * k; }   // torn out of the sea: the bed round it folds in underneath
 	if (lifted <= 0.0) VERTEX = bend(VERTEX, MODEL_MATRIX); }
+#ifndef BITES
+/* the three grounds of an island in the colours of its region; a, b: 0..1, two patterns */
+void dress(inout vec3 fields, inout vec3 trees, inout vec3 stone, float a, float b) {
+	if (region == 1) { fields = mix(vec3(0.34, 0.215, 0.105), vec3(0.47, 0.335, 0.185), a) * mix(0.85, 1.12, b); trees = mix(vec3(0.225, 0.135, 0.070), vec3(0.30, 0.205, 0.105), b); stone = mix(vec3(0.16, 0.070, 0.040), vec3(0.36, 0.170, 0.095), a); }
+	else if (region == 2) { fields = mix(vec3(0.030, 0.085, 0.022), vec3(0.075, 0.150, 0.034), a); trees = mix(vec3(0.008, 0.036, 0.012), vec3(0.028, 0.080, 0.022), b); stone = mix(vec3(0.030, 0.034, 0.030), vec3(0.110, 0.115, 0.095), a); }
+	else if (region == 3) { fields = mix(vec3(0.230, 0.150, 0.040), vec3(0.330, 0.200, 0.060), a); trees = mix(vec3(0.150, 0.032, 0.012), vec3(0.330, 0.105, 0.020), b); stone = mix(vec3(0.085, 0.072, 0.066), vec3(0.260, 0.225, 0.200), a); }
+	else if (region == 4) { fields = mix(vec3(0.036, 0.034, 0.036), vec3(0.085, 0.078, 0.076), a); trees = mix(vec3(0.020, 0.019, 0.022), vec3(0.070, 0.095, 0.034), step(0.62, b) * a); stone = mix(vec3(0.020, 0.018, 0.020), vec3(0.120, 0.075, 0.060), a); }
+	else if (region == 5) { fields = mix(vec3(0.42, 0.50, 0.57), vec3(0.58, 0.63, 0.67), a); trees = mix(vec3(0.30, 0.42, 0.52), vec3(0.50, 0.57, 0.63), b); stone = mix(vec3(0.105, 0.125, 0.150), vec3(0.34, 0.41, 0.47), a); } }
+#endif
 /* 0 at the equator, 1 at a pole: the same sum as Bites.Cold */
 float cold(vec2 p) { float d = length(p), a = d / 6371000.0; return abs(0.616 * cos(a) - 0.788 * sin(a) * p.y / max(1.0, d)); }
 int plan_at(ivec2 c) { return c.x < 0 || c.y < 0 || c.x >= plan_n || c.y >= plan_n ? 0 : int(texelFetch(plan, c, 0).r * 255.0 / 60.0 + 0.5); }
@@ -112,6 +129,7 @@ void fragment() {
 		float wet_ = fract(islet * 0.437), stony = fract(islet * 0.613), w1 = noise(p * 3.1 + o.yx + 9.0) * 0.6 + noise(p * 8.7 + o) * 0.4, ridge = 1.0 - abs(noise(p * 2.6 + vec2(fract(islet * 0.531), fract(islet * 0.177)) * 40.0) * 2.0 - 1.0), grain = mix(0.5, noise(p * 41.0 + o), near_);
 		vec3 fields = mix(vec3(0.080, 0.105, 0.034), vec3(0.205, 0.160, 0.078), smoothstep(0.25, 0.85, 1.0 - wet_ + 0.5 * (w1 - 0.5))) * mix(0.8, 1.2, grain), trees = mix(vec3(0.014, 0.036, 0.012), vec3(0.042, 0.074, 0.024), grain * 0.6 + w1 * 0.4), stone = mix(vec3(0.060, 0.048, 0.039), vec3(0.225, 0.185, 0.148), ridge * ridge * 0.8 + 0.3 * grain);
 		col = mix(fields, trees, smoothstep(0.44, 0.56, w1 + 0.22 * (wet_ - 0.5))); col = mix(col, stone, smoothstep(0.52, 0.74, ridge * mix(0.55, 1.15, stony) + 0.25 * (grain - 0.5)) * smoothstep(0.05, 0.22, s));
+		dress(fields, trees, stone, w1, grain); if (region > 0) { col = mix(fields, trees, smoothstep(0.44, 0.56, w1 + 0.22 * (wet_ - 0.5))); col = mix(col, stone, smoothstep(0.52, 0.74, ridge * mix(0.55, 1.15, stony) + 0.25 * (grain - 0.5)) * smoothstep(0.05, 0.22, s)); }
 		if (unit > 100.0) col = mix(col, mix(vec3(0.30, 0.42, 0.52), vec3(0.50, 0.58, 0.64), grain), smoothstep(0.85, 0.89, cold(wp.xz) + 0.10 * (w1 - 0.5)) * (1.0 - fly));
 		float beach_ = (1.0 - smoothstep(0.012, 0.045, s + 0.02 * (grain - 0.5))) * smoothstep(0.42, 0.58, noise(p * 5.3 + o.yx + 30.0)); col = mix(mix(col, stone * 0.75, 1.0 - smoothstep(0.0, 0.03, s)), sand * 0.85, beach_);   /* sand lies in some bays only, the rest is rock */
 		if (s < 0.0) { shelf = fly < 0.5; float t = smoothstep(0.0, 0.27, -s + 0.05 * (w1 - 0.5)); col = mix(mix(vec3(0.030, 0.185, 0.180), vec3(0.012, 0.095, 0.125), smoothstep(0.0, 0.4, t)), vec3(0.0055, 0.026, 0.063), smoothstep(0.25, 1.0, t)); }
@@ -126,7 +144,7 @@ void fragment() {
 			vec2 slope = vec2(crest(p + vec2(e, 0.0)) - r, crest(p + vec2(0.0, e)) - r) / e;
 			n = normalize(n - vec3(slope.x, 0.0, slope.y) * 0.62 * high * in_); NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 			vec3 fields = mix(vec3(0.080, 0.105, 0.034), vec3(0.205, 0.160, 0.078), smoothstep(0.35, 0.70, dry_ + 0.3 * (b - 0.5))), trees = mix(vec3(0.014, 0.036, 0.012), vec3(0.042, 0.074, 0.024), c * 0.6 + b * 0.4), stone = mix(vec3(0.075, 0.060, 0.049), vec3(0.260, 0.215, 0.172), r);
-			vec3 seen = mix(trees, fields, smoothstep(0.26, 0.40, r + 0.25 * (b - 0.5))); seen = mix(seen, stone, smoothstep(0.52, 0.70, r + 0.35 * wp.y / rise + 0.2 * (b - 0.5)) * in_); col = mix(col, seen, 0.88 * high * (1.0 - smoothstep(0.55, 0.85, wp.y / rise)));
+			dress(fields, trees, stone, dry_, c); vec3 seen = mix(trees, fields, smoothstep(0.26, 0.40, r + 0.25 * (b - 0.5))); seen = mix(seen, stone, smoothstep(0.52, 0.70, r + 0.35 * wp.y / rise + 0.2 * (b - 0.5)) * in_); col = mix(col, seen, 0.88 * high * (1.0 - smoothstep(0.55, 0.85, wp.y / rise)));
 			inland += 26.0 * high * smoothstep(0.40, 0.62, noise(p * 3.1 + 5.0)); if (bank > 0.5) { col = vec3(0.020, 0.130, 0.135); inland = 100.0; } } }   /* sand lies in some bays only */
 #endif
 	if (unit < 1.5 && far < 420.0) {   // turf from close by: tufts, darker clumps and dry tips; from afar it was one smooth green
@@ -147,5 +165,6 @@ void fragment() {
 		/* at night from far off: lamps and windows are smaller than a point there, their light lies over the town in spots */
 		if (look_wet.z > 0.01 && far > 900.0) { vec2 g = (wp.xz - home_at + plan_r0) / 66.0 + 0.5; int me = plan_at(ivec2(floor(g))); if (me > 0) { float a_ = clamp(fwidth(g.x) * 3.0, 0.0, 1.0), spot = mix(smoothstep(0.62, 0.95, hash(floor(g * 6.0) + 5.0)) * 2.6, 0.45, a_); EMISSION = mix(vec3(1.0, 0.6, 0.27), vec3(0.9, 0.86, 0.75), hash(floor(g * 6.0) + 9.0) * 0.6) * spot * (me == 1 ? 1.0 : 0.4) * look_wet.z * smoothstep(900.0, 2600.0, far) * 0.55; } } }
 	if (look_snow.x > 0.0) { vec3 s_ = ALBEDO; float r_ = ROUGHNESS, p_ = SPECULAR; lk_snow(wp.xz, n.y, smoothstep(0.2, 1.0, wp.y / unit), s_, r_, p_); ALBEDO = s_; ROUGHNESS = r_; SPECULAR = p_; }
+	{ float k = smoothstep(-2.0, -14.0, wp.y / unit); if (k > 0.0) { vec2 q = vec2(wp.x + 0.7 * wp.z, 1.4 * wp.y + 0.3 * wp.x) / unit; float r = 0.5 * noise(q / 11.0) + 0.3 * noise(q / 3.7 + 7.0) + 0.2 * noise(q / 1.3 + 3.0); ALBEDO = mix(ALBEDO, mix(vec3(0.055, 0.065, 0.055), vec3(0.20, 0.20, 0.155), r), k); ROUGHNESS = mix(ROUGHNESS, 0.95, k); } }   // the slope that goes down into the deep: overgrown rock, no sand
 	ALBEDO *= 1.0 - 0.75 * cloud_shade(wp.xz);
 }

@@ -15,7 +15,7 @@ public sealed class HumanPilot
     /// <summary>Counted for the report.</summary>
     public int Guards, Steps, Missed, Taps, Wedged;
     readonly Match g; readonly Rng rnd; readonly int[] near = new int[8192], skip = new int[8]; int skips, prey = -1, foe = -1, coreSeen;
-    float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ, chaseFrom, chaseAt = 1e9f, quit = -1; bool wound, held, wasBare; float takes = 1e9f;
+    float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ, chaseFrom, chaseAt = 1e9f, quit = -1; bool wound, held, wasBare, had, flings; float takes = 1e9f;
     /// <summary>Set: it follows the sign to food as well (Lead); null: it does not look at it.</summary>
     public Lead Sign;
     /// <summary>He knows nothing: when he sees nothing to eat he goes on where he looks, into the sea as well, instead of back to the town.</summary>
@@ -96,6 +96,8 @@ public sealed class HumanPilot
         if ((answer -= dt) > 0) { Head(P, at + MathF.PI - 0.9f * side); P.In.Run = P.In.Guard = true; return true; } /* as the game teaches it: guard held, a step back and aside without turning its back */
         /* the other one has struck past it or into its guard: it has learned that this is the moment, and takes it three times in five; a guard held against it is answered with a leap */
         if (g.Brawl is Combat.Brawl rules && rules[o.Id] is { } it) { bool bare = it.Bare > 0; if (bare && !wasBare) takes = rnd.Chance(0.6f) ? w.Time + rnd.Range(0.15f, 0.35f) : 1e9f; wasBare = bare; if (bare && w.Time > takes && d < 1.1f * reach) { Head(P, at); P.In.Bite = true; takes = 1e9f; return true; } if (it.Braced && d < reach + 2 * P.R && P.Powers.Ready(Power.Dash) && rnd.Chance(0.8f * dt)) { Head(P, at); P.In.Dash = true; return true; } }
+        /* DEEPMAW with the other one in its jaws: one time in three it flings it aside */
+        if (P.Species == Species.Deepmaw && g.Brawl is Combat.Brawl jaws && jaws[P.Id] is { } own) { bool has = own.Attack == Combat.Attack.Chomp && own.Phase == Combat.Phase.Hold; if (has && !had) flings = rnd.Chance(0.35f); had = has; if (has && flings && own.PhaseU > 0.45f) { Head(P, at + 1.6f * side); P.In.Bite = true; return true; } }
         /* the powers it remembers, once in a while */
         if ((power -= dt) <= 0) { power = rnd.Range(1.5f, 5); if (d < reach && P.Powers.Ready(Power.Sweep)) P.In.Sweep = true; else if (d > 1.3f * reach && d < reach + 3 * P.R && P.Powers.Ready(Power.Dash)) P.In.Dash = true; else if (d > 1.2f * reach && P.Powers.Level(Power.Ray) > 0) ray = rnd.Range(0.8f, 2); }
         if ((ray -= dt) > 0) { P.In.Breath = true; P.In.AimYaw = eye + 0.08f * MathF.Sin(7 * w.Time); return true; }

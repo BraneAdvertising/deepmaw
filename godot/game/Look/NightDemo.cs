@@ -13,10 +13,28 @@ public partial class NightDemo : Node3D
     public override void _Ready()
     {
         GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(960, 540); w = new World(7); Populate.Town(w); var first = w.Add(new Monster(Species.Deepmaw, 0, 2000, 1, 0));
-        AddChild(stage = new Stage(w, Main.ArgF("hour", 23), "rain")); AddChild(new Quality()); AddChild(new SeaView(w.Island, w.Sea)); AddChild(cam = new ChaseCamera(first) { Fov = 40, ProcessMode = ProcessModeEnum.Disabled }); cam.MakeCurrent(); _ = All();
+        AddChild(stage = new Stage(w, Main.ArgF("hour", 23), Main.Arg("read") != null ? "clear" : "rain")); AddChild(new Quality()); AddChild(new SeaView(w.Island, w.Sea)); AddChild(cam = new ChaseCamera(first) { Fov = 40, ProcessMode = ProcessModeEnum.Disabled }); cam.MakeCurrent(); if (Main.Arg("read") != null) { AddChild(under = new UnderWater()); _ = Read(); } else _ = All();
     }
     async Task Wait(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
     async Task Save(string name) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(name); }
+    UnderWater under; bool below;
+    /// <summary>--read: is the hero read at once? Each monster alone, from the player's eye, in the shade, at noon, dusk and night, in snow, rain and under water; a picture and its mask each (tools/port/read.sh measures them). --only=shade,night --sizes=4,20</summary>
+    async Task Read()
+    {
+        var ci = System.Globalization.CultureInfo.InvariantCulture; RenderingServer.RenderLoopEnabled = false; string to = Main.Arg("out", "read"); var only = Main.Arg("only")?.Split(','); foreach (string size in Main.Arg("sizes", "0.6,4,20,100").Split(','))
+        {
+            float r = float.Parse(size, ci); foreach (var (name, hour, sky) in new[] { ("shade", 9f, "clear"), ("noon", 12f, "clear"), ("dusk", 17.9f, "clear"), ("night", 23f, "clear"), ("wetnight", 22f, "rain"), ("snow", 13f, "snow"), ("rain", 14f, "rain"), ("under", 13f, "clear") })
+            {
+                if (only != null && Array.IndexOf(only, name) < 0) continue; below = name == "under"; ready = false; float x = r < 10 ? 3 : 0, z = r < 10 ? -86 : r < 50 ? 270 : 430, y; if (below) { x = 700; z = 0; while (x < 9000 && w.Island.HeightAt(x, 0) > -6 * r - 8) x += 40; y = -3.2f * r - 4; } else y = w.Island.HeightAt(x, z);
+                for (int i = 0; i < 4; i++) { if (body[i] != null) body[i].QueueFree(); float yaw = below ? 2 : MathF.PI + .35f; who[i] = new Monster((Species)i, x, z, r, yaw) { Y = y }; who[i].PrevX = x; who[i].PrevZ = z; who[i].PrevY = y; who[i].PrevYaw = yaw; if (below) who[i].Depth = 6 * r + 8; AddChild(body[i] = new KaijuView(who[i], w)); Look.Edge(body[i]); }
+                float to_ = below ? 2 : MathF.PI, arm = 5.2f * r + 1.2f; var aim = new Vector3(x, y + 1.3f * r, z); var back = new Vector3(-MathF.Sin(to_), .25f, -MathF.Cos(to_)).Normalized(); cam.Near = .04f * r; cam.Far = 20000; cam.Fov = 55; cam.LookAtFromPosition(aim + back * arm, aim); if (eye == null) AddChild(eye = new Camera3D()); eye.Fov = 55; eye.Near = cam.Near; eye.Far = cam.Far; eye.GlobalTransform = cam.GlobalTransform; eye.MakeCurrent();   /* the player's own stands beside its line of sight */
+                stage.Look.Hour = hour; stage.Look.Now = LookWeather.Of(sky); stage.Look.Dry(stage.Look.Now); UnderWater.Forget(); ready = true; alone = 0; RenderingServer.RenderLoopEnabled = false; await Wait(30); stage.Look.Whole(); RenderingServer.RenderLoopEnabled = true; await Wait(5);
+                for (alone = 0; alone < 4; alone++) { string f = $"{to}_{size}_{name}_{alone}"; await Wait(2); await Save(f + ".png"); stage.Look.Mask = true; await Wait(1); await Save(f + "_mask.png"); stage.Look.Mask = false; } GD.Print($"SHOT {size} {name}");
+            }
+        }
+        QuitGuard.Now(GetTree());
+    }
+    int alone = -1; Camera3D eye;
     async Task All()
     {
         string to = Main.Arg("out", "night"); bool shore = Main.Arg("shore") != null; foreach (float r in shore ? new[] { 2, 8f } : new[] { .4f, 1.4f, 8, 40 })   /* --shore: on the dark beach, where no lamp stands */
@@ -27,5 +45,5 @@ public partial class NightDemo : Node3D
         }
         QuitGuard.Now(GetTree());
     }
-    public override void _Process(double delta) { if (!ready) return; foreach (var b in body) b.Draw(1, .016f); stage.Draw(1, cam, who[0], (float)delta); }
+    public override void _Process(double delta) { if (!ready) return; for (int i = 0; i < 4; i++) { body[i].Draw(1, .016f); body[i].Visible = alone < 0 || i == alone; } stage.Draw(1, cam, who[Math.Clamp(alone, 0, 3)], (float)delta); if (under != null) { var e = cam.GlobalPosition; under.Light(stage.Look.SunDir, stage.Look.Day); under.Follow(e, 0, w.Island.HeightAt(e.X, e.Z), 0, who[0].R); } }
 }

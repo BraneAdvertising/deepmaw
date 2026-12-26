@@ -37,6 +37,6 @@ public sealed partial class WorldSim
     public void Card(int seat, int species, string name)
     {
         if (!_host || Party == null || (uint)seat >= (uint)Roster.Length || !Roster[seat].In) return; name = CardText.Clean(name); if (name != Names[seat]) { Known(); Names[seat] = name; _new.Add(CardText.In(PName, seat, name)); }
-        SeatState p = Roster[seat]; if (Stage != PartyPhase.Lobby || Foot != null || Story != null || species is < 0 or > 3 || (uint)p.Actor >= (uint)World.Monsters.Count) return; Monster m = World.Monsters[p.Actor]; if (m.Species == (Species)species) return; m.Species = (Species)species; Enter(m, false); Take(m.Id); Put(m, _a[m.Id]); p.Species = m.Species; Seat(seat, p);
+        if (Roles) { Turns(seat, species); return; } SeatState p = Roster[seat]; if (Stage != PartyPhase.Lobby || Foot != null || Story != null || species is < 0 or > 3 || (uint)p.Actor >= (uint)World.Monsters.Count) return; Monster m = World.Monsters[p.Actor]; if (m.Species == (Species)species) return; m.Species = (Species)species; Enter(m, false); Take(m.Id); Put(m, _a[m.Id]); p.Species = m.Species; Seat(seat, p);
     }
 }

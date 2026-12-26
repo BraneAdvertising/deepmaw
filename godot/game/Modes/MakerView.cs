@@ -12,7 +12,7 @@ public partial class MakerView : Node3D
 {
     sealed class One { public MeshInstance3D Mesh; /* the limbs of a living thing (game/Make/Walker.cs) */ public Walker Walks; public Limbs Moves; public float Born, Shocks; /* with people inside: without its panes, so that one sees them */ public ArrayMesh Shut, Bare; public bool Manned; public bool Lit, Wet; }
     public Maker Maker; public Fx Fx; readonly Dictionary<Maker.Made, One> shown = new(); readonly List<Maker.Made> gone = new();
-    public override void _Ready() { MakeView.Skin(); MakeView.Clear(); }
+    public override void _Ready() { Depot.Reserve(Depot.Pages); MakeView.Skin(); MakeView.Clear(); }
     public static Transform3D At(Body b, float t)
     {
         Quaternion Q(Pose p) => new Basis(new Vector3(p.Right.X, p.Right.Y, p.Right.Z), new Vector3(p.Up.X, p.Up.Y, p.Up.Z), new Vector3(p.Ahead.X, p.Ahead.Y, p.Ahead.Z)).Orthonormalized().GetRotationQuaternion(); var turn = new Basis(Q(b.WasTurn).Slerp(Q(b.Turn), t)); var c = new Vector3(b.Was.X + (b.At.X - b.Was.X) * t, b.Was.Y + (b.At.Y - b.Was.Y) * t, b.Was.Z + (b.At.Z - b.Was.Z) * t); var o = b.Thing.Balance; float k = b.Size; return new Transform3D(k == 1 ? turn : turn.Scaled(new Vector3(k, k, k)), c - turn * new Vector3(o.X, o.Y, o.Z) * k);

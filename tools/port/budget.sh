@@ -2,7 +2,7 @@
 # What a picture of the Godot build costs at fixed places: bash tools/port/budget.sh [place ...]   (beach walk street houses town isles under fight rain clouds battle; without a name: all; from high up: over30 over60 sea60 sea100 sea150)
 #   LEVEL=high SIZE=1920x1080 OUT=folder(pictures and raw lines) ; WRITE=1 puts the tables into docs/PORT_BUDGET.md between its marks. Needs tools/port/setup.sh once.
 . ~/.dmport/env.sh; cd "$(dirname "$0")/../.."; O=${OUT:-tools/dev/out/budget}; mkdir -p "$O"; O=$(realpath "$O"); P=godot
-(cd $P && dotnet build -v q 2>&1 | grep -E "error|rror\(s\)" | sort -u | head -5)
+(cd $P && dotnet build -v q -p:Optimize=true 2>&1 | grep -E "error|rror\(s\)" | sort -u | head -5)
 H=$(git ls-files -s godot | grep -E '\.import$|\.(png|jpg|svg|ttf|webp|glb|hdr|ogg|wav)$' | md5sum)   # as in shot.sh: what came with a merge is imported first
 [ "$(cat "$P/.godot/imported.md5" 2>/dev/null)" = "$H" ] || { "$GODOT" --headless --path "$P" --import >/dev/null 2>&1; echo "$H" > "$P/.godot/imported.md5"; }
 S="$*"; [ -n "$S" ] || S="beach walk street houses town isles giant under fight rain clouds battle"

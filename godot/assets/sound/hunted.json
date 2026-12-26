@@ -1,0 +1,14 @@
+[
+{"name": "chase.sting:0", "at": 0, "len": 35743, "m": -14.3, "sec": 3.562},
+{"name": "chase.sting:1", "at": 35743, "len": 34512, "m": -16.5, "sec": 3.558},
+{"name": "chase.sting:2", "at": 70255, "len": 38238, "m": -13.6, "sec": 3.861},
+{"name": "chase.swell:0", "at": 108493, "len": 26457, "m": -14.1, "sec": 2.668},
+{"name": "chase.swell:1", "at": 134950, "len": 26940, "m": -13.3, "sec": 2.732},
+{"name": "chase.low", "at": 161890, "len": 62266, "m": -14.5, "sec": 7.057, "loop": 0},
+{"name": "chase.pulse", "at": 224156, "len": 68313, "m": -16.7, "sec": 6.957, "loop": 0},
+{"name": "chase.high", "at": 292469, "len": 74356, "m": -12.2, "sec": 7.057, "loop": 0},
+{"name": "prey.low", "at": 366825, "len": 19313, "m": -12.3, "sec": 6.957, "loop": 0},
+{"name": "prey.drum", "at": 386138, "len": 48627, "m": -14.1, "sec": 6.957, "loop": 0},
+{"name": "prey.scent:0", "at": 434765, "len": 11220, "m": -12.5, "sec": 2.839},
+{"name": "prey.scent:1", "at": 445985, "len": 12055, "m": -12.0, "sec": 2.838}
+]

@@ -62,7 +62,7 @@ public sealed partial class Maker
     void Quench(Made m, Body by) { m.Burn = 0; m.Sense.Fire = 0; m.warm = -4; Tell(Met.Quenched, by, m.Body, m.Body.Centre); }
     void Pop(Made m, Body by) { if (m.Body.Gone) return; m.Body.Gone = true; Tell(Met.Popped, by, m.Body, m.Body.Centre); }
     void Short(Made m, Body by) { m.Dead = true; m.Shocks = 0; m.Sense.Loud = m.Sense.Bright = 0; var d = Doings.Of(m.Body); d.Off = 1e6f; m.Body.Wake(); m.Body.Spin += new V(2, 4, 1); World.Emit(EventKind.Charge, m.Body.At.X, m.Body.At.Y, m.Body.At.Z, 0.5f, -1, -1); Tell(Met.Shorted, by, m.Body, m.Body.Centre); }
-    void Melt(Made m, Body by, float dt) { var b = m.Body; if (m.warm <= 0) Tell(Met.Melted, by, b, b.Centre); m.warm += dt; b.Grow(1 - 0.14f * dt * 1.6f); if (b.Size > 0.35f) return; b.Gone = true; if (Of(b).Melt is { } s && Recipes.Knows(s)) Take(Things.Put(Recipes.Make(s, Seed), new V(b.At.X, b.Foot + 0.02f, b.At.Z), 0), s); }
+    void Melt(Made m, Body by, float dt) { var b = m.Body; if (m.warm <= 0) Tell(Met.Melted, by, b, b.Centre); m.warm += dt; b.Grow(1 - 0.14f * dt * 1.6f); if (b.Size > 0.35f) return; b.Gone = true; if (Of(b).Melt is { } s && Recipes.Knows(s)) Take(Things.Put(Recipes.Make(s, Seed), new V(b.At.X, b.Foot + 0.02f, b.At.Z), 0), s).Raw = true; }
 
     /// <summary>Iron and the magnet go to each other, the lighter one faster; there they stay.</summary>
     void Pull(Made m, float dt)

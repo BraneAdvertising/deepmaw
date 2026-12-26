@@ -19,8 +19,8 @@ public sealed class PeerTransport : ITransport, IDisposable
         p.PeerDisconnected += id => _signals.Enqueue((In(id), NetSignal.Gone));
     }
     /// <summary>null and why, if the port is taken</summary>
-    public static PeerTransport? Host(int port, int guests, out Error e) { var p = new ENetMultiplayerPeer(); e = p.CreateServer(port, guests + 2, 2); return e == Godot.Error.Ok ? new PeerTransport(p, true) : null; }   // two more than seats: who comes too many is told so instead of waiting for nothing
-    public static PeerTransport? Join(string address, int port, out Error e) { var p = new ENetMultiplayerPeer(); e = p.CreateClient(address, port, 2); return e == Godot.Error.Ok ? new PeerTransport(p, false) : null; }
+    public static PeerTransport? Host(int port, int guests, out Error e) { var p = new ENetMultiplayerPeer(); e = p.CreateServer(port, guests + 2, 3); return e == Godot.Error.Ok ? new PeerTransport(p, true) : null; }   // two more than seats: who comes too many is told so instead of waiting for nothing
+    public static PeerTransport? Join(string address, int port, out Error e) { var p = new ENetMultiplayerPeer(); e = p.CreateClient(address, port, 3); return e == Godot.Error.Ok ? new PeerTransport(p, false) : null; }
 
     /// <summary>ENet throws unreliable packets away by itself when the line becomes uneven, just when they are needed: off. And it is told to be patient: a PC that builds the island says nothing for a while. Who is gone is judged by the sessions, after ten seconds of silence in play.</summary>
     /// <summary>guest: the line to the host stands (it may still not have let us in)</summary>
@@ -38,6 +38,8 @@ public sealed class PeerTransport : ITransport, IDisposable
         if (_p.GetConnectionStatus() != MultiplayerPeer.ConnectionStatus.Connected) { if (reliable && !_host) _wait.Add(d.ToArray()); return; }
         _p.SetTargetPeer(Out(peer)); _p.TransferMode = reliable ? MultiplayerPeer.TransferModeEnum.Reliable : MultiplayerPeer.TransferModeEnum.Unreliable; _p.TransferChannel = reliable ? 1 : 0; _p.PutPacket(d);
     }
+    /// <summary>speech has a channel of its own: a snapshot never waits for it</summary>
+    public void Voice(int peer, ReadOnlySpan<byte> d) { if (_p.GetConnectionStatus() != MultiplayerPeer.ConnectionStatus.Connected) return; _p.SetTargetPeer(Out(peer)); _p.TransferMode = MultiplayerPeer.TransferModeEnum.Unreliable; _p.TransferChannel = 2; _p.PutPacket(d); }
     private readonly List<byte[]> _wait = new();              // a guest says hello before the line stands
 
     public bool Poll(byte[] b, out int peer, out int len, out NetSignal sig)

@@ -122,6 +122,8 @@ public interface INetSim
     /// <summary>host: something began or ended in this step that every PC must show on time; it is told at once and again with the next snapshots</summary>
     bool Urgent { get; }
     void PredictOwn(ref ActorState own, in PlayerInput input, int tick);
+    /// <summary>guest: something that hangs on my own body (the thing I steer) was guessed wrong: the inputs since then are played again</summary>
+    bool Again => false;
     /// <summary>guest: a is the older of two states around the moment that is drawn; take from the newer one what had begun by then</summary>
     void Between(ref ActorState a, in ActorState newer, double view);
     /// <summary>host: what else fits into this seat's snapshot, at most so many bits; guest: reads it. What is lost is not sent again</summary>
@@ -130,6 +132,17 @@ public interface INetSim
     /// <summary>guest: the number of a house whose rooms are not the host's, -1 none; it goes to the host, which answers with a change like any other</summary>
     int Doubt();
     void Doubted(int id);
+    /// <summary>host: a guest wants a thing made (the maker's mode)</summary>
+    void Wish(int seat, string text, float x, float y, float z, float yaw) { }
+    /// <summary>guest: the next wish that waits, or false</summary>
+    bool Wants(out (string text, float x, float y, float z, float yaw) wish) { wish = default; return false; }
+    /// <summary>host: nothing was heard of this seat for two seconds; it may come back</summary>
+    void Silent(int seat) { }
+    /// <summary>host: what one seat hears of another when it speaks; whether both are of one side</summary>
+    Ear Hears(int from, int to) => new(Hearing.Plain, 1, false);
+    bool Mates(int from, int to) => true;
+    /// <summary>host: whose body this seat moves now, if that can change (the maker's lobby); -1: as it was given</summary>
+    int ActorAt(int seat) => -1;
     /// <summary>host: how the player of a seat wants to be called and which monster it wants to be</summary>
     void Card(int seat, int species, string name);
     /// <summary>buttons that mean one press: if the packet with it came too late, it counts in the next step</summary>
@@ -140,6 +153,8 @@ public interface INetSim
 public interface ITransport
 {
     void Send(int peer, ReadOnlySpan<byte> data, bool reliable);
+    /// <summary>speech: on a way of its own, never sent again</summary>
+    void Voice(int peer, ReadOnlySpan<byte> data) => Send(peer, data, false);
     /// <summary>next thing that arrived; kind Data writes into the buffer</summary>
     bool Poll(byte[] buffer, out int peer, out int length, out NetSignal signal);
     void Drop(int peer);
@@ -148,7 +163,7 @@ public enum NetSignal { Data, Connected, Gone }
 
 public static class NetConst
 {
-    public const int Version = 23, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    public const int Version = 30, Rate = 60, MaxPlayers = 4, MaxActors = 32;
     /// <summary>Different for every build of the game: two files that are not the same do not play together, even if nobody thought of the number above. The same source gives the same one.</summary>
     public static readonly uint Build = SourcePrint.Number; /* made while building, from the text of all sources of the core (Core.csproj): the same for Windows, Linux and the Mac */
     public const int SnapEvery = 3;         // 20 snapshots a second
@@ -166,5 +181,5 @@ public static class NetConst
     private const int Line = 1900000000; private const double Octave = 4e6;
     public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
-internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again, Card, Awake }
+internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again, Card, Awake, Wish, Voice, Say }
 public enum Refusal : byte { Full = 1, Version, Closed }
