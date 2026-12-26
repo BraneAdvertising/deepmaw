@@ -27,6 +27,6 @@ public partial class SkyShare : Node
     {
         if (!on) return; if (work is { IsCompleted: true }) { if (work.IsCompletedSuccessfully) pic.Update(work.Result); work.Result?.Dispose(); work = null; }
         if ((wait -= (float)delta) > 0 || work != null) return; wait = 0.5f; bool there = w.Isles == null || w.Isles.HomeThere; if (!there) { on = false; RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights_at"), Vector4.Zero); return; }
-        long n = Count(); if (n == was) return; was = n; Boxes(); work = Task.Run(Finish);
+        long n = Count(); if (n == was) return; was = n; Boxes(); work = Crew.Run(Finish);
     }
 }

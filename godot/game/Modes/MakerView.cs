@@ -15,7 +15,7 @@ public partial class MakerView : Node3D
     public override void _Ready() { MakeView.Skin(); MakeView.Clear(); }
     static Transform3D At(Body b, float t)
     {
-        Quaternion Q(Pose p) => new Basis(new Vector3(p.Right.X, p.Right.Y, p.Right.Z), new Vector3(p.Up.X, p.Up.Y, p.Up.Z), new Vector3(p.Ahead.X, p.Ahead.Y, p.Ahead.Z)).Orthonormalized().GetRotationQuaternion(); var turn = new Basis(Q(b.WasTurn).Slerp(Q(b.Turn), t)); var c = new Vector3(b.Was.X + (b.At.X - b.Was.X) * t, b.Was.Y + (b.At.Y - b.Was.Y) * t, b.Was.Z + (b.At.Z - b.Was.Z) * t); var o = b.Thing.Balance; return new Transform3D(turn, c - turn * new Vector3(o.X, o.Y, o.Z));
+        Quaternion Q(Pose p) => new Basis(new Vector3(p.Right.X, p.Right.Y, p.Right.Z), new Vector3(p.Up.X, p.Up.Y, p.Up.Z), new Vector3(p.Ahead.X, p.Ahead.Y, p.Ahead.Z)).Orthonormalized().GetRotationQuaternion(); var turn = new Basis(Q(b.WasTurn).Slerp(Q(b.Turn), t)); var c = new Vector3(b.Was.X + (b.At.X - b.Was.X) * t, b.Was.Y + (b.At.Y - b.Was.Y) * t, b.Was.Z + (b.At.Z - b.Was.Z) * t); var o = b.Thing.Balance; float k = b.Size; return new Transform3D(k == 1 ? turn : turn.Scaled(new Vector3(k, k, k)), c - turn * new Vector3(o.X, o.Y, o.Z) * k);
     }
     /// <summary>Meshes that were worked out with the preview (MakerPanel); all others are made beside the picture and come some pictures later.</summary>
     public static readonly Dictionary<Making.Thing, ArrayMesh> Shapes = new(); sealed class Job { public Maker.Made M; public One O; public MakeView.Raw Raw; } readonly System.Collections.Concurrent.ConcurrentQueue<Job> done = new();
@@ -43,6 +43,13 @@ public partial class MakerView : Node3D
     }
     /// <summary>Does it now what it does at such an hour? (Doings knows)</summary>
     bool Does(Body b, When w) { if (b.Thing.Deeds is not { } l) return false; ulong on = Maker.Doings.Of(b).Acts; for (int i = 0; i < l.Count && i < 64; i++) if (l[i].When == w && (on >> i & 1) != 0) return true; return w == When.Night && Maker.Dark; }
+    readonly Dictionary<Maker.Tie, MeshInstance3D> lines = new(); readonly List<Maker.Tie> loose = new();
+    /// <summary>Ropes and chains between two things: a metre of it, drawn as long as they are apart.</summary>
+    void Tied()
+    {
+        foreach (var t in Maker.Ties) { if (!lines.TryGetValue(t, out var n)) { lines[t] = n = new MeshInstance3D { Mesh = MakeView.Build(MakeView.Work(t.Line, 0)) }; AddChild(n); } Vector3 a = To(t.From), b = To(t.To), d = b - a; float l = MathF.Max(0.1f, d.Length()); var z = d / l; var x = Vector3.Up.Cross(z); x = x.LengthSquared() < 1e-4f ? Vector3.Right : x.Normalized(); n.Transform = new Transform3D(new Basis(x, z.Cross(x), d), (a + b) * 0.5f); }
+        loose.Clear(); foreach (var t in lines.Keys) if (t.Gone || !Maker.Ties.Contains(t)) loose.Add(t); foreach (var t in loose) { lines[t].QueueFree(); lines.Remove(t); }
+    }
     static Vector3 To(V v) => new(v.X, v.Y, v.Z);
     public void Draw(float blend, float dt)
     {
@@ -56,6 +63,6 @@ public partial class MakerView : Node3D
             if (m.Shocks > 0 && !o.Wet) { o.Wet = true; Fx.Set(o.Mesh, State.Charged, 0.6f, null, b.Thing); } if (m.Shocks < o.Shocks) { o.Shocks = m.Shocks; var a = Maker.Moods[0].Hunter.M; Fx.Leap(To(b.Centre), new Vector3(a.X, a.Y + 0.6f * a.R, a.Z), 1); if (m.Shocks <= 0) Fx.Set(o.Mesh, State.Charged, 0); }
             if (b.Rests && !o.Wet && (m.Sense.Slip > 0 || m.Sense.Stick > 0) && b.Reach > 0.8f) { o.Wet = true; Fx.Patch(To(b.Centre), b.Reach * 0.95f, m.Sense.Stick > 0, 1, 120); }
         }
-        gone.Clear(); foreach (var m in shown.Keys) if (m.Body.Gone || !Maker.All.Contains(m)) gone.Add(m); foreach (var m in gone) { var o = shown[m]; if (m.Broken) Fx.Splinters(m.Body.Thing, o.Mesh.Transform, To(m.Body.Centre), 0.8f); Fx.Clear(o.Mesh); o.Walks?.End(); o.Moves?.End(); o.Mesh.QueueFree(); shown.Remove(m); }
+        Tied(); gone.Clear(); foreach (var m in shown.Keys) if (m.Body.Gone || !Maker.All.Contains(m)) gone.Add(m); foreach (var m in gone) { var o = shown[m]; if (m.Broken) Fx.Splinters(m.Body.Thing, o.Mesh.Transform, To(m.Body.Centre), 0.8f); Fx.Clear(o.Mesh); o.Walks?.End(); o.Moves?.End(); o.Mesh.QueueFree(); shown.Remove(m); }
     }
 }

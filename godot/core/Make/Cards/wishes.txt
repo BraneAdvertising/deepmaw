@@ -444,7 +444,7 @@ big button
 
 slime
   is a: creature
-  words: goo, jelly blob, blob, ooze, slime monster
+  words: goo, jelly, jello, jelly blob, blob, ooze, slime monster
   built by: assembled
   colour: 6ad04a/b060d8/4ab8e0
   body: soft | of rubber | bones -0.12 0.2 0 0.12 0.2 0 0.26 0.26 0 0.32 -0.02 0 0.42 -0.02 0.2 0.12 -0.3 0.06 0.1 0.3 0.06 0.05 0.1 0.09 | fine 34 | springs 0.8 | grips 0.7 | colour main

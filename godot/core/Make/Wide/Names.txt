@@ -29,7 +29,7 @@ grandfather clock: longcase clock, pendulum clock
 bottle: water bottle, soda bottle, flask
 wine bottle: wine, champagne, bottle of wine
 milk bottle: milk, bottle of milk
-jar: jam, jam jar, honey > orange jar, marmalade > orange jar, jelly
+jar: jam, jam jar, honey > orange jar, marmalade > orange jar
 vase: urn, amphora
 flower pot: plant pot, clay pot, flowerpot
 cup: mug, coffee, cup of coffee, coffee cup, cocoa
