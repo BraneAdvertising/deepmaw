@@ -30,8 +30,11 @@ public sealed partial class Maker
     static bool Has(string object_, params string[] any) { if (object_ != null) foreach (string a in any) if (object_.Contains(a)) return true; return false; }
     static bool Wet(Making.Deed d) => d.Verb is Verb.Pour or Verb.Blow or Verb.Give or Verb.Drop or Verb.Touch or Verb.Throw && Has(d.Object, "water", "rain", "snow", "ice"); static bool Hot(Making.Deed d) => d.Verb is Verb.Pour or Verb.Blow or Verb.Give or Verb.Touch && Has(d.Object, "fire", "flame", "lava");
 
+    /// <summary>Made things that go meet the cars of the town.</summary>
+    void Traffic() { if (World.Crowd is not { } c) return; c.Clocked(World.Time); foreach (var m in All) { var b = m.Body; if (b.Gone || b.Held || b.Rests || b.Weight < 80 || b.Speed.X * b.Speed.X + b.Speed.Z * b.Speed.Z < 2 || b.Foot > World.Island.HeightAt(b.At.X, b.At.Z) + 1.2f) continue; float keep = c.Ram(b.At.X, b.At.Z, MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z), b.Half.Z, b.Half.X, b.Speed.X, b.Speed.Z, b.Weight / 1000); if (keep < 1) { b.Speed = new(b.Speed.X * keep, b.Speed.Y, b.Speed.Z * keep); World.Emit(EventKind.Blow, b.At.X, b.At.Y, b.At.Z, 0.4f, -1, -1); } } }
     void Between(float dt)
     {
+        if (World.Tick % 2 == 0) Traffic();
         for (int i = 0; i < Ties.Count; i++) Tied(Ties[i], dt); Ties.RemoveAll(static t => t.Gone); foreach (var m in All) if (!m.Body.Gone && !m.Body.Held && Of(m.Body).Pulls > 0) Pull(m, dt); foreach (var k in Things.Knocks) if (k.Other >= 0 && k.Speed > 2.2f) Clash(k);
         if (World.Tick % 6 != 0) return; const float every = 0.1f; int n = All.Count; for (int i = 0; i < n; i++)
         {

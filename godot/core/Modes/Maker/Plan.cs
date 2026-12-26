@@ -36,7 +36,7 @@ public sealed class Plan
         if (nobody.IsMatch(q)) { alone = true; q = nobody.Replace(q, ""); } if (helm.Match(q) is { Success: true } h) { driver = h.Groups[2].Success ? h.Groups[2].Value : h.Groups[3].Value; q = h.Groups[1].Value; } if (tandem.IsMatch(q)) { seats = 2; q = tandem.Replace(q, "bicycle"); }
         if (seaterN.Match(q) is { Success: true } s) { seats = Number(s.Groups[1].Value); q = s.Index + s.Length >= q.Length ? q[..s.Index] + "car" : seaterN.Replace(q, ""); } foreach (var r in new[] { seatsN, forN }) if (r.Match(q) is { Success: true } m) { seats = Number(m.Groups[1].Value); q = q[..m.Index]; } return q.Trim();
     }
-    void Fit(Thing t) { if (seats > 0) t.Seats = Math.Min(seats, Making.Nature.Most); t.Driverless = alone; }
+    void Fit(Thing t) { if (seats > 0) { int room = Making.Nature.Of(t).Places.FindAll(static h => h.How is Grasp.Sit or Grasp.Enter).Count, most = Math.Max(room, Math.Min(seats, t.Size.X < 1.1f ? 4 : 8)); if (seats > most) Note = $"{most} is all it can carry."; t.Seats = Math.Min(seats, most); } t.Driverless = alone; }
     /// <summary>They take their places on the first thing: the helm only if they were told to.</summary>
     void Aboard(Phrase b, int n, bool drives) { var t = Seats[0].Thing; var l = Making.Nature.Of(t).Places; for (int i = 0; i < l.Count && n > 0 && Seats.Count < Most + 2; i++) { if (l[i].How is Grasp.Take or Grasp.Hang && Seats.Count > 1 || l[i].How == Grasp.Take || l[i].Post == Post.Helm != drives || Seats.Exists(s => s.Place == i)) continue; var s = Make(ref b, MathF.Max(0.6f, 0.6f * t.Size.Length)); Seats.Add(new(b, s, l[i].At, 0, 0, -1, i)); n--; } }
 

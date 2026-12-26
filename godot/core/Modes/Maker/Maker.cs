@@ -50,6 +50,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
             var s = plan.Seats[i]; float sx = x + s.At.X * cy + s.At.Z * sy, sz = z - s.At.X * sy + s.At.Z * cy, up = y + s.At.Y; if (s.In < 0 && i > 0) { if (cover.Solid(sx, y + 0.3f, sz) || World.Island.HeightAt(sx, sz) < 0.2f) { sx = x + 0.3f * (sx - x); sz = z + 0.3f * (sz - z); } up = MathF.Max(up, Floor(sx, y + 0.5f, sz)); }
             var b = set[i] = Things.Put(s.Thing, new V(sx, up + 0.02f, sz), yaw + s.Turn); if (s.Place >= 0) Doings.Board(b, set[s.In], s.Place); else if (s.In >= 0) Seat(b, set[s.In], s.At, s.Turn); if (s.Behind >= 0) Doings.Of(b).Behind = set[s.Behind]; var m = Take(b, s.Said.Recipe); m.Age = s.Said.Age; if (i == 0) made = m;
         }
+        if (set.Length == 1 && t.Weight <= Making.Nature.Hands && !made.Sense.Low && !made.Sense.Lives && !made.Sense.Flies && Doings.Riding(by.No) is { Steers: false } && Doings.Holding(by.No) == null && Doings.Of(set[0]).Nature.Places.Find(static h => h.How == Grasp.Take) is { How: Grasp.Take } grip) { /* a passenger has the hands free: something light comes right into them, it would be left behind on the road */ Doings.Take(by.No, Heavy, set[0], grip); set[0].Held = true; }
         if (plan.Rope != null && set.Length > 1) Bind(set[0], set[1], plan.Rope); return Refused.None;
     }
     /// <summary>A place so far ahead that her own body does not hide: aside to the right, where the eye looks past her, or to the left if there is no room.</summary>
@@ -73,6 +74,8 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     public void Walls(ref float x, ref float z, float radius, float low, float high) => Town?.Collide(ref x, ref z, radius, low, high);
     /// <summary>For a person: a wall, or a made thing that is higher than one can step.</summary>
     public bool Solid(float x, float y, float z) { if (cover.Solid(x, y, z)) return true; var p = new V(x, y - 0.1f, z); foreach (var m in All) if (!m.Body.Gone && m.Body.Weight > 12 && Within(m.Body, x, z) && !(m.Sense.Climb && m.Body.Top < y + 0.4f)) { m.Body.Nearest(p, out bool inside); if (inside) return true; } return false; }
+    /// <summary>A wall of the town alone, without made things.</summary>
+    public bool Solid2(float x, float y, float z) => cover.Solid(x, y, z);
     static bool Within(Body b, float x, float z) { V c = b.Centre; return (x - c.X) * (x - c.X) + (z - c.Z) * (z - c.Z) < b.Reach * b.Reach; }
     public bool Blocks(float ax, float ay, float az, float bx, float by, float bz) { if (cover.Blocks(ax, ay, az, bx, by, bz)) return true; V a = new(ax, ay, az), b = new(bx, by, bz); foreach (var m in All) if (!m.Body.Gone && m.Body.Half.X * m.Body.Half.Y > 0.25f && m.Body.Crosses(a, b)) return true; return false; }
     public bool House(float x, float z, float reach, out float hx, out float hz, out float half) => cover.House(x, z, reach, out hx, out hz, out half);
