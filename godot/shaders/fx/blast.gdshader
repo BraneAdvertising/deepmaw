@@ -11,6 +11,7 @@ void vertex() {
 	float grow = ease(u, 1.5), late = smoothstep(3.0, 15.0, u), H = 0.14 + 1.45 * ease(u, 0.42) + 0.12 * late;
 	A = vec4(H, (0.17 + 0.40 * grow) * (1.0 + 0.30 * late), (0.20 + 0.12 * grow) * (1.0 - 0.15 * late), 0.05 + 1.3 * smoothstep(0.25, 2.6, u));   // height and radius of the cap, width of the stem, how far up the stem has come
 	B = vec4(exp(-u / 2.6), 1.0 - smoothstep(10.8, 15.0, u), smoothstep(6.0, 15.0, u), 0.017 * pow(max(0.0, u - 2.0), 1.25));   // heat, what is left, how far it has thinned out, how far the wind has carried it
+	if (space > 0.5) { B.y = 1.0 - smoothstep(3.0, 7.0, u); B.z = smoothstep(0.8, 5.0, u); }   // nothing holds it together out there: it thins out and is gone
 	float surge = u - 1.7; C = wet > 0.5 ? vec4(0.16 + 0.80 * ease(surge, 0.5), 0.10 * (0.5 + 0.5 * ease(surge, 1.5)), smoothstep(0.0, 1.0, surge) * (1.0 - smoothstep(2.6, 7.5, u)), 0.0) : vec4(0.12 + 0.95 * ease(u, 0.9) + 0.30 * late, 0.13 * (0.4 + 0.6 * ease(u, 1.2)), smoothstep(0.02, 0.2, u) * (1.0 - smoothstep(5.0, 12.0, u)), 0.0);   // the skirt: radius, height, strength
 	float up = 0.06 + 1.05 * ease(min(u, 2.3), 2.0), down = ease(u - 2.3, 0.75); D = vec4(up * (1.0 - 0.85 * down), 0.15 + 0.05 * ease(u, 3.0) + 0.3 * down, 1.0 - smoothstep(4.0, 8.5, u), 0.42 * ease(u, 7.0));   // the column of water: height, width, strength; the dome that heaves up first
 }
@@ -43,7 +44,7 @@ void fragment() {
 	for (int i = 0; i < int(steps) * 3; i++) {   /* empty air is cheap: a look that grazes the top of a layer used up its steps there, and the sky showed through the stem */
 		vec3 p = eye + dir * t; float d = shape(p, kind); if (d > amp) { t += max(0.92 * (d - amp), 0.03); if (t > t1) break; continue; }
 		if (first) { first = false; t += (g - 0.5) * 0.03; p = eye + dir * t; }
-		float n = billow(p, kind, fine), thin = B.z * 0.9, rough = kind > 1.5 ? min(amp, (wet > 0.5 ? 0.75 : 1.0) * C.y) : amp /* the skirt is thin: noise larger than its height left single lumps standing about */, e = d - rough * (1.9 * n - 0.95) + 0.13 * thin * (kind > 1.5 ? 1.3 : 1.0), s = clamp(-e / mix(0.035, 0.16, thin), 0.0, 1.0);
+		float n = billow(p, kind, fine), thin = B.z * 0.9, rough = kind > 1.5 ? min(amp, (wet > 0.5 ? 0.75 : 1.0) * C.y) : amp /* the skirt is thin: noise larger than its height left single lumps standing about */, e = d - rough * (1.9 * n - 0.95) + (space > 0.5 ? 0.34 : 0.13) * thin * (kind > 1.5 ? 1.3 : 1.0), s = clamp(-e / mix(0.035, 0.16, thin), 0.0, 1.0);
 		if (s > 0.0) {
 			float deep = clamp(-d / 0.16, 0.0, 1.0), crease = 1.0 - smoothstep(0.25, 0.75, n), s1 = shape(p + L * 0.09, k2), s2 = shape(p + L * 0.26, k2), shade = 0.62 * smoothstep(-0.10, 0.07, s1) + 0.38 * smoothstep(-0.22, 0.10, s2);
 			float bump = steps > 24.0 ? clamp(0.5 + 2.4 * (n - textureLod(noise3, (p + L * 0.05) * 1.6 + seed, 0.0).r * 0.35 - 0.33), 0.25, 1.35) : 0.8;
