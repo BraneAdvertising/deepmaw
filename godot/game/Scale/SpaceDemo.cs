@@ -18,6 +18,7 @@ public partial class SpaceDemo : Node3D
             rules.StartR = Main.ArgF("r", 6e8f);
             if (Enum.TryParse<Species>(Main.Arg("who"), true, out var species)) rules.Hero = species;
             SkiesView sky = null;
+            Main main = null;
             var saved = Main.Force;
             Main.Force = new() { ["shot"] = "none", ["after"] = "0" };
             try
@@ -25,28 +26,32 @@ public partial class SpaceDemo : Node3D
                 if (Main.Arg("space-only") != null) sky = SpaceOnly(rules);
                 else
                 {
-                    var main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = rules.StartR, Rules = rules } };
+                    main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = rules.StartR, Rules = rules } };
                     AddChild(main);
                     main.ByHand();
                     main.SetProcess(false);
-                    foreach (var child in main.GetChildren())
-                    {
-                        if (child is CanvasLayer layer) layer.Visible = false;
-                        if (child is IslesView isles) sky = isles.Skies;
-                    }
+                    foreach (var child in main.GetChildren()) if (child is CanvasLayer layer) layer.Visible = false;
+                    sky = main.Isles.Skies;
                     match = main.World.Match;
-                    main.Drive = () =>
-                    {
-                        main.Player.In = default;
-                        if (main.World.Time >= 1.5f && match.Finale == null) match.TellFinale(main.Player, 0);
-                    };
-                    advance = () => main._Process(1 / 60.0);
-                    // Manual capture skips Main.Warm. Submit the same materials before the first shot.
-                    sky.Warming = true;
-                    advance();
+                    main.Drive = () => main.Player.In = default;
+                    advance = () => main._Process(World.Dt);
                 }
             }
             finally { Main.Force = saved; }
+            if (main != null)
+            {
+                while (main.Loading) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                // A giant can trigger the finale on the first step. Do not skip its opening.
+                for (int i = 0; match.Finale == null && i < Math.Round(1.5 / World.Dt); i++)
+                {
+                    advance();
+                    if (i % 10 == 0) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                }
+                if (match.Finale == null) match.TellFinale(match.Hero, 0);
+            }
+            // Submit all the effects with the space lighting before taking the first picture.
+            sky.Warming = true;
+            sky.Follow(match.Hero.R, 0);
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             await Look.Built(this);
             await Look.Settled(this);
@@ -102,8 +107,6 @@ public partial class SpaceDemo : Node3D
         AddChild(camera);
         AddChild(body);
         AddChild(sky);
-        sky.Warming = true;
-        sky.Follow(who.R, 0);
         camera.Follow(1, World.Dt);
         body.Draw(1, World.Dt);
         advance = () =>
@@ -124,6 +127,8 @@ public partial class SpaceDemo : Node3D
     async void TakeFinale()
     {
         busy = true;
+        // The first camera view can submit additional scenery that the material warmup did not draw.
+        if (next == 0) await Look.Settled(this);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         using var image = GetViewport().GetTexture().GetImage();
         var result = image.SavePng($"{Main.Arg("finale")}/{next}.png");
@@ -139,7 +144,9 @@ public partial class SpaceDemo : Node3D
             if (busy) return;
             // Run fixed simulation steps, so a slow draw never skips the collapse or duplicates a frame.
             float target = moments[next] >= Finale.Over ? Finale.Over : moments[next] - 0.001f;
-            for (int i = 0; i < 60 && (match.Finale?.T ?? -1) < target; i++)
+            // Keep the live clock's five-step limit while the first camera view comes into focus.
+            int steps = next == 0 ? 5 : 60;
+            for (int i = 0; i < steps && match.Finale.T < target; i++)
                 advance();
             if (match.Finale is { } f && f.T >= target) TakeFinale();
             else if (match.Ending != Core.Modes.Ending.None) QuitGuard.Now(GetTree(), 1);
