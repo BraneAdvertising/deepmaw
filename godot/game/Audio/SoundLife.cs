@@ -59,7 +59,7 @@ public partial class SoundView
             round = 0.7f; nearBarn = small > 0 ? Next(barns, 20 * arm) : -1; nearCrane = Next(cranes, 20 * arm); int g = 0; if (small > 0) foreach (var y in town.Edge.Yards) if (MathF.Abs(y.X - ear.X) + MathF.Abs(y.Z - ear.Z) < 90) g++;
             float land = town.Farm.At(ear.X, ear.Z) != Farm.Kind.None ? 0.6f : 0, park = town.At(Town.ColAt(ear.X), Town.RowAt(ear.Z)) == 2 ? 0.8f : 0; green = MathF.Max(MathF.Max(land, park), Num.Smooth(0, 4, g));
         }
-        if (nearCrane >= 0) { var at = Top(nearCrane, 0) with { Y = 1 }; if (HeardAt(at, 2.6f, 4).Gain > 0.06f) Hold("dock", 0, -35 + 4 * A.Gale, at, 2.6f, 1, "Town", 4); if (now > craneAt && calm) { craneAt = now + 9 + 14 * GD.Randf(); Play(crane, Top(nearCrane, 0.6f), 4); } }
+        if (nearCrane >= 0) { var at = Top(nearCrane, 0) with { Y = 1 }; /* the recording "dock" has a made-up bell of a buoy in it, one pure tone again and again: ropes and masts instead */ if (HeardAt(at, 2.6f, 4).Gain > 0.06f) Hold("sails", 1, -37 + 4 * A.Gale, at, 2.6f, 1, "Town", 4); if (now > craneAt && calm) { craneAt = now + 9 + 14 * GD.Randf(); Play(crane, Top(nearCrane, 0.6f), 4); } }
         float birdsong = green * small * (A.Under || A.Night || A.Rain > 0.3f || !calm ? 0 : 1) * (1 - A.High) * (hour < 9 ? 1 : 0.6f); garden = Num.Lerp(garden, birdsong, 1 - MathF.Exp(-dt / 1.5f)); if (garden > 0.03f) Hold("garden", 0, -38 + Mathf.LinearToDb(garden));
         if (nearBarn >= 0 && !A.Under)
         {

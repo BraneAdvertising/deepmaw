@@ -24,6 +24,7 @@ boot_splash/show_image=false
 
 buses/default_bus_layout="res://game/buses.tres"
 driver/enable_input=true
+driver/output_latency=50
 
 [debug]
 
