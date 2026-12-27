@@ -37,6 +37,36 @@ static class FreePlayChecks
         }
     }
 
+    static bool AllRivals(Match g) => Stars.Of(g).Single(s => s.Goal == Goal.SwallowAll).Done;
+
+    static void Bounty(bool player)
+    {
+        var rules = Setup.Free(9, 3);
+        rules.StartR = 5;
+        rules.Rivals[0].Size = rules.Rivals[2].Size = 0.5f;
+        rules.Rivals[1].Size = 0.2f; // The smallest rival gets the bounty.
+        rules.Rivals[2].Species = Species.Abyssal;
+        foreach (var r in rules.Rivals) r.Growth = 0;
+        var g = Start(rules);
+        var events = g.Happenings;
+        Swallow(g, g.Hero, g.Minds[0].M);
+        for (int i = 0; i < 45 * 60 && events.Bounty < 0; i++) Step(g.World);
+        var target = g.Minds[1].M;
+        bool offered = g.Taken == 1 && events.Bounty == target.Id;
+        var eater = player ? g.Hero : g.Minds[2].M;
+        Swallow(g, eater, target);
+        int paid = g.Notices.Count(n => n.What == News.BountyPaid && n.Who == target.Id);
+        Check($"Bounty when {eater.Species} swallows the marked rival after the player's first kill",
+            offered && !target.Alive && events.Bounty == -1 && paid == (player ? 1 : 0) && events.Won == paid,
+            $"offered {offered}, paid {paid}, events won {events.Won}");
+
+        Swallow(g, g.Hero, g.Minds[2].M);
+        Check($"Last rival notice and medal agree after {eater.Species} claims the target",
+            g.Minds.All(q => !q.M.Alive) && AllRivals(g) == player &&
+            g.Notices.Single(n => n.What == News.Alone).Who == (player ? g.Hero.Id : -1),
+            $"player swallowed {g.Taken} of 3, medal {AllRivals(g)}");
+    }
+
     public static void Run()
     {
         var rules = Setup.Free(5, 2);
@@ -69,5 +99,9 @@ static class FreePlayChecks
         Check("City Free Play still ends when the last rival is swallowed",
             shortGame.Taken == 1 && shortGame.Ending == Ending.Won,
             $"swallowed {shortGame.Taken}, ending {shortGame.Ending}");
+        Check("Swallow every rival requires at least one opponent",
+            AllRivals(g) && AllRivals(shortGame) && !AllRivals(Start(Setup.Free(7, 0))), "");
+        Bounty(false);
+        Bounty(true);
     }
 }

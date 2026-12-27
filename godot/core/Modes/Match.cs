@@ -49,6 +49,9 @@ public sealed class Match : ISystem
     public float FoodAtStart { get; private set; }
     public float Devoured { get; internal set; }
     public readonly int[] Falls = new int[16], Kills = new int[16]; readonly int things; readonly bool[] wasDown = new bool[16]; bool told, alone; float sweep;
+    // Credit belongs to the eater of this particular rival, even after the notice list fills up.
+    internal readonly Monster[] SwallowedBy = new Monster[16];
+    internal bool HeroAteAll => Minds.Count > 0 && Minds.TrueForAll(q => SwallowedBy[q.M.Id] == Hero);
 
     /// <summary>Everybody comes ashore on both sides of the boulevard, where the town meets the sea. From anywhere on the coast most fights took place on the meadows and the city was only their backdrop.</summary>
     public static bool ByTown = true;
@@ -106,7 +109,8 @@ public sealed class Match : ISystem
             {
                 var a = L[i]; var b = L[j]; if (i == j || !a.Alive || !b.Alive || Brawl.Down(i) || Brawl.Falling(j) || j == Kept || w.Mates && a.IsPlayer && b.IsPlayer) continue; bool has = Brawl.Seizes(i, j); if (!has && a.R < NeedToSwallow(j) * b.R) continue; b.Toward(a.X, a.Z, out float dx, out float dz);
                 if (!has && (MathF.Abs(a.Y - b.Y) > 1.6f * a.R || dx * dx + dz * dz > MathF.Pow(1.15f * a.R + 0.6f * b.R, 2) || MathF.Abs(Num.AngDiff(a.Yaw, MathF.Atan2(dx, dz))) > 1.1f)) continue; if (!Brawl.Seize(i, j)) continue;
-                b.Alive = false; a.Gain(0.9f * b.Mass); Kills[i]++; Brawl.Rest(i); w.Emit(EventKind.Death, b.X, b.Y, b.Z, b.R, j, i); Tell(News.Swallowed, i, j, b.R); if (Wide && a == Hero && !alone && !Minds.Exists(q => q.M.Alive)) { alone = true; Tell(News.Alone, i); }
+                b.Alive = false; a.Gain(0.9f * b.Mass); Kills[i]++; SwallowedBy[j] = a; Brawl.Rest(i); w.Emit(EventKind.Death, b.X, b.Y, b.Z, b.R, j, i); Tell(News.Swallowed, i, j, b.R);
+                if (Wide && a == Hero && !alone && !Minds.Exists(q => q.M.Alive)) { alone = true; Tell(News.Alone, HeroAteAll ? i : -1); }
             }
     }
 
@@ -126,7 +130,7 @@ public sealed class Match : ISystem
             if (Hero.R < 60 && w.Island.R0 > 0) { float far = -1; x = z = 0; for (int k = 0; k < 12; k++) { float b = a + k * Num.Tau / 12, d = w.Island.CoastAt(b) + 3 * r + 10, ex = MathF.Cos(b) * d, ez = MathF.Sin(b) * d, l = MathF.Abs(MathF.Sqrt((ex - Hero.X) * (ex - Hero.X) + (ez - Hero.Z) * (ez - Hero.Z)) - 45 * Hero.R - 150); if (far < 0 || l < far) { far = l; x = ex; z = ez; } } }
             else { x = Hero.X + MathF.Cos(a) * 45 * Hero.R; z = Hero.Z + MathF.Sin(a) * 45 * Hero.R; }
             m.R = m.PrevR = m.PeakR = r; m.Mass = Growth.MassOf(r); m.Stomach = 0; m.Form = Growth.Form(r); m.X = m.PrevX = x; m.Z = m.PrevZ = z; m.Y = m.PrevY = w.Isles?.Skies is { Out: true } ? 0 : MathF.Max(w.Island.HeightAt(x, z), -1.25f * r); m.Yaw = m.PrevYaw = MathF.Atan2(Hero.X - x, Hero.Z - z); m.Vx = m.Vy = m.Vz = m.KnockX = m.KnockZ = m.RootedFor = 0; m.GuardYaw = float.NaN; m.MoveK = m.TurnK = m.Health = 1; m.Downed = 0; m.Air = false; m.In = default; m.Alive = true;
-            Falls[m.Id] = 0; wasDown[m.Id] = false; Brawl.Enter(m, q.Skill, true); q.Anew(); Newcomers++; Tell(News.Arrives, m.Id, -1, r);
+            Falls[m.Id] = 0; wasDown[m.Id] = false; SwallowedBy[m.Id] = null; Brawl.Enter(m, q.Skill, true); q.Anew(); Newcomers++; Tell(News.Arrives, m.Id, -1, r);
         }
     }
     /// <summary>Everything there is has been climbed.</summary>

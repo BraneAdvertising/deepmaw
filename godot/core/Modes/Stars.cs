@@ -12,7 +12,7 @@ public static class Stars
         {
             ModeKind.Duel => new Star[] { new(Goal.SwallowRival, won && kills > 0), new(Goal.NeverDown, won && falls == 0), hard ? new(Goal.InFiveMinutes, won && g.Elapsed < 300) : new(Goal.WinOnHard, false) },
             ModeKind.Feast => new Star[] { new(Goal.QuarterOfTheIsland, g.Devoured >= 0.25f), new(Goal.FiveEvents, events >= 5), new(Goal.HalfTheIsland, g.Devoured >= 0.5f) /* houses count now, and they are 85 % of it: in ten minutes a newcomer eats 4 to 42 %, a good player 54 */ },
-            _ => new Star[] { new(Goal.LastOrLargest, won), new(Goal.SwallowAll, kills >= g.Setup.Rivals.Count), new(Goal.NeverDown, won && falls == 0) },
+            _ => new Star[] { new(Goal.LastOrLargest, won), new(Goal.SwallowAll, g.HeroAteAll), new(Goal.NeverDown, won && falls == 0) },
         };
     }
     public static Star[] Of(Survival g) => new Star[] { new(Goal.Outlast, g.Rescue >= 0), new(Goal.Helicopter, g.Escaped), new(Goal.OneChaseAtMost, g.Rescue >= 0 && g.Chases <= 1) };
