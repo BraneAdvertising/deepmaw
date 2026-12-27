@@ -88,3 +88,15 @@ The owner: the 2D game "got away with a lot": basic structures on flat models. "
 - **Bet 2, sculpted pieces, put together by rules.** Rules alone are good at made objects and weak at faces, paws and folds. A kit of some 200 well-made pieces (heads, paws, hands, hooves, wings, leaves, handles, wheels), free for any use or our own from Blender, each with places to join and dials to bend it; the rules choose, bend, join without a seam, and clothe them in one stuff. At play: no AI, a few tens of MB.
 - **Bet 3, a workshop that improves itself, beforehand.** Make, film, blind judge, find the commonest fault, mend the shared piece, again. What ships are only the results.
 - **How each is tested:** bet 1: the same dance with and without weight, blind: which looks alive? Bet 2: one dog and one lion, by rules alone and with sculpted head and paws, blind mark from near. If it does not gain 1.5 marks it is dropped.
+
+## Adjectives: what a thing is goes over to whoever comes near (2026-12-27)
+The owner on version 12: "I wasn't able to tell if my adjectives were working". One rule instead of a hundred cases:
+- **Seen:** each adjective lays one or more of 32 qualities about its thing (`core/Things/Airs.txt`: quality, then its words; words that only set dials get theirs from the dials, `Aura.Of`). Each quality has one look, drawn from the first second as long as the thing stands (`game/Make/FxAirs.cs`). Poison also dyes the thing, a ghost pales.
+- **Does:** each quality is a gift to a monster that comes near (`Aura.Gives`, one table: reach, nerve, slowness, seconds, gaze, push): a slow thing slows, a scary one scares, a venomous one poisons, a rich one tempts, a stinking one keeps off, an explosive one goes off. One at a time, every five seconds, weaker the more often it has met the thing (`core/Things/AuraOn.cs`). Current, glue and oil keep the rules they had. A monster that has caught something carries the same look; poison turns it green, frost blue.
+- **Told:** the line on the screen says once what the word does, and then what came over the monster.
+- **A new word** is one word in Airs.txt. `MakeTest adjectives list` shows for every adjective whether it is seen and does something, `MakeTest aura` what each quality does to a monster in eight seconds.
+- Colours and patterns are only looks. What is not understood is named in the note.
+
+**Living things with long hair** (`Life/Shag.cs`): some hundred blades of three triangles with the light of the skin under them, by rule from `hair` of the coat; `skin: shag` says how many. `skin: ape` gives the face of monkeys and apes; `hands: fingers | on fore | ...` hands and gripping feet. A tail thinner than the net of the skin is fine needs `own 1`.
+
+**Things joined with things** (`Wide/Joined.cs`): ways of saying it, put into the forms the reader knows. `MakeTest parts`, `parts fresh`, `parts last`: phrases of three parts and what is missing in them.

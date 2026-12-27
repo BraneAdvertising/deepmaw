@@ -1,0 +1,34 @@
+# What an adjective lays about a thing: everybody sees it, and it goes over to whatever comes near (core/Things/Aura.cs). The quality, then the words that mean it. A word may stand in two lines.
+# Words of Meanings.txt that are not here get theirs from their dials (Aura.Of).
+venom: venomous, poisonous, toxic, poison, poisoned, noxious, infected, infectious, contagious, diseased, plagued, rabid, radioactive, nuclear, atomic, acidic, corrosive, sick, ill
+cold: frozen, icy, ice, cold, chilly, chilled, frosty, arctic, polar, wintry, snowy, glacial, cool, refrigerated, cooled
+heat: hot, boiling, scorching, burning, warm, toasty, steaming, sizzling, volcanic, smoking, molten, overheated, sunny
+spark: electric, electrical, shocking, stormy
+glue: sticky
+oil: slippery
+magnet: magnetic, magnetized, magnetised, attractive
+blast: explosive, exploding, volatile, unstable, detonating, blasting, bursting
+ghost: ghostly, ghost, haunted, phantom, spectral, possessed, undead, zombie, spooky, invisible, transparent
+anger: angry, enraged, hostile, aggressive, violent, rude, berserk, rebellious, unruly, disobedient, out-of-control, uncontrollable, ravenous, runaway, escaped, stray
+fear: scared, frightened, afraid, terrified, nervous, cowardly, timid, shy, panicked, trembling, bashful
+weight: heavy, weighty, hefty, leaden, ponderous, solid
+float: light, lightweight, light-weight, weightless, featherlight, floating, hovering, airy, levitating, drifting
+bounce: bouncy, bouncing, springy, elastic, rubber, rubbery, jumpy, inflated, stretchy
+dust: old, dusty, ancient, mouldy, moldy, abandoned, forgotten, prehistoric, rusty, decayed, rotten
+riches: rich, wealthy, golden, precious, priceless, expensive, valuable, luxury, luxurious, posh, royal, jewelled, jeweled, diamond, shiny, sparkling, glittering, glittery, famous, glowing, luminous, radiant, shining, neon, illuminated, bright
+noise: loud, noisy, deafening, blaring, roaring, thundering, thunderous, booming, screaming, howling, shrieking, talkative, shouting, yelling
+hush: quiet, silent, hushed, secret, hidden, mute, creeping, crawling
+sleep: sleeping, tired, exhausted, hypnotic, hypnotizing, hypnotised, boring, dull, lazy
+love: friendly, cute, adorable, sweet, cuddly, lovely, loving, romantic, beautiful, gorgeous, pretty, nice, good, fluffy, tamed, trained, trusted, trusty, obedient, devoted, disciplined, well-behaved, well-trained, domestic, domesticated, pet, rescue, broken-in
+tears: sad, unhappy, gloomy, miserable, crying, depressed, lonely, homesick, weeping, sobbing
+magic: magical, magic, enchanted, mystical, mystic, spellbound, alien, cosmic, galactic, psychic, cursed, jinxed, hexed, bewitched, sentient, living, alive
+stink: stinky, smelly, stinking, disgusting, whiffy, pongy, dirty, filthy, rancid, rotten, farting
+haste: fast, quick, speedy, swift, rapid, racing, turbo, supersonic, electric-powered, running, galloping, driving
+drag: slow, sluggish, lazy, clumsy, walking, wandering, strolling, loose
+might: strong, powerful, mighty, muscular, armoured, armored, brave, heroic, invincible, unbreakable, super, automatic, autonomous, self-driving, self-propelled, self-moving, driverless, unmanned, working, guard, marching
+frail: weak, feeble, frail, fragile, delicate, flimsy, wobbly, broken, cheap
+wet: wet, rainy, watery, leaking, leaky, dripping, muddy, swimming, surfing, diving
+dread: scary, evil, dangerous, deadly, terrifying, horrifying, creepy, monstrous, monster, fierce, cruel, spiky
+luck: lucky, blessed, holy, divine, heavenly, angelic, sacred, unlucky
+laugh: funny, silly, goofy, hilarious, crazy, drunk, dizzy, dancing, confused, tickly, giggling, laughing, jumping, hopping, skipping, spinning, rotating, revolving, turning, twirling, whirling, leaping, upside-down, topsy-turvy, inverted, reversed, striped, stripy, stripey, spotted, spotty, dotted, speckled, polka-dot, polka-dotted, rainbow, plaid, tartan
+hunger: hungry, starving, greedy, thirsty, peckish, delicious, tasty, yummy, scrumptious

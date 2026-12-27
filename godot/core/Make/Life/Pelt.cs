@@ -14,7 +14,8 @@ public sealed class Pelt
     }
     readonly List<Lump> all = new(); readonly List<float> melt = new(); readonly List<(V A, V B, float Ra, float Rb, float Melt, int After)> cuts = new(); readonly List<(V A, V B, float Ra, float Rb, uint Colour)> paint = new(); readonly List<(V At, float R, float Fine)> near = new();
     readonly Thing thing; public readonly HashSet<int> Covers = new(); readonly HashSet<int> bones = new(); public V K = new(1, 1, 1); readonly Mesh[] made = new Mesh[3]; readonly int[] asked = new int[3]; readonly object gate = new(); int groups; int group = -1; Lump[] lumps; Pelt from; Beast bent; Pose[] now;
-    public Pelt(Thing t) { thing = t; }
+    public Pelt(Thing t) { thing = t; } /// <summary>Its coat has another colour now: what was drawn before no longer holds.</summary>
+    public void Forget() { lock (gate) { Array.Clear(made); Array.Clear(asked); } }
 
     // ---- what it is made of
     /// <summary>What follows belongs together. k: over how many metres it runs into what was there before.</summary>
@@ -194,7 +195,7 @@ public sealed class Pelt
     {
         var by = new Dictionary<Flesh, List<(Flesh.Cut, int)>>(); var order = new List<Flesh>(); var balls = new List<int>(); for (int i = 0; i < thing.Parts.Count; i++)
         {
-            var p = thing.Parts[i]; if (p.Stuff.Name != stuff || (b.Roles[i] & (Role.Hears | Role.CutsAir | Role.CutsWater)) != 0 /* ears, wings and fins are thinner than the net is fine */ || b.Roles[i] == Role.Bites) continue; if (p.Shape is Flesh.Cut c) { if (p.Name is "lock" or "claw" or "lips" or "feather" or "tail feather" or "eye spot") continue; if (!by.TryGetValue(c.Of, out var l)) { by[c.Of] = l = new(); order.Add(c.Of); } l.Add((c, i)); } else if (p.Shape is Turned && p.Pose.At != V.Zero) balls.Add(i);
+            var p = thing.Parts[i]; if (p.Stuff.Name != stuff || (b.Roles[i] & (Role.Hears | Role.CutsAir | Role.CutsWater)) != 0 /* ears, wings and fins are thinner than the net is fine */ || b.Roles[i] == Role.Bites || b.Own.Contains(i)) continue; if (p.Shape is Flesh.Cut c) { if (p.Name is "lock" or "claw" or "lips" or "feather" or "tail feather" or "eye spot") continue; if (!by.TryGetValue(c.Of, out var l)) { by[c.Of] = l = new(); order.Add(c.Of); } l.Add((c, i)); } else if (p.Shape is Turned && p.Pose.At != V.Zero) balls.Add(i);
         }
         foreach (var f in order) { float r = 1e9f; foreach (var (c, _) in by[f]) for (int k = c.From; k <= c.To; k++) if (k > 0 && k < f.Rings.Length - 1 || f.Rings.Length < 3) r = MathF.Min(r, MathF.Min(f.Rings[k].Wide, 0.5f * (f.Rings[k].A - f.Rings[k].B).Length)); Group(soft * r); foreach (var (c, i) in by[f]) { Tube(f, c.From, c.To, i, order.Count > 14 && f.Rings.Length < 6 ? 1 : 2); Covers.Add(i); bones.Add(i); } }
         foreach (int i in balls) { var p = thing.Parts[i]; Group(0.7f * p.Half.X); Capsule(p.Pose.At, p.Pose.At, p.Half.X, p.Half.X, i); Covers.Add(i); if (p.Colour != b.Coat.Back) Paint(p.Pose.At, p.Pose.At, 1.12f * p.Half.X, 1.12f * p.Half.X, p.Colour); } return Covers.Count > 0;
