@@ -28,7 +28,7 @@ public sealed partial class Mover
     void GulpAct(Fighter f) { float u = f.PhaseU; act.Grip = hasAim ? Num.Smooth(0.03f, 0.1f, u) * (1 - Num.Smooth(0.13f, 0.21f, u)) : 0; }
 
     /// <summary>Before Update, the one that is eaten: by whom, and what the rules say of the eater.</summary>
-    void Swallowed(Mover by, Fighter a) { bool eats = by != null && FightClips && Eats(a); gnawn = eats && by.Gnaws && by.EndOf(a) == Finish.Gnaw; burnt = eats && by.EndOf(a) == Finish.Harvest; eater = eats && (by.Plays && Gulps(a) || gnawn || burnt || by.Fists && by.EndOf(a) is Finish.Smash or Finish.None) ? by : null; if (!gnawn) served = false; if (eater != null) { eatenAt = a.PhaseU; eaterLong = a.Hold; } }
+    void Swallowed(Mover by, Fighter a) { dined = by != null && by.Dines(this); if (dined) { eater = by; eatenAt = by.dineU; gnawn = burnt = served = false; return; } bool eats = by != null && FightClips && Eats(a); gnawn = eats && by.Gnaws && by.EndOf(a) == Finish.Gnaw; burnt = eats && by.EndOf(a) == Finish.Harvest; eater = eats && (by.Plays && Gulps(a) || gnawn || burnt || by.Fists && by.EndOf(a) is Finish.Smash or Finish.None) ? by : null; if (!gnawn) served = false; if (eater != null) { eatenAt = a.PhaseU; eaterLong = a.Hold; } }
     bool gnawn, burnt;
     /// <summary>Where the lips of the eater are, in the model of the one that goes down (w: 0 not yet, 1), and the way in. For the shader; Past does the same sums.</summary>
     public Vector4 Lips { get; private set; } public Vector3 Into { get; private set; } = Vector3.UnitZ;
@@ -39,7 +39,7 @@ public sealed partial class Mover
     /// <summary>With every gulp one runs from the throat to the breast; the last goes on when the mouth is shut.</summary>
     void Bulges(Fighter f, float dt)
     {
-        bool eats = f != null && Eats(f) && FightClips && (Plays && Gulps(f) || Fists && EndOf(f) is Finish.Smash or Finish.None); if (eats) { float u = f.PhaseU; foreach (float g in Plays ? gulps : EndOf(f) == Finish.Smash ? stuffSmash : stuffSmall) if (fedAt < g + 0.03f && u >= g + 0.03f) swell = 0; fedAt = u; } else fedAt = 0;
+        bool eats = f != null && dine == null && Eats(f) && FightClips && (Plays && Gulps(f) || Fists && EndOf(f) is Finish.Smash or Finish.None); if (eats) { float u = f.PhaseU; foreach (float g in Plays ? gulps : EndOf(f) == Finish.Smash ? stuffSmash : stuffSmall) if (fedAt < g + 0.03f && u >= g + 0.03f) swell = 0; fedAt = u; } else fedAt = 0;
         if (swell >= 1) { if (Lump.W != 0) Lump = default; return; } swell = MathF.Min(1, swell + dt / 0.55f); var P = Pose.P; var from = Vector3.Lerp(P[Rig.Neck2], P[Rig.Jaw], 0.35f); var way = swell < 0.5f ? Vector3.Lerp(from, P[Rig.Neck1], 2 * swell) : Vector3.Lerp(P[Rig.Neck1], P[Rig.Chest], 2 * swell - 1); Lump = new(way + Vector3.Transform(new Vector3(0, -0.12f, 0.32f), Pose.Q[Rig.Neck1]), 0.46f * Math.Clamp(bolus, 0.3f, 1) * Num.Smooth(0, 0.12f, swell) * (1 - Num.Smooth(0.7f, 1, swell)));
     }
     /// <summary>Where the prey ends behind its hips: tail and feet.</summary>
@@ -48,7 +48,7 @@ public sealed partial class Mover
     void Cut(Vector3 axis, float on) { eater.bolus = Scale / eater.Scale; if (on <= 0) { Lips = default; return; } eater.Teeth(out var up, out var low); var l = Vector3.Lerp(eater.ToWorld(0.5f * (up + low)), eater.Hinge, 0.25f); l = Vector3.Transform(l - CarryAt, Quaternion.Conjugate(CarryTurn)) / Scale; Lips = new(l, on); Into = axis; }
     void Sink(float r, float dt)
     {
-        if (eater == null || gnawn || burnt) Lips = default; if (eater != null && burnt) { Burnt(); return; }
+        if (dined) { GoesDown(dt); return; } if (eater == null || gnawn || burnt) Lips = default; if (eater != null && burnt) { Burnt(); return; }
         if (eater != null && gnawn) { Gnawed(); return; } if (eater is { Fists: true }) { Stuffed(dt); return; }
         bool on = eater != null && eatenAt > Closes; if (!on && Carried <= 0.002f) { Carried = 0; Shrunk = null; took = false; CarryTurn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Yaw); return; }
         Carried = Num.Damp(Carried, on ? 1 : 0, on ? 20 : 7, dt); var upright = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Yaw); var hips = Pose.P[Rig.Hips]; var axis = Axis(out float top); if (!on) { Shrunk = null; took = false; CarryTurn = Quaternion.Slerp(CarryTurn, upright, 1 - MathF.Exp(-9 * dt)); CarryAt = Vector3.Lerp(Root, CarryAt, MathF.Exp(-9 * dt)); return; }
