@@ -20,7 +20,7 @@ static class Workshop
         public V[] P; public int[] I; public V Lo, Hi, Middle; public bool Leaves, Closed; public int Open, Wrong; public (V A, V B, V C)[] T;
         public Body(Part p)
         {
-            var m = new Mesh(); m.Begin(p.Pose, 0, 0, 0, 0); p.Shape.Draw(m, 0); P = m.At.ToArray(); I = m.Index.ToArray(); Leaves = p.Shape is Leaves; Lo = new(1e9f, 1e9f, 1e9f); Hi = -Lo; foreach (var v in P) { Lo = V.Least(Lo, v); Hi = V.Most(Hi, v); } Middle = (Lo + Hi) * 0.5f; T = new (V, V, V)[I.Length / 3]; for (int i = 0; i < T.Length; i++) T[i] = (P[I[3 * i]], P[I[3 * i + 1]], P[I[3 * i + 2]]);
+            var m = new Mesh(); m.Begin(p.Pose, 0, 0, 0, 0); p.Shape.Draw(m, 0); P = m.At.ToArray(); I = m.Index.ToArray(); Leaves = p.Shape is Leaves || p.Shape.GetType().Name == "Blades" /* hair: sheets, as leaves are */; Lo = new(1e9f, 1e9f, 1e9f); Hi = -Lo; foreach (var v in P) { Lo = V.Least(Lo, v); Hi = V.Most(Hi, v); } Middle = (Lo + Hi) * 0.5f; T = new (V, V, V)[I.Length / 3]; for (int i = 0; i < T.Length; i++) T[i] = (P[I[3 * i]], P[I[3 * i + 1]], P[I[3 * i + 2]]);
             var e = new Dictionary<(int, int, int, int, int, int), int>(); (int, int, int) K(V v) => ((int)MathF.Round(v.X * 1e4f), (int)MathF.Round(v.Y * 1e4f), (int)MathF.Round(v.Z * 1e4f));
             for (int i = 0; i < I.Length; i += 3)
             {
