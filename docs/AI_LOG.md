@@ -2911,3 +2911,24 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
   - Ruff check and format check passed five Python files. Node syntax checks passed motion.mjs, player.cjs, hatchling.cjs and the inline module. Guide zsh syntax and 18 local links passed. `git diff --cached --check` passed. No changes under `js/`.
 - **Not verified** Live growth swaps, a Unity player build, device performance and the full gameplay suite were not verified. The beta still uses the adult. The beam effect belongs to the viewer.
 - **Open problems / next steps** Review the juvenile silhouette before gameplay integration. The single-resolution model needs a mobile budget and the adult material and effects path needs checking. Left the pre-existing deletion of `art/Abyssal-360.mp4` untouched.
+
+## 2026-12-26 — Keep swallowed rivals gone and award Free Play credit to the right monster
+- **Who** Caleb Telander with Codex
+- **Branch / commits** `friend` from `de2a6ba5`. Pushed `20d8628c` (replacement rule), `fd1bc8c9` (footwork test) and `c1e8d341` (scoring and notices). This entry follows in a log-only commit.
+- **Goal** Any useful work on a hotspot, guided by Josh's recent changes. Used feedback 20 in `docs/FEEDBACK36.md` on `port/next` and commit `144476ec` to identify the Free Play complaint. Checked branch tips and selected text without pulling assets or installing packages.
+- **Changed**
+  - `godot/core/Modes/Setup.cs` makes replacements opt-in. Wide Free Play can continue alone. Chapters can still request reinforcements.
+  - `godot/core/Modes/Match.cs` remembers who swallowed each rival, clears that credit on replacement and uses it for the last-rival notice.
+  - `godot/core/Modes/Happenings.cs` pays only for the marked rival. `godot/core/Modes/Stars.cs` requires at least one rival and personal credit for every one. `godot/game/Ui/Words.cs` says “No rivals left” when another monster ate some of them.
+  - `godot/test/FreePlayChecks.cs` exercises actual swallows, 150 seconds of continued play, a city win, zero rivals, both bounty outcomes and matching notices and medals.
+  - `godot/test/StepChecks.cs` uses the game's model selection and leg count so the suite checks all four Abyssal paws. No rig or animation changes.
+  - `docs/AI_LOG.md` records the work. Temporary offline configuration, a test harness and logs stayed under ignored `tools/test/out/freeplay-20261226/`.
+- **Tests** Ran locally on Mac using the installed .NET 10.0.303 SDK with package feeds disabled.
+  - `dotnet build` in Release for CoreTests, SameTest and the local harness had 0 errors. Rebuilds had up to 17 existing warnings. The final incremental builds had 1, 0 and 0 warnings respectively.
+  - `dotnet godot/test/bin/Release/net10.0/CoreTests.dll FreePlay` first had 2 passed, 1 failed (2 returns in 150.0 s). After the rule change, 3 passed, 0 failed (0 returns, R 21.43, ending None, city ending Won). The `Abyssal` filter had 10 passed, 0 failed.
+  - The first full CoreTests run had 451 passed, 1 failed. StepChecks threw FileNotFoundException for `abyssal_f0.glb`. After the test fix, `CoreTests.dll Step` had 90 passed, 0 failed. All 72 earlier results matched and 18 covered Abyssal.
+  - With the new scoring cases, `CoreTests.dll FreePlay` had 4 passed, 2 failed (zero-rival medal and an unrelated kill paying a bounty). After the fix, 6 passed, 0 failed. With both last-rival cases added, 8 passed, 0 failed. Abyssal taking the target paid 0 and the player got 2 of 3 without a medal. The player taking it paid 1 and earned the medal for 3 of 3.
+  - Final full `dotnet godot/test/bin/Release/net10.0/CoreTests.dll` had **474 passed, 0 failed**. `dotnet godot/test/same/bin/Release/net10.0/SameTest.dll` had 24 PASS before and after. All 8 stored simulation lines matched exactly.
+  - `dotnet tools/test/out/freeplay-20261226/rewards/bin/Release/net10.0/Check.dll` had 19 passed, 0 failed. Ran 14 existing progression checks plus both headlines, saved medal absent with zero rivals and present with one Abyssal, and one scripted Voyage replacement at 60.0 s. The harness linked Words with an unused display settings stub. `git diff --check de2a6ba5 HEAD` passed.
+- **Not verified** Rendered Godot gameplay, packaged builds, phones, live multiplayer and the full mode balance suite were not verified. No browser code changed, so the browser suite was not run.
+- **Open problems / next steps** No failing checks remain in the suites run. The pre-existing working tree deletion of `art/Abyssal-360.mp4` was left untouched.
