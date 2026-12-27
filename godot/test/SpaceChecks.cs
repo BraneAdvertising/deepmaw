@@ -1,5 +1,6 @@
 using System;
 using Deepmaw.Core;
+using Deepmaw.Core.Body;
 using Deepmaw.Core.Play;
 using Deepmaw.Core.Progress;
 using Deepmaw.Core.Story;
@@ -9,6 +10,24 @@ namespace Deepmaw.Tests;
 
 static class SpaceChecks
 {
+    static void Arrival()
+    {
+        var w = new World(7);
+        w.Isles = new Isles(w, true);
+        var hero = w.Add(new Monster(Species.Deepmaw, 0, 0, 6e8f) { IsPlayer = true });
+        var rival = w.Add(new Monster(Species.Abyssal, 2e9f, 0, 3e8f));
+        w.Isles.Skies.Step(w);
+        foreach (var m in new[] { hero, rival })
+        {
+            var rig = BodyChecks.Load($"{BodyChecks.Root()}/assets/kaiju/{m.Species.Model(m.Form)}.glb", m.Species);
+            var pose = new Mover(rig, m.Species);
+            pose.Update(m, new WorldGround(w.Island, w, m), m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt);
+            float offset = (pose.Root.Y - m.Y) / m.R;
+            Check($"{m.Species} stays in view on the first space frame",
+                MathF.Abs(offset) < 1 && !m.Hidden && !m.Air, $"body offset {offset:F3} R");
+        }
+    }
+
     static void SolarFeast()
     {
         var w = new World(7);
@@ -73,6 +92,7 @@ static class SpaceChecks
 
     public static void Run()
     {
+        Arrival();
         var w = new World(5);
         w.Isles = new Isles(w, true);
         var sky = w.Isles.Skies;

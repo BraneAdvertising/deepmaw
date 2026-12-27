@@ -16,7 +16,7 @@ static class BodyChecks
         int mouth = Array.FindIndex(nodes, e => e.TryGetProperty("name", out var q) && q.GetString() == "anchor_mouth");
         return new Rig(joints.Select(Name).ToArray(), joints.Select(i => up.TryGetValue(i, out int p) ? joints.IndexOf(p) : -1).ToArray(), joints.Select(At).ToArray(), At(mouth), s);
     }
-    static string Root() { var d = new DirectoryInfo(AppContext.BaseDirectory); while (d != null && !Directory.Exists(Path.Combine(d.FullName, "assets/kaiju"))) d = d.Parent; return d?.FullName; }
+    internal static string Root() { var d = new DirectoryInfo(AppContext.BaseDirectory); while (d != null && !Directory.Exists(Path.Combine(d.FullName, "assets/kaiju"))) d = d.Parent; return d?.FullName; }
 
     public static void Run()
     {

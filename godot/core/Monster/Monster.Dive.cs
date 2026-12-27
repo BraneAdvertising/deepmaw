@@ -28,6 +28,12 @@ public sealed partial class Monster
         float speed = Math.Clamp(1.6f * (MathF.Max(target, sky.Surface(X, Z)) - Y), -pace, pace);
         Vy = Num.Damp(Vy, speed, 4, dt);
         Y += Vy * dt;
+        SpacePose();
+    }
+
+    // The ground disappears as soon as the sky opens, before the next movement step.
+    internal void SpacePose()
+    {
         Air = false;
         Burst = Sunk = crash = 0;
         Depth = 1.3f * R; // Keep the swimming pose and suppress footfalls.

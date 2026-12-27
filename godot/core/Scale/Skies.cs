@@ -98,7 +98,9 @@ public sealed class Skies
         {
             Monster big = null; foreach (var m in w.Monsters) if (m.Alive && (big == null || m.IsPlayer && !big.IsPlayer || m.IsPlayer == big.IsPlayer && m.R > big.R)) big = m; if (big == null) return; TopX = big.X; TopZ = big.Z; if (big.R < Leaves) return;
             Out = true; w.Obstacles = null; for (int i = 0; i < first; i++) food.Remove(i);   // what is left on the Earth goes on being drawn, and is swallowed with it
-            foreach (var o in Orbs) { food.Move(o.Food, TopX + o.X, o.Y, TopZ + o.Z, 0); food.Show(o.Food); } foreach (var m in w.Monsters) if (m.Alive) { m.Vy = 0; m.Air = false; } w.Emit(EventKind.Grow, big.X, big.Y, big.Z, big.R, big.Id);
+            foreach (var o in Orbs) { food.Move(o.Food, TopX + o.X, o.Y, TopZ + o.Z, 0); food.Show(o.Food); }
+            foreach (var m in w.Monsters) if (m.Alive) { m.Vy = 0; m.SpacePose(); }
+            w.Emit(EventKind.Grow, big.X, big.Y, big.Z, big.R, big.Id);
         }
         if (--look > 0) return; look = 60; double left = 0; foreach (var o in Orbs) if (food.Alive[o.Food]) left += food.Mass[o.Food]; if (all == 0) { foreach (var o in Orbs) all += food.Mass[o.Food]; } Eaten = (float)(1 - left / all);
     }
