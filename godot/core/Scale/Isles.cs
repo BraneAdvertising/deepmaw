@@ -42,7 +42,7 @@ public sealed class Isles : ISystem
     public readonly Coasts Coasts;
     /// <summary>What lies beyond the Earth; null when the match ends with the city.</summary>
     public readonly Skies Skies;
-    /// <summary>Giant whales and islands with a fire in them: what stirs between R 300 and 10,000.</summary>
+    /// <summary>Shoals with whales in them, and islands with a fire: what stirs between R 300 and 10,000.</summary>
     public readonly Herds Herds;
     readonly World world; readonly Food food; readonly Island home; bool homeTaken; bool[] taken; Func<int, Patch> patch; readonly int firstFood;
     /// <summary>Which islands (index) and islets (-1 - index) touch a square of the sea; one grid for each size of sea.</summary>
