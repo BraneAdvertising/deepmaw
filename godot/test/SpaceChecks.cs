@@ -1,11 +1,46 @@
 using System;
 using Deepmaw.Core;
+using Deepmaw.Core.Play;
 using static Deepmaw.Tests.T;
 
 namespace Deepmaw.Tests;
 
 static class SpaceChecks
 {
+    static void Directions(World w, Monster m)
+    {
+        var sky = w.Isles.Skies;
+        var mars = sky.Orbs.Find(o => o.Kind == OrbKind.Planet && o.Form == 2);
+        var saturn = sky.Orbs.Find(o => o.Kind == OrbKind.Planet && o.Form == 4);
+        for (int i = 0; i < Skies.NamedTo; i++)
+        {
+            int f = sky.Orbs[i].Food;
+            if (f != mars.Food && f != saturn.Food) w.Food.Remove(f);
+        }
+        var lead = new Lead();
+        m.R = mars.Size;
+        bool first = lead.Outward(w, m) && lead.What == "Mars";
+        m.R = saturn.Size;
+        bool grew = lead.Outward(w, m) && lead.What == "Saturn";
+        w.Food.Remove(saturn.Food);
+        bool fallback = lead.Outward(w, m) && lead.What == "Mars";
+        Check("The food marker follows growth and the loss of a larger planet immediately",
+            first && grew && fallback, $"Mars {first}, Saturn {grew}, back to Mars {fallback}");
+
+        m.R = 1.02f * mars.Size / Growth.EatMin;
+        m.Mass = Growth.MassOf(m.R);
+        bool cleared = !lead.Outward(w, m) && !lead.On;
+        bool fresh = new Lead().Outward(w, m);
+        m.In = default;
+        m.X = w.Food.X[mars.Food];
+        m.Z = w.Food.Z[mars.Food];
+        w.Events.Clear();
+        w.Step();
+        bool crushed = w.Events.Exists(e => e.Kind == EventKind.Crush && e.Target == mars.Food);
+        Check("A planet that would be crushed is no longer a meal on the HUD",
+            cleared && !fresh && crushed, $"marker cleared {cleared}, new marker {fresh}, crushed {crushed}");
+    }
+
     public static void Run()
     {
         var w = new World(5);
@@ -52,5 +87,6 @@ static class SpaceChecks
                 visible && events == 0 && far > 0.5f && far <= 3.1f && step < 0.06f && MathF.Abs(p.Y) < 0.15f * r,
                 $"travel {far:F2} R, released {p.Y / r:F3} R, biggest step {step:F3} R, events {events}");
         }
+        Directions(w, m);
     }
 }
