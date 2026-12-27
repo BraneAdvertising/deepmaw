@@ -27,7 +27,7 @@ public partial class MakerPanel : Control
     /// <summary>When the last thing was made, and what was said.</summary>
     public float Made { get; private set; } = -99; string caption = ""; float captionFor;
     static V To(Vector3 v) => new(v.X, v.Y, v.Z);
-    V Place(out Monster at) { var me = Me(); V p = Maker.Aimed(me, To(Eye.GlobalPosition), To(-Eye.GlobalTransform.Basis.Z), sense, out at); return at != null || shape == null || p.Y > Maker.Floor(p.X, p.Y, p.Z) + 1 || shape.Size.Length < 1.2f ? p : Maker.Room(me, p, shape, MathF.Atan2(p.X - me.X, p.Z - me.Z)); }
+    V Place(out Monster at) { var me = Me(); V p = Maker.Aimed(me, To(Eye.GlobalPosition), To(-Eye.GlobalTransform.Basis.Z), sense, out at); if (at == null && shape != null) { /* who looks along the street wants it a few steps ahead, not at the end of the reach: 24 m away it stood behind whatever was between */ float dx = p.X - me.X, dz = p.Z - me.Z, d = MathF.Sqrt(dx * dx + dz * dz), most = MathF.Max(6, 4 + 0.9f * shape.Size.Length); if (d > most) { float x = me.X + dx / d * most, z = me.Z + dz / d * most; p = new(x, Maker.Floor(x, me.Y + 1, z), z); } } return at != null || shape == null || p.Y > Maker.Floor(p.X, p.Y, p.Z) + 1 || shape.Size.Length < 1.2f ? p : Maker.Room(me, p, shape, MathF.Atan2(p.X - me.X, p.Z - me.Z)); }
     /// <summary>What is typed becomes a thing beside the picture, mesh and all; the last word wins. It is the very thing that will be made.</summary>
     void Read(string s, bool offer = false)
     {
@@ -125,7 +125,7 @@ public partial class MakerPanel : Control
     void Kept(Vector2 z, float u)
     {
         var me = Me(); if (!me.Here || Hushed) return; kept.Clear(); foreach (var m in Maker.All) if (m.Planned && !m.Body.Gone && !m.Body.Piece && m.By == me.No) { float dx = m.Body.Centre.X - me.X, dz = m.Body.Centre.Z - me.Z; kept.Add((Mathf.Sqrt(dx * dx + dz * dz), m)); } if (kept.Count == 0) return; kept.Sort(static (a, b) => a.Far.CompareTo(b.Far));
-        float x = 24 * u, y = 122 * u; int size = Math.Max(9, (int)(14 * u)); Write(new Vector2(x, y), kept.Count > 6 ? $"Yours: {kept.Count}" : "Yours", size, UiStyle.Dim, HorizontalAlignment.Left, 700); var f = -Eye.GlobalBasis.Z; float look = Mathf.Atan2(f.X, f.Z);
+        float x = 24 * u, y = 186 * u; /* under the panel with the energy */ int size = Math.Max(11, (int)(15 * u)); { float wide = 0; for (int i = 0; i < kept.Count && i < 6; i++) wide = MathF.Max(wide, kept[i].M.Word.Length); DrawRect(new Rect2(x - 10 * u, y - 20 * u, (96 + 8.6f * wide) * u, (32 + 21 * Math.Min(6, kept.Count)) * u), new Color(0.03f, 0.05f, 0.06f, 0.62f)); } Write(new Vector2(x, y), kept.Count > 6 ? $"Yours: {kept.Count}" : "Yours", size, UiStyle.Dim, HorizontalAlignment.Left, 700); var f = -Eye.GlobalBasis.Z; float look = Mathf.Atan2(f.X, f.Z);
         for (int i = 0; i < kept.Count && i < 6; i++)
         {
             var (far, m) = kept[i]; y += 21 * u; var b = m.Body; float to = Mathf.AngleDifference(look, Mathf.Atan2(b.Centre.X - me.X, b.Centre.Z - me.Z)); var way = Vector2.Up.Rotated(-to); var c = new Vector2(x + 7 * u, y - 5 * u); var side = way.Orthogonal(); DrawColoredPolygon(new[] { c + way * 7 * u, c - way * 5 * u + side * 4.5f * u, c - way * 5 * u - side * 4.5f * u }, UiStyle.Bone);
