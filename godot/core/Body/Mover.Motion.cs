@@ -52,7 +52,7 @@ public sealed partial class Mover
     void Paddles(Monster m, ClipSet K, float slow, float dt)
     {
         float on = Swim * (1 - lying) * (1 - MathF.Max(act.Grip, act.AimHead)) * (leaps ? 0.3f : 1), hard = on * Math.Clamp(strength, 0.3f, 1.1f);
-        Add(clip, K.Swim, Stroke, hard * (1 - Dived), true); Add(clip, K.Under, Stroke, hard * Dived, true);
+        if (Species != Species.Gormaul) /* his was made for a crawl */ Add(clip, K.Swim, Stroke, hard * (1 - Dived), true); Add(clip, K.Under, Stroke, hard * Dived, true);
         bool deep = under ? m.Sunk > 0.1f * m.R : m.Sunk > 0.2f * m.R; if (fresh) under = deep; if (deep && !under) { duckAt = 0; riseAt = 9; } if (!deep && under && !leaps) { riseAt = 0; duckAt = 9; } under = deep;
         duckAt += dt / (1.1f * slow); riseAt += dt / (1.3f * slow); if (duckAt < 1) Add(clip, K.Duck, duckAt, on, false); if (riseAt < 1) Add(clip, K.Rise, riseAt, on, false);
         float bend = curve * slow; /* a giant turns slowly and means it as much */ bool turns = MathF.Abs(bend) > 0.2f; if (turns) { float s = MathF.Sign(curve); if (veerOn < 0.02f) { veerSide = s; veerAt = 0; } if (s != veerSide) turns = false; } veerAt += dt / (0.9f * slow); veerOn = Num.Damp(veerOn, turns ? Num.Smooth(0.15f, 0.7f, MathF.Abs(bend)) : 0, (turns ? 6 : 5) / slow, dt); if (veerOn > 0.01f) Add(clip, K.Veer, veerAt, on * veerOn, false, veerSide);
