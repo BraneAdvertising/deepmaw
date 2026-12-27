@@ -10473,3 +10473,10 @@ The branch did not exist on the server; it begins at 6aa0b768 (h33/join9).
 - "fire engine with rockets" (28) was made without a freeze, with sound, without a screen. That says nothing about the picture of it.
 - **Not verified:** Windows, any real loudspeaker, by ear; the helicopter, boat and rocket motors in a match; made things online; the package was not built.
 - **CoreTests, full run after that change:** 1084 PASS, 0 FAIL, exit 0. Commits: 584f37c1, 950afa5b, 6e3740d1 and the one with this line.
+
+## 2026-12-27 04:18 UTC: all six sessions joined, two repairs on the blast, start of the version 13 run (branch h33/join9)
+
+- **Joined:** v13sea and v13beam from their pushed code; their own log entries were not written yet.
+- **Looked at (pictures, Medium, software drawing):** Atomic Breath at R 133 and 10,000 over the sea, ten moments each; the ending, 15 moments; Maker with a small monster; sea at R 133: no giant whales in sight.
+- **Repaired:** (1) white lumps stood on the water after a blast at R 133: the foam was painted where the depth picture ends, and the sea is clear, so it lay on the slopes of islands under water; `front.gdshader` now meets the sea at height nought. (2) level cuts through the sinking column: looks that graze a layer used up their 32 steps in empty air; `blast.gdshader` takes up to three times as many steps, longer ones where nothing is. The cost of that on a real graphics card is not measured. (3) the light along a hiding place ended abruptly; it fades out now and stays away without monsters. (4) before the hunt the charge comes twice as fast.
+- **Not verified:** all this in motion and on a real graphics card.

@@ -10,6 +10,11 @@ float high(vec3 p) { return p.y + 0.5 * curve * dot(p.xz, p.xz); }
 void over(inout vec4 c, vec3 col, float a) { c = vec4(col * a + c.rgb * (1.0 - a), a + c.a * (1.0 - a)); }
 void fragment() {
 	vec3 dir = normalize(at - eye); float z = texture(depth_tex, SCREEN_UV).r, far = 1e9; if (z > 0.0) { vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0); far = length(v.xyz / v.w) / length(MODEL_MATRIX[0].xyz); }
+	if (wet > 0.5 && space < 0.5) {   // the sea is clear, the depth picture holds its bed: what lies on the water lies at height nought
+		float qa = 0.5 * curve * dot(dir.xz, dir.xz), qb = dir.y + curve * dot(eye.xz, dir.xz), qc = high(eye), s = qa < 1e-6 ? (qb < 0.0 ? -qc / qb : -1.0) : -1.0;
+		if (qa >= 1e-6) { float q2 = qb * qb - 4.0 * qa * qc; if (q2 > 0.0 && qb < 0.0) s = 2.0 * qc / (-qb + sqrt(q2)); }
+		if (s > 0.0) far = min(far, s);
+	}
 	vec4 c = vec4(0.0); float F = 0.15 + 1.8 * ease(u, 1.3), g = grain(FRAGCOORD.xy);
 	vec3 dust = (wet > 0.5 ? vec3(0.80, 0.84, 0.87) : vec3(0.46, 0.39, 0.31)) * light_;
 	if (space < 0.5 && far < 1e8) {
