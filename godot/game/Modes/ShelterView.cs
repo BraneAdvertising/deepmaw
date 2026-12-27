@@ -24,7 +24,7 @@ public partial class ShelterView : MeshInstance3D
     /// <summary>In every picture. on: the player's own person crouches and is on foot; at: where it stands in this picture; ground: height of the ground.</summary>
     public void Draw(bool on, Vector3 at, Survival g, Maker maker, Func<float, float, float> ground, float dt)
     {
-        light = Mathf.MoveToward(light, on ? 1 : 0, dt * (on ? 3 : 6)); if (light <= 0) { if (Visible) { Visible = false; strip.ClearSurfaces(); } next = 0; return; }
+        light = Mathf.MoveToward(light, on && !g.Setup.Peace ? 1 : 0, dt * (on ? 3 : 6)); if (light <= 0) { if (Visible) { Visible = false; strip.ClearSurfaces(); } next = 0; return; }
         if ((next -= dt) <= 0) { next = 0.1f; /* the same rule by which the monsters see: cars, hedges and closed fences too (core/Modes/Sight.cs) */ var s = g.Sight; s.Round(at.X, at.Z, Shelter.Reach); bool Street(float x, float y, float z) => s.Inside(x, y - 0.25f /* two of head, chest and hips */, z); found = Shelter.Look((x, y, z) => g.Cover.Solid(x, y, z) || Street(x, y, z), (x, y, z) => Street(x, y, z) || maker != null && maker.Solid(x, y, z) && !maker.Solid2(x, y, z), at.X, at.Y, at.Z, feet); }
         floor = at.Y; strip.ClearSurfaces(); Visible = false; if (found == 0) return; bool begun = false;
         for (int i = 0; i < feet.Length; i++) { ref readonly var f = ref feet[i]; if (!f.There) continue; var l = feet[(i + feet.Length - 1) % feet.Length]; var r = feet[(i + 1) % feet.Length]; if (!Joined(l, f)) l = f; if (!Joined(f, r)) r = f; var n = new Vector3(l.Z - r.Z, 0, r.X - l.X); if (n.Dot(new Vector3(at.X - f.X, 0, at.Z - f.Z)) < 0) n = -n; outward[i] = n.LengthSquared() > 1e-6f ? n.Normalized() : new Vector3(at.X - f.X, 0, at.Z - f.Z).Normalized(); }
@@ -39,6 +39,6 @@ public partial class ShelterView : MeshInstance3D
         void Band(Vector3 p, Color pc, Vector3 q, Color qc, Vector3 pe, Vector3 qe) { var none = new Color(Tone, 0); One(p, pc); One(q, qc); One(qe, none); One(p, pc); One(qe, none); One(pe, none); }
         static bool Joined(Shelter.Foot a, Shelter.Foot b) => a.There && b.There && (a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z) < 2.2f;
         Vector3 Spot(int i, float before) { var p = new Vector3(feet[i].X, 0, feet[i].Z) + outward[i] * before; p.Y = MathF.Max(ground(p.X, p.Z), at.Y - 0.3f) + 0.06f; return p; }
-        (Vector3, Vector3, Vector3, Color) Edge(int i) { /* some way before the wall: fronts jut out */ var f = feet[i]; var p = Spot(i, 0.15f); return (p, p + Vector3.Up * 0.4f, Spot(i, 0.6f), new Color(Tone, 0.34f * light * f.Sure * MathF.Min(1, 1.6f * (1 - f.Far / Shelter.Reach)))); }
+        (Vector3, Vector3, Vector3, Color) Edge(int i) { /* some way before the wall: fronts jut out */ var f = feet[i]; var p = Spot(i, 0.15f); int n = feet.Length; bool l = Joined(feet[(i + n - 1) % n], f), r = Joined(f, feet[(i + 1) % n]); float end = l && r ? 1 : Joined(l ? feet[(i + n - 1) % n] : feet[(i + 1) % n], l ? feet[(i + n - 2) % n] : feet[(i + 2) % n]) ? 0 : 0.4f; /* it fades out at its ends */ return (p, p + Vector3.Up * 0.4f, Spot(i, 0.6f), new Color(Tone, 0.34f * end * light * f.Sure * MathF.Min(1, 1.6f * (1 - f.Far / Shelter.Reach)))); }
     }
 }
