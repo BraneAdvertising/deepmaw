@@ -11,7 +11,7 @@ namespace Deepmaw.Sounds;
 /// <summary>Things nobody has recorded, because nobody knew they would be wished for: they sound by their stuff and size (core/Sound/Stuffed.cs, tools/port/sound/stuff.py). Whoever moves them says so: Hear(fx) for what the effects break and build, Moves once a picture for a body, Maker for the mode in which a person makes things. Animals among them have a voice (Calls).</summary>
 public partial class SoundView
 {
-    readonly Dictionary<string, Cue> stuffCues = new(); readonly List<(string Cue, Vector3 At, float When, float Metres, float Loud)> speaks = new();
+    readonly Dictionary<string, Cue> stuffCues = new(); readonly List<(string Cue, Vector3 At, float When, float Metres, float Loud, float Bend)> speaks = new();
     /// <summary>The mode in which a person makes things: every body in it is heard.</summary>
     public Maker Maker; float Tall => hero != null ? 2.3f * hero.R : 1.75f;
     Fx heard; /// <summary>From now on what this one breaks and builds is heard.</summary>
@@ -56,14 +56,14 @@ public partial class SoundView
     static bool Lives(Making.Thing t) => Main_(t) is { } s && s.Name is "fur" or "hide" or "scale" or "feather" or "plume" or "chitin" or "wool" or "hair";
     static Stuff Main_(Making.Thing t) { Part best = null; foreach (var p in t.Parts) if (best == null || p.Weight > best.Weight) best = p; return best?.Stuff; }
     /// <summary>An animal made from a word lets itself be heard, if there is a recording of its family. said: what the player asked for. False: it has none, and is silent.</summary>
-    public bool Call(Making.Thing t, string recipe, string said, Vector3 at, float strength = 1, float after = 0)
+    public bool Call(Making.Thing t, string recipe, string said, Vector3 at, float strength = 1, float after = 0, float bend = 1)
     {
-        if (Silent || Bank == null || !Lives(t) || Calls.Of(recipe, said) is not { } c) return false; float metres = MathF.Max(t.Size.X, MathF.Max(t.Size.Y, t.Size.Z)); if (after > 0) { speaks.Add((c.Cue, at, now + after, metres / c.Metres, strength)); return true; } return Speak(c.Cue, at, metres / c.Metres, strength);
+        if (Silent || Bank == null || !Lives(t) || Calls.Of(recipe, said) is not { } c) return false; bent = bend; float metres = MathF.Max(t.Size.X, MathF.Max(t.Size.Y, t.Size.Z)); if (after > 0) { speaks.Add((c.Cue, at, now + after, metres / c.Metres, strength, bend)); return true; } return Speak(c.Cue, at, metres / c.Metres, strength);
     }
-    bool Speak(string name, Vector3 at, float times, float strength)
+    float bent = 1; bool Speak(string name, Vector3 at, float times, float strength)
     {
         if (!stuffCues.TryGetValue(name, out var c)) stuffCues[name] = c = Bank.Cue(name, Kin.Town, 2.6f, 1.6f, 0.4f); float metres = times * (Natural.TryGetValue(name, out float n) ? n : 1), q = metres / Tall, far = q < 0.3f ? MathF.Max(-20, 10 * MathF.Log10(q / 0.3f)) : 0;
-        return Given(c, at, metres, -25 + Math.Clamp(9 * MathF.Log10(MathF.Max(0.02f, metres)), -9, 7) + far + 20 * MathF.Log10(0.2f + 0.8f * strength), Calls.Speed(n > 0 ? n : 1, metres));
+        return Given(c, at, metres, -25 + Math.Clamp(9 * MathF.Log10(MathF.Max(0.02f, metres)), -9, 7) + far + 20 * MathF.Log10(0.2f + 0.8f * strength), bent * Calls.Speed(n > 0 ? n : 1, metres));
     }
     static readonly Dictionary<string, float> Natural = Nature(); static Dictionary<string, float> Nature() { var l = new Dictionary<string, float>(); foreach (var f in Calls.Families) if (Calls.Of(f == "raven" ? "crow" : f) is { } c) l[c.Cue] = c.Metres; return l; }
 
@@ -93,11 +93,11 @@ public partial class SoundView
         if (Maker == null) return; Matter broke = (Matter)255; foreach (var m in Maker.All)
         {
             var b = m.Body; if (b.Gone || Main_(b.Thing) is not { } s) continue; var at = new Vector3(b.At.X, b.At.Y, b.At.Z); float size = 2 * MathF.Max(b.Half.X, MathF.Max(b.Half.Y, b.Half.Z));
-            if (!known.TryGetValue(m, out float speaksAt)) { if (!b.Piece) { OfStuff(s, Does.Made, at, size, 0.7f); Call(b.Thing, m.Word, m.Word, at, 0.8f, 0.6f); } else if (Stuffed.Of(s) != broke) { broke = Stuffed.Of(s); OfStuff(s, Does.Break, at, size * 1.3f, 0.9f); } known[m] = speaksAt = now + 9 + 14 * GD.Randf(); }
-            if (!b.Piece) { if (b.Thing.Deeds is { Count: > 0 } l) { ulong on = Maker.Doings.Of(b).Acts; for (int i = 0; i < l.Count && i < 64; i++) if ((on >> i & 1) != 0) Performs(5000 + b.Id, i, b.Thing, l[i], at, dt, null, m.Word); } else Behaves(5000 + b.Id, b.Thing, at, dt, b.Age, m.Word); } if (!b.Rests) Moves(5000 + b.Id, s, at, size, new Vector3(b.Speed.X, b.Speed.Y, b.Speed.Z), MathF.Sqrt(b.Spin.X * b.Spin.X + b.Spin.Z * b.Spin.Z), dt); if (now > speaksAt) { known[m] = now + 11 + 18 * GD.Randf(); if (!b.Piece) Call(b.Thing, m.Word, m.Word, at, 0.6f); }
+            if (!known.TryGetValue(m, out float speaksAt)) { if (!b.Piece) { OfStuff(s, Does.Made, at, size, 0.7f); { var how = Core.Sound.Running.Of(m.Text, m.Word); Call(b.Thing, m.Word, m.Word, at, 0.8f * how.Loud, 0.6f, how.Speed); } } else if (Stuffed.Of(s) != broke) { broke = Stuffed.Of(s); OfStuff(s, Does.Break, at, size * 1.3f, 0.9f); } known[m] = speaksAt = now + 9 + 14 * GD.Randf(); }
+            if (!b.Piece) { if (b.Thing.Deeds is { Count: > 0 } l) { ulong on = Maker.Doings.Of(b).Acts; for (int i = 0; i < l.Count && i < 64; i++) if ((on >> i & 1) != 0) Performs(5000 + b.Id, i, b.Thing, l[i], at, dt, null, m.Word); } else Behaves(5000 + b.Id, b.Thing, at, dt, b.Age, m.Word); } if (!b.Rests) Moves(5000 + b.Id, s, at, size, new Vector3(b.Speed.X, b.Speed.Y, b.Speed.Z), MathF.Sqrt(b.Spin.X * b.Spin.X + b.Spin.Z * b.Spin.Z), dt); if (now > speaksAt) { var how = Core.Sound.Running.Of(m.Text, m.Word); known[m] = now + how.Wait * (11 + 18 * GD.Randf()); if (!b.Piece) Call(b.Thing, m.Word, m.Word, at, 0.6f * how.Loud, 0, how.Speed); } if (!b.Piece) Runs(m, at, dt);
         }
-        lost_.Clear(); foreach (var m in known.Keys) if (m.Body.Gone) lost_.Add(m); foreach (var m in lost_) known.Remove(m);
+        lost_.Clear(); foreach (var m in known.Keys) if (m.Body.Gone) lost_.Add(m); foreach (var m in lost_) { known.Remove(m); motors.Remove(m); }
     }
     /// <summary>Once a picture, from Tick.</summary>
-    void Things(float dt) { Forget(); Rests(); Makes(dt); Between(dt); for (int i = speaks.Count - 1; i >= 0; i--) if (speaks[i].When <= now) { var q = speaks[i]; speaks.RemoveAt(i); Speak(q.Cue, q.At, q.Metres, q.Loud); } }
+    void Things(float dt) { Forget(); Rests(); Makes(dt); Between(dt); for (int i = speaks.Count - 1; i >= 0; i--) if (speaks[i].When <= now) { var q = speaks[i]; speaks.RemoveAt(i); bent = q.Bend; Speak(q.Cue, q.At, q.Metres, q.Loud); } }
 }
