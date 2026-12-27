@@ -12,7 +12,7 @@ namespace Deepmaw;
 /// The rules play as always; only the moment is chosen.</summary>
 public partial class FxGame : Node3D
 {
-    Main main; string scene, pic; float[] times; int taken, frames; bool busy; float since = -1, waited; Vehicle v; int no; Vector3 place; bool asked; Soldier man;
+    Main main; string scene, pic; float[] times; int taken, frames; bool busy, ready; float since = -1, waited; Vehicle v; int no; Vector3 place; bool asked; Soldier man;
     public override void _Ready()
     {
         scene = Main.Arg("scene", "atomic"); pic = Main.Arg("pic", "fx.png"); times = Main.Arg("times", "1").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); float r = Main.ArgF("r", scene.StartsWith("atomic") ? 20 : 9);
@@ -32,7 +32,7 @@ public partial class FxGame : Node3D
         if (scene == "ashore") { if (!asked) { asked = true; main.Enter(); } return; }
         if (scene == "chew") return;
         var p = main.Player; if (GetViewport().GetCamera3D() is ChaseCamera c) { c.Yaw = p.Yaw + Main.ArgF("turn", 0.18f); c.Pitch = Main.ArgF("pitch", 0.12f); } p.In = default; p.In.AimYaw = p.Yaw; if (main.World.Match.Brawl is not Brawl b || b[p.Id] is not { } f) return;
-        if ((scene is "atomic" or "atomicsea") && main.World.Time > 0.5f) { p.Powers.SetLevel(Power.Atomic, 3); p.In.AimPitch = Main.ArgF("rise", -0.10f); if (!asked) p.In.Atomic = asked = true; }
+        if ((scene is "atomic" or "atomicsea" or "breath") && main.World.Time > 0.5f) { p.Powers.SetLevel(Power.Atomic, 3); p.In.AimPitch = Main.ArgF("rise", -0.10f); if (!asked) p.In.Atomic = asked = true; }
         if (scene == "flesh" && main.World.Time > 0.6f && !asked) { asked = true; float size = 0.17f * p.R; typeof(Brawl).GetMethod("Drop", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(b, new object[] { p, Growth.MassOf(size) * 7, 7 }); main.World.Emit(EventKind.Tear, p.X, p.ChestY, p.Z, p.R, p.Id, p.Id); }   // what a rival's jaws would do
         if (Main.Arg("columns") == "0") main.Effects.Columns = false;
         if (scene == "tower" && main.World.Time > cutAt && mass == null) { Fell(cut++); cutAt = main.World.Time + 1.5f; }
@@ -94,6 +94,8 @@ public partial class FxGame : Node3D
             Building best = default; float near = 1e9f; foreach (var b in w.Town.Buildings) { float d = MathF.Abs(b.Z - p.Z - Ahead) + MathF.Abs(MathF.Abs(b.X) - 20); if (b.X < 0 && d < near) { near = d; best = b; } } float x = best.X + best.W / 2 + 0.3f, y = best.Y + MathF.Min(best.H * 0.6f, 5 + p.R), zz = best.Z + (i - 1) * 4; w.Emit(EventKind.Impact, x, y, zz, Army.ShellBlast, -1, -1); w.Breaking.Strike(BlowKind.Blow, x, y, zz, x - 1, y, zz, 2.2f, -1, 60);
         }
     }
+    /// <summary>Drawing programs built since the start: the same number in every picture means none was built in play.</summary>
+    public static ulong Built() { ulong n = 0; foreach (var k in new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw }) n += RenderingServer.GetRenderingInfo(k); return n; }
     int seen; Building tower; Fall mass; int cut; float cutAt = 0.8f;
     /// <summary>Takes the foot of a tall tower away on the side of the boulevard, as jaws would.</summary>
     void Fell(int again)
@@ -111,7 +113,7 @@ public partial class FxGame : Node3D
             case "gulp": return asked && !main.World.Monsters[1].Alive;
             case "wade": { foreach (var q in main.World.Breaking.Falls) if (q.Rooms.Length >= 60 && main.World.Time > Main.ArgF("from", 0)) { GD.Print($"READY fall of {q.Rooms.Length} rooms at {main.World.Time:F1} s"); return true; } return false; }
             case "tower": { foreach (var q in main.World.Breaking.Falls) if (q.Rooms.Length >= 150) { mass = q; GD.Print($"READY fall of {q.Rooms.Length} rooms, {q.Tall:F0} m tall, way {q.DirX:F1} {q.DirZ:F1}, hinge {q.HingeY:F0}, sinks {q.Sinks}, straight {q.Straight}"); return true; } return false; }
-            case "atomic": case "atomicsea": return main.Effects.SinceBlast < 0.05f;
+            case "breath": return main.World.Match.Brawl is Brawl bc && bc[p.Id] is { Charge: >= 0 }; case "atomic": case "atomicsea": return main.Effects.SinceBlast < 0.05f;
             case "flesh": return asked;
             case "held":
             {
@@ -133,7 +135,7 @@ public partial class FxGame : Node3D
     public override void _Process(double delta)
     {
         if (busy) return; if (frames++ < 3) { main._Process(1 / 60.0); return; } if (Beforehand.Start().IsAlive) return; /* as in a match: everything is translated first */ const float dt = 1 / 30f;
-        if (since < 0) { for (int i = 0; i < 40; i++) { main._Process(dt); waited += dt; if (Ready1()) { since = 0; main.Effects.Watch(); GD.Print($"TRANSLATED {Beforehand.Methods} methods in {Beforehand.Seconds:F2} s on a thread of its own, {Beforehand.Shelved} of them for lists in {Beforehand.ShelfSeconds:F2} s"); GD.Print($"READY {scene} after {waited:F1} s"); break; } } if (waited > (scene == "duel" ? 400 : 90)) { GD.Print($"ERROR {scene} did not happen in {waited:F0} s"); busy = true; QuitGuard.Now(GetTree()); } if (since < 0) return; }
+        if (!ready) { for (int i = 0; i < 40; i++) { main._Process(dt); waited += dt; if (Ready1()) { ready = true; since = scene == "breath" ? -Core.Combat.Tuning.AtomicCharge(main.Player.R) : 0; /* the whole Atomic Breath: seconds before and after it strikes */ if (scene == "breath") GD.Print($"CHARGE {-since:F2} s at R {main.Player.R:F0}"); main.Effects.Watch(); GD.Print($"TRANSLATED {Beforehand.Methods} methods in {Beforehand.Seconds:F2} s on a thread of its own, {Beforehand.Shelved} of them for lists in {Beforehand.ShelfSeconds:F2} s"); GD.Print($"READY {scene} after {waited:F1} s"); break; } } if (waited > (scene == "duel" ? 400 : 90)) { GD.Print($"ERROR {scene} did not happen in {waited:F0} s"); busy = true; QuitGuard.Now(GetTree()); } if (!ready) return; }
         while (since < times[taken]) { if (scene == "strip") Shoot(); main._Process(dt); since += dt; if (since > times[taken] - 6 && (scene is "town" or "tower")) { View(); main.Again(); } /* the smoke is held within its limit for the camera that looks: let that be this one */ } View(); main.Again(); busy = true; Take();
     }
     void View()
@@ -164,6 +166,6 @@ public partial class FxGame : Node3D
     {
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); string f = pic.Replace(".png", $"_{taken}.png"); GetViewport().GetTexture().GetImage().SavePng(f); var fx = main.Effects;
         if (What == "bite" && main.Body?.Mover is { } mo) { var said = $"MEAL ate {(FoodKind)main.Player.Ate.Kind} {main.Player.Ate.Size:F2} at {main.Player.Ate.Time:F2}, now {main.World.Time:F2}, meals {main.Player.Meals};"; for (int i = 0; i < mo.Morsels; i++) { var e = mo.Prey(i); said += $" {(FoodKind)e.Kind} {e.Size:F2} left {e.Left:F2} at {e.At.X - main.Player.X:F1} {e.At.Y - main.Player.Y:F1} {e.At.Z - main.Player.Z:F1} food {e.Food}"; } GD.Print(said); }
-        GD.Print($"SHOT {f} {since:F2} s after; jaws met {fx.Bitten}, pieces off {fx.TornOff}, slabs {fx.SlabsNow}, pits {fx.PitsNow}; puffs {fx.Puffs.Count} ({fx.Puffs.Hidden} left out) in {fx.Puffs.Layers:F2} layers, dropped {fx.Puffs.Dropped}, sparks {fx.Sparks.Count}, pieces {fx.Chunks.Count}, fires {fx.Fires}, crept {fx.Crept}, columns {fx.Pillars}, falls {fx.Topples}, front {fx.Rollers}, panes {fx.Panes}, bites {fx.Chews}, wet {fx.WetOf(main.Body)}, prints {fx.WetPrints}, effects {fx.CpuMs:F2} ms on one core, stains {fx.StainsNow} of {fx.StainsMade} made"); busy = false; if (++taken >= times.Length) { busy = true; GD.Print($"TIME effects {fx.Average:F2} ms on average, {fx.Longest:F2} ms at most"); if (Main.Arg("cost") != null) await Cost(); QuitGuard.Now(GetTree()); }
+        GD.Print($"PROGRAMS {Built()} at {since:F2} s"); GD.Print($"SHOT {f} {since:F2} s after; jaws met {fx.Bitten}, pieces off {fx.TornOff}, slabs {fx.SlabsNow}, pits {fx.PitsNow}; puffs {fx.Puffs.Count} ({fx.Puffs.Hidden} left out) in {fx.Puffs.Layers:F2} layers, dropped {fx.Puffs.Dropped}, sparks {fx.Sparks.Count}, pieces {fx.Chunks.Count}, fires {fx.Fires}, crept {fx.Crept}, columns {fx.Pillars}, falls {fx.Topples}, front {fx.Rollers}, panes {fx.Panes}, bites {fx.Chews}, wet {fx.WetOf(main.Body)}, prints {fx.WetPrints}, effects {fx.CpuMs:F2} ms on one core, stains {fx.StainsNow} of {fx.StainsMade} made"); busy = false; if (++taken >= times.Length) { busy = true; GD.Print($"TIME effects {fx.Average:F2} ms on average, {fx.Longest:F2} ms at most"); if (Main.Arg("cost") != null) await Cost(); QuitGuard.Now(GetTree()); }
     }
 }

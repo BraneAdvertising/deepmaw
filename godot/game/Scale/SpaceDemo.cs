@@ -5,10 +5,10 @@ namespace Deepmaw;
 /// The end of the way, in the game: --finale=folder [--r=6e8] writes a picture at each of the moments below.</summary>
 public partial class SpaceDemo : Node3D
 {
-    int wait = 12; Main main; bool asked; int next; static readonly float[] moments = { 2, 4.5f, 6.6f, 7.8f, 9, 11, 14, 18, 21 };
+    int wait = 12; Main main; bool asked; int next; bool busy; int frames; static readonly float[] moments = Array.ConvertAll(Main.Arg("times", "0.6,2,3.4,4.8,6.2,6.8,7.03,7.4,8.2,9.6,11.5,14,16.5,18.8,20.4").Split(','), x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture));
     public override void _Ready()
     {
-        if (Main.Arg("finale") != null) { float r = Main.ArgF("r", 6e8f); var su = Core.Modes.Setup.Free(7, 2); su.StartR = r; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = su } }); main.Drive = () => { var w = main.World; main.Player.In = default; if (w.Time < 1.5 || asked) return; asked = true; typeof(Core.Modes.Match).GetProperty("Finale").SetValue(w.Match, new Finale(w, main.Player)); }; return; }
+        if (Main.Arg("finale") != null) { float r = Main.ArgF("r", 6e8f); var su = Core.Modes.Setup.Free(7, 2); su.StartR = r; Main.Force = new() { ["shot"] = "none", ["after"] = "0" }; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = su } }); main.Drive = () => { var w = main.World; main.Player.In = default; if (w.Time < 1.5 || asked) return; asked = true; typeof(Core.Modes.Match).GetProperty("Finale").SetValue(w.Match, new Finale(w, main.Player)); }; Main.Force = null; main.ByHand(); main.SetProcess(false); return; }
         if (Main.Arg("size", "1600x1200").Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
         AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.002f, 0.003f, 0.006f), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.3f, 0.4f, 0.6f), AmbientLightEnergy = 0.12f, TonemapMode = Godot.Environment.ToneMapper.Agx, GlowEnabled = true } });
         var to = new Vector3(0.75f, 0.35f, 0.55f).Normalized(); var sun = new DirectionalLight3D { LightEnergy = 2.4f }; AddChild(sun); sun.LookAtFromPosition(to, Vector3.Zero); RenderingServer.GlobalShaderParameterSet("look_sky", new Vector4(0.1f, 0.1f, 0.1f, Main.ArgF("time", 12)));
@@ -32,9 +32,13 @@ public partial class SpaceDemo : Node3D
         Lot(new SphereMesh { Radius = 1, Height = 2, RadialSegments = 56, Rings = 28, Material = ball }, balls); Lot(new QuadMesh { Size = new Vector2(2, 2), Material = card }, cards);
         var cam = new Camera3D { Projection = Camera3D.ProjectionType.Perspective, Fov = 12, Position = new Vector3(0, 0, (only < 0 ? 13.6f : 18.6f / GetWindow().Size.X * GetWindow().Size.Y) / 2 / MathF.Tan(Mathf.DegToRad(6))), Far = 500 }; AddChild(cam); cam.Current = true;
     }
+    async void Take()
+    {
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{Main.Arg("finale")}/{next}.png"); GD.Print($"PROGRAMS {FxGame.Built()}"); GD.Print($"SHOT {next} {main.World.Match.Finale?.T:F2} s"); busy = false; if (++next == moments.Length) QuitGuard.Now(GetTree());
+    }
     public override void _Process(double delta)
     {
-        if (main != null) { if (main.World?.Match?.Finale is { } f && next < moments.Length && f.T >= moments[next]) { GetViewport().GetTexture().GetImage().SavePng($"{Main.Arg("finale")}/{next}.png"); GD.Print($"SHOT {f.T:F1} s"); if (++next == moments.Length) GetTree().Quit(); } return; }
+        if (main != null) { if (busy || next >= moments.Length) return; if (frames++ < 3) { main._Process(1 / 60.0); return; } if (Beforehand.Start().IsAlive) return; for (int i = 0; i < 3000 && !(main.World?.Match?.Finale is { } f && f.T >= moments[next]); i++) main._Process(1 / 30.0); main.Again(); busy = true; Take(); return; }   /* the match is led by hand: only the pictures asked for are drawn */
         if (--wait > 0) return; GetViewport().GetTexture().GetImage().SavePng(Main.Arg("shot", "user://space.png")); GD.Print("SHOT"); SetProcess(false); GetTree().Quit();
     }
 }
