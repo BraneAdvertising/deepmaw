@@ -39,7 +39,7 @@ if (args.Length > 0 && args[0] == "isles") { Seas(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "titans") { Three(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "fission") { Core(); return bad == 0 ? 0 : 1; }
 /* one chapter with a seed of one's choice: story wanted 9 */ if (args.Length > 2 && args[0] == "story") { Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), args.Contains("film"), args.Length > 3 && args[3] != "film" ? 0.03 : 0.15, args.Length > 3 && args[3] != "film" ? float.Parse(args[3]) : 0); return bad == 0 ? 0 : 1; }
-if (args.Length > 0 && args[0] == "make") { Make(args.Length > 1 ? args[1] : ""); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "make") { Make(args.Length > 1 ? args[1] : "", args.Length > 2 ? uint.Parse(args[2]) : 0); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "plans") { Plans.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "voices") { Voices.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "hunts") { { Hunts.Run((c, t, v) => Ok(c, t, v)); Hunts.Run((c, t, v) => Ok(c, t, v), offer: true); } return bad == 0 ? 0 : 1; }
@@ -65,7 +65,7 @@ Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 
 void Ring() { Tales.Friends((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 12, false, 0.03, 30); }
 void Base() { Tales.Run((c, t, v) => Ok(c, t, v), "fort", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fort", 8, false, 0.03, 40); }
 /* the host's clock and the guests' after an hour */ void Clock() { var w = new World(7); var s = new WorldSim(w, true); var none = new PlayerInput[4]; float most = 0; for (int t = 1; t <= 60 * 3600; t++) { s.Step(t, none); w.Events.Clear(); most = MathF.Max(most, MathF.Abs(w.Time - t * World.Dt)); } Ok(most < 0.002f, "an hour later the host's clock is still the guests'", $"at most {most * 1000:0.00} ms apart"); }
-void Make(string only) { if (only is "" or "cage") Makes.Cage((c, t, v) => Ok(c, t, v)); foreach (var (roles, k, seed) in new[] { ("mm", 1, 7u), ("mb", 1, 9u), ("bm", 2, 11u), ("mmbm", 2, 5u) }) if (only.Length == 0 || only == roles) Makes.Run((c, t, v) => Ok(c, t, v), roles, k, seed); }
+void Make(string only, uint own = 0) { if (only is "" or "cage") Makes.Cage((c, t, v) => Ok(c, t, v)); foreach (var (roles, k, seed) in new[] { ("mm", 1, 7u), ("mb", 1, 9u), ("bm", 2, 11u), ("mmbm", 2, 6u) /* seed 5: all are caught before anybody has seen it coming */ }) if (only.Length == 0 || only == roles) Makes.Run((c, t, v) => Ok(c, t, v), roles, k, own > 0 ? own : seed, length: 260 /* the monster comes ashore small: 75 s pass before anybody is hunted, and the test's makers build when it is near */); }
 void Wear() { Wears.Run((c, t, v) => Ok(c, t, v)); Wears.Run((c, t, v) => Ok(c, t, v), "jetpack", 0.02, 0); }
 void Ride(string only) { if (only.Length == 0) Wear(); foreach (string w in new[] { "car for four", "tame horse with saddle and reins for four", "flying carpet for four" }) if (only.Length == 0 || w.StartsWith(only)) Rides.Run((c, t, v) => Ok(c, t, v), w); if (only is "" or "crates") Rides.Run((c, t, v) => Ok(c, t, v), "car for four", full: true); }
 void Shoal() { foreach (uint s in new uint[] { 7, 9 }) Tales.Shoal((c, t, v) => Ok(c, t, v), s); }
