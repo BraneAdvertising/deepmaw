@@ -10441,3 +10441,19 @@ The branch did not exist on the server; it begins at 6aa0b768 (h33/join9).
 - **Seen once and open:** "from the word to what is seen under 100 ms" in `rest` failed twice while other heavy programs ran, each time with another animal as the slowest (sloth 512 ms, elf 298 ms); the sloth alone takes about 68 ms.
 - **Not verified:** a real graphics card; the look of the other 31 qualities on a monster in the game (only poison was filmed; the others on the sheet or by `MakeTest aura`); two PCs (a guest works out by itself what a monster has caught); the effect on the balance of whole nights; MakeTest workshop was not run.
 - **Open:** a wall has no windows; a sidecar is not known; dog, cat and wolf still have the old faces and paws; one spine of a radioactive gorilla stands free over its neck; the fox's ankles are thin.
+
+## 2026-12-27 03:55 UTC: the owner's 30 notes on version 12, towards version 13 (branch h33/join9)
+
+- **Who:** the lead session, with Claude Code (cloud), and six side sessions (h33/v13sound, v13eye, v13sea, v13eat, v13beam, v13things). The notes word for word: docs/FEEDBACK37.md.
+- **Done by the lead (commits fdde00c9 to this one):**
+  - 29: the mouse turned nothing after the opening of a story chapter, in EVERY chapter: the story's own title screen made the pointer visible again. Caught anew when play begins; `--story=<id> --mousecheck` says PASS before and after the menu.
+  - 9: people on the beach back off and flee from small monsters. 8: growing no longer moves the sun. 15: powers once unlocked stay on the screen.
+  - 18, 20, 27: in the Maker the monster comes ashore small (4 ft) and grows: 8 to 13 ft after a minute, about 21 ft after three, 27 to 35 ft at the end, first hunt after 77 to 101 s (6 towns). It notices only what is near, or large and in sight. New rules: "Monsters: None, just build", 1, 2, 3; small or large at the start; when the helicopter comes. Without monsters: 600 of 600 things made in ten minutes, no chase.
+  - 19: made things stand a few steps ahead on free ground, in sight. Measured behind 1,528 parked cars in four towns, three words each: hidden by the car about 900 of 4,584 before, 2 now (`ModesTest place`, new). The cars at the kerb that belong to the match are in a list of their own and had been forgotten.
+  - 21, 22: "Used to it: try another thing" instead of "It knows that already"; a list "Yours" with distance and arrow, signs over the things while typing.
+  - 23 (part): cars, trucks and the fire engine back off by themselves when wedged, take four hard bumps, and are entered from anywhere beside them: 39 of 40 seconds under way in five towns (before: stuck after 1 m in three of them).
+  - 28: NOT reproduced, three runs with the owner's words (one at High), typed key by key. New `game/Look/Watch.cs` writes logs/freeze.txt when the picture stands still for five seconds. The sound session found one real way to hang the whole game (a speed that is no number stops the mixing thread) and closed it; that this was the owner's freeze is not shown.
+  - Online version 32: rules and phrases have changed.
+- **Joined:** v13eye, v13eat, v13things, v13sound (its first commit). One check failed after joining (a chain that is said became a rope, from Joined.cs) and was mended there.
+- **Tests on the joined state so far:** ModesTest seats 21, hands 7, between 25, things 6, 0 FAIL; same: all passed. Gate, long tests, UI, online: not yet run on it.
+- **Not verified:** a real graphics card; the owner's freeze; how the new pace feels to a person.
