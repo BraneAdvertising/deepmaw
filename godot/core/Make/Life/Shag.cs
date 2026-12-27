@@ -28,8 +28,9 @@ public static class Shag
     }
 
     /// <summary>Blades that grow out of a skin and shine as it does there, so that they are seen where they stand off and at the outline and nowhere as a thing of their own. Three triangles each; half of them from farther off, none far away.</summary>
-    sealed class Blades : Shape
+    internal sealed class Blades : Shape
     {
+        public Blades() { Wall = 0.0002f; } /* thin sheets, like leaves: hair weighs next to nothing */
         readonly List<(V A, V B, V C, V N, float Wide, uint Root, uint Tip)> all = new(); V lo = new(1e9f, 1e9f, 1e9f), hi = new(-1e9f, -1e9f, -1e9f);
         public void Add(V a, V b, V c, V n, float wide, uint root, uint tip) { all.Add((a, b, c, n, wide, root, tip)); foreach (V p in new[] { a, b, c }) { lo = V.Least(lo, p); hi = V.Most(hi, p); } }
         public override (V, V) Bounds => ((hi - lo) * 0.5f, (hi + lo) * 0.5f);
