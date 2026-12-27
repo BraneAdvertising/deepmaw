@@ -28,6 +28,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'loader';
 const $=s=>document.querySelector(s);
 const film=location.search.includes('film');
+const juvenile=IS_JUVENILE;
 if(film)document.body.className='film';
 const {scene:model,animations}=await new GLTFLoader().parseAsync(Uint8Array.from(atob('BINARY'),c=>c.charCodeAt(0)).buffer,'');
 const canvas=$('canvas'), renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:film});
@@ -132,13 +133,14 @@ function draw(){
   model.updateMatrixWorld(true);
   const a=canvas.clientWidth/canvas.clientHeight, swim=clip.name==='Swim', charge=clip.name==='AtomicBreath';
   const raised=charge||clip.name==='Roar';
-  const size=(view===4?Math.max(charge?.93:.68,1.25/a):Math.max(raised?4.55:3.48,(view===7?3.7:6.9)/a))/zoom;
+  const size=(view===4?Math.max(charge?.93:.68,1.25/a):Math.max(raised?4.55:3.48,(view===7?3.7:6.9)/a))*(juvenile?1.13:1)/zoom;
   Object.assign(cam,{left:-size*a/2,right:size*a/2,top:size/2,bottom:-size/2});
   cam.updateProjectionMatrix();
   const target=new T.Vector3(0,raised?1.53:clip.name==='Run'?1.30:1.12,-.76);
   if(view===1)target.lerpVectors(bones.head.getWorldPosition(new T.Vector3()), bones.anchor_mouth.getWorldPosition(new T.Vector3()),.44);
   if(view===3)target.set(0,.93,-.43);
   if(view===5)target.set(0,.8,-1.32);
+  if(juvenile&&view!==1)target.add(new T.Vector3(0,.145,-.11));
   const dir=new T.Vector3(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
   cam.up.set(0,1,0);
   if(view===4){

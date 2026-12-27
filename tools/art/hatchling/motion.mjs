@@ -33,8 +33,9 @@ const ease = x=>(x=T.MathUtils.clamp(x,0,1), x*x*(3-2*x));
 const pulse = (t,a,b,c,d)=>ease((t-a)/(b-a))*ease((d-t)/(d-c));
 const tau = 2*Math.PI;
 const adultStride = 1.44/(1-.84/5);
-const stride = 1.22;
-const runFrames = 18, runStride = 2.88;
+const juvenile = process.argv[3]==='Juvenile';
+const stride = juvenile ? 1.34 : 1.22;
+const runFrames = 18, runStride = juvenile ? 3.04 : 2.88;
 
 // A four-beat walk for the hatchling's short legs. Move each girdle over
 // its support paw, letting the shoulders counter the pelvis under the head.
@@ -65,8 +66,8 @@ function runBody(bones, cycle) {
   // Let the shoulders start falling while the hind paws still carry weight.
   // Settle through both front contacts before lifting the chest again.
   const rear = .036+.119*Math.cos(beat-1.25);
-  const fore = .047+(.16+.012*play)*Math.cos(beat-4.49);
-  const pitch = (rear-fore)/1.32;
+  const fore = (juvenile ? .092 : .047)+(.16+.012*play)*Math.cos(beat-4.49);
+  const pitch = (rear-fore)/(juvenile ? 1.56 : 1.32);
   const twist = .067*Math.sin(beat-2.45);
   hips.position.y = skeleton.hips.world[1]+rear;
   hips.position.x = .052*Math.sin(beat-.85);
@@ -105,7 +106,7 @@ function gallopPaw(goal,front,sign,frame,upper){
   const t = (frame+runFrames-contact)%runFrames;
   const travel = runStride/runFrames;
   const offset = front ? -.088 : .135;
-  if(front) goal.x -= sign*.045;
+  if(front) goal.x += sign*(juvenile ? .02 : -.045);
   if(t<=(front ? 5 : 4)){
     goal.z += (2-t)*travel+offset;
     return 0;
@@ -217,7 +218,8 @@ function swim(bones, phase) {
     hand.rotation.set(.426+.025*drift,-sign*.359,0);
 
     const thigh = bones['thigh_'+side], shin = bones['shin_'+side], foot = bones['foot_'+side];
-    thigh.rotation.set(.78+.022*drift,.165*Math.cos(phase+.08),sign*.02,'YXZ');
+    const tuck = juvenile ? .062 : 0;
+    thigh.rotation.set(.78+.022*drift,.165*Math.cos(phase+.08)-sign*tuck,sign*.02,'YXZ');
     shin.rotation.set(-.16,0,-sign*.11);
     shin.rotateOnAxis(new T.Vector3(...skeleton[foot.name].local).normalize(),-sign*1.16);
     foot.rotation.set(1.78+.025*drift,0,0);

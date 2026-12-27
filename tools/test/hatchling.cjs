@@ -26,7 +26,8 @@ function hierarchy({nodes,skins}) {
   }));
 }
 
-const model=header(path.join(dir,'Hatchling.glb'));
+const juvenile=process.argv.includes('--juvenile');
+const model=header(path.join(dir,juvenile?'Juvenile.glb':'Hatchling.glb'));
 assert.deepEqual(hierarchy(model),hierarchy(header('kaiju/abyssal/abyssal.glb')));
 assert.equal(model.images.length,3);
 assert(model.images.every(image=>image.bufferView!==undefined));
@@ -51,7 +52,7 @@ async function launch() {
     const stats=await page.evaluate(()=>JSON.parse(JSON.stringify(inspectModel)));
     assert.equal(new Set(stats.joints).size,30);
     assert.deepEqual(stats.clips,['Idle','Walk','Run','Bite','Swim','Roar','AtomicBreath']);
-    assert(stats.meshes>0 && stats.meshes<=52092);
+    assert(stats.meshes>0 && stats.meshes<=(juvenile?56000:52092));
     console.log(stats.meshes,'triangles',stats.joints.length,'joints',stats.clips);
     for(const [width,height] of [[1440,900],[390,844]]){
       await page.setViewportSize({width,height});

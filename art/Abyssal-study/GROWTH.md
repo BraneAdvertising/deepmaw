@@ -1,6 +1,8 @@
 # Abyssal growth guide
 
-Plan for **four playable forms** with the same bone names and joint hierarchy. Two need new designs. Keep the playable adult for stage 3 and adapt the detailed sculpt into a game-ready Titan for stage 4. The beta currently scales the adult through all four stages.
+Plan for **four playable forms** with the same bone names and joint hierarchy. The Hatchling and Reef Stalker have standalone rigged models. Keep the playable adult for stage 3 and adapt the detailed sculpt into a game-ready Titan for stage 4. The beta currently scales the adult through all four stages.
+
+[Compare the Hatchling, Reef Stalker and adult at matched length](Reef-Stalker-growth.jpg)
 
 ![All four forms of each existing species](Growth.jpg)
 
@@ -14,7 +16,7 @@ Attach the [original standing sculpt](../Abyssal.png) for stages 1–3. For stag
 
 ## Image prompts
 
-Run each prompt separately. Start with the Hatchling and compare the silhouette against the existing adult before refining the Reef Stalker. If you only need the two missing designs, use the first two prompts.
+Use these prompts separately for new reference studies. Compare each silhouette against the existing adult.
 
 ### 1 · Hatchling
 
@@ -23,6 +25,8 @@ Run each prompt separately. Start with the Hatchling and compare the silhouette 
 Create one full-body studio render of the newly hatched version of the armored sea predator in the attached reference. Keep its four-legged stance, three distinct cyan eyes on each side, paired lower tusks and one tapering tail. Give it a relatively large wedge-shaped head, short snout, tiny tusk buds, broad paws and a compact rib cage. The folded brow crest is just emerging. A low row of soft triangular scutes runs between narrow shoulders. Pale slate-blue pebbled skin, lighter underside, faint cyan gill slits. It looks wary and wild, with small watchful eyes. Show the entire animal facing right in a front three-quarter view near shoulder height. All four feet planted and visible, tail trailing left, jaw slightly parted. Neutral gray seamless background, soft studio light, clear edges, no scenery, text or effects.
 
 ### 2 · Reef Stalker
+
+[Open the rigged juvenile, animation previews and rebuild notes](JUVENILE.md)
 
 Create one full-body studio render of the adolescent form of the armored sea predator in the attached reference. Keep its four legs, three distinct cyan eyes on each side, paired lower tusks and one tapering tail. Stretch the body into a lean reef hunter with a narrow waist, long forelegs, a low chest and a long flexible tail. The brow crest has developed a hook. Three swept blades rise over the shoulders, with visible gaps and shorter scutes toward the tail. Show emerging tusks, blue-gray scales darkening along the back and thin cyan gill slits. The posture suggests a stalking animal ready to spring. Face right in a front three-quarter view near shoulder height. All four feet planted and visible, full tail trailing left, jaw slightly parted. Neutral gray seamless background, soft studio light, clear edges, no scenery, text or effects.
 

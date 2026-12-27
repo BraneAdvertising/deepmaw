@@ -8,8 +8,7 @@ using UnityEngine;
 
 public static class HatchlingImport
 {
-    const string Folder = "Assets/AbyssalHatchling/";
-    const string Model = Folder + "Hatchling.fbx";
+    static string Folder;
 
     static Texture2D Map(string name, bool normal=false)
     {
@@ -22,8 +21,13 @@ public static class HatchlingImport
         return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
     }
 
-    public static void Build()
+    public static void Build() => Import("Hatchling");
+    public static void BuildJuvenile() => Import("Juvenile");
+
+    static void Import(string stage)
     {
+        Folder = "Assets/Abyssal" + stage + "/";
+        string Model = Folder + stage + ".fbx";
         var importer = (ModelImporter) AssetImporter.GetAtPath(Model);
         importer.animationType = ModelImporterAnimationType.Generic;
         importer.importAnimation = true;
@@ -85,8 +89,8 @@ public static class HatchlingImport
             materials[i]=m;
         }
         skin.sharedMaterials=materials;
-        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(Folder+"Hatchling.controller");
-        if(!controller) controller = AnimatorController.CreateAnimatorControllerAtPath(Folder+"Hatchling.controller");
+        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(Folder+stage+".controller");
+        if(!controller) controller = AnimatorController.CreateAnimatorControllerAtPath(Folder+stage+".controller");
         if(controller.layers.Length==0) controller.AddLayer("Base Layer");
         var machine = controller.layers[0].stateMachine;
         foreach(var state in machine.states) machine.RemoveState(state.state);
@@ -121,9 +125,9 @@ public static class HatchlingImport
         var animator = obj.GetComponent<Animator>();
         if(!animator) animator = obj.AddComponent<Animator>();
         animator.runtimeAnimatorController=controller;
-        PrefabUtility.SaveAsPrefabAsset(obj,Folder+"Hatchling.prefab");
+        PrefabUtility.SaveAsPrefabAsset(obj,Folder+stage+".prefab");
         AssetDatabase.SaveAssets();
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder+"Hatchling.prefab");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder+stage+".prefab");
         var saved = prefab.GetComponent<Animator>();
         var renderer = prefab.GetComponentsInChildren<SkinnedMeshRenderer>().Single();
         if(!saved || !saved.runtimeAnimatorController || saved.runtimeAnimatorController.animationClips.Length != 7
@@ -133,11 +137,11 @@ public static class HatchlingImport
             || renderer.sharedMaterials.Single(m=>m.name=="Slate").GetTexture("_BumpMap")==null)
             throw new Exception("Incomplete prefab");
         // A reused project can contain spare material copies alongside the prefab.
-        var assets = AssetDatabase.GetDependencies(Folder+"Hatchling.prefab",true)
+        var assets = AssetDatabase.GetDependencies(Folder+stage+".prefab",true)
             .Where(path=>path.StartsWith(Folder,StringComparison.Ordinal)).ToArray();
         if(assets.Length!=14) throw new Exception("Unexpected prefab files: " + string.Join(", ",assets));
         UnityEditor.AssetPackage.Package.Export(new UnityEditor.AssetPackage.ExportPackageParameters(
-            assets,"Hatchling.unitypackage",ownerOrgId:"",flags:ExportPackageOptions.Default));
+            assets,stage+".unitypackage",ownerOrgId:"",flags:ExportPackageOptions.Default));
         Debug.Log("PASS Unity import, " + clips.Count + " clips, " + skin.bones.Length +
             " bones, " + skin.sharedMesh.triangles.Length/3 + " triangles, " + materials.Length + " materials");
     }

@@ -14,6 +14,7 @@ root = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 dest = root / "Delivery"
 dest.mkdir(exist_ok=True)
 scene = bpy.context.scene
+asset = "Juvenile" if scene.get("stage") == "Juvenile" else "Hatchling"
 scene.render.fps = 30
 bpy.context.preferences.filepaths.save_version = 0
 body = bpy.data.objects["Mantle"]
@@ -91,7 +92,7 @@ for screen in bpy.data.screens:
             space.region_3d.view_camera_zoom = 6
 bpy.ops.object.select_all(action="DESELECT")
 rig.select_set(True)
-bpy.ops.wm.save_as_mainfile(filepath=str(dest / "Hatchling.blend"), compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(dest / f"{asset}.blend"), compress=True)
 
 # Keep the parts individually editable above. Batch the export copies by material.
 bpy.ops.object.select_all(action="DESELECT")
@@ -115,7 +116,7 @@ print(
 rig.select_set(True)
 bpy.context.view_layer.objects.active = rig
 bpy.ops.export_scene.fbx(
-    filepath=str(dest / "Hatchling.fbx"),
+    filepath=str(dest / f"{asset}.fbx"),
     use_selection=True,
     add_leaf_bones=False,
     axis_forward="-Z",
@@ -158,7 +159,7 @@ def oral_shading(mesh):
 
 oral_shading(body.data)
 bpy.ops.export_scene.gltf(
-    filepath=str(dest / "Hatchling.glb"),
+    filepath=str(dest / f"{asset}.glb"),
     export_format="GLB",
     export_tangents=True,
     export_vertex_color="ACTIVE",

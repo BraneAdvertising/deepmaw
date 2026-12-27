@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 
 sc = bpy.context.scene
+juvenile = sc.get("stage") == "Juvenile"
 rig = bpy.data.objects["Abyssal"]
 skin = bpy.data.objects["Mantle"]
 out = Path(sys.argv[-1])
@@ -58,7 +59,8 @@ mouth, mf = group(("Tusk.", "Lower.", "Tongue"))
 palate, pf = group(("Mantle", "Lip.Maxilla", "Upper."))
 roof = BVHTree.FromPolygons(palate, pf)
 p = coords(skin)
-shell = BVHTree.FromPolygons(p, [f.vertices[:] for f in skin.data.polygons])
+skin_faces = [f.vertices[:] for f in skin.data.polygons]
+shell = BVHTree.FromPolygons(p, skin_faces)
 spines = [o for o in sc.objects if o.name.startswith(("Spine.", "Temple.", "Crest."))]
 assert len(spines) == 34
 for ob in spines + eyes:
@@ -67,6 +69,30 @@ for ob in spines + eyes:
     )
     assert shell.overlap(surface), ob.name + " detached in bind pose"
 print("PASS 34 spine roots and 6 eye surfaces seated in the bind pose")
+if juvenile:
+    plates = [
+        o
+        for o in sc.objects
+        if o.name.startswith(("Brow.", "Guard.", "MantlePlate.", "Cheek."))
+    ]
+    assert len(plates) == 20
+    mandible = bpy.data.objects["Mandible"]
+    plate_faces = {
+        o: [f.vertices[:] for f in o.data.polygons] for o in plates + [mandible]
+    }
+
+    def check_plates(body_tree, graph=None):
+        def surface(obj):
+            mesh = obj.evaluated_get(graph) if graph is not None else obj
+            return BVHTree.FromPolygons(coords(mesh), plate_faces[obj])
+
+        jaw_tree = surface(mandible)
+        for plate in plates:
+            target = jaw_tree if plate.name.startswith("Cheek.") else body_tree
+            assert target.overlap(surface(plate)), (plate.name, sc.frame_current)
+
+    check_plates(shell)
+    print("PASS 20 juvenile plates seated in bind pose")
 
 # Follow the same tips from the hips to the tail through the gallop.
 # The skin can bunch up here without ever intersecting itself.
@@ -101,9 +127,9 @@ def patch(lo, hi):
     return lambda vertices: BVHTree.FromPolygons(vertices[indices], faces)
 
 
-tail_surface = patch(2.94, 4.2)
-tip = patch(3.80, 4.2)
-shaft = patch(1.75, 3.08)
+tail_surface = patch(3.19, 4.7) if juvenile else patch(2.94, 4.2)
+tip = patch(4.24, 4.7) if juvenile else patch(3.80, 4.2)
+shaft = patch(1.89, 3.34) if juvenile else patch(1.75, 3.08)
 
 
 def check_vents(graph, evaluated):
@@ -143,7 +169,9 @@ assert min(m.sum() for m in feet.values()) > 20
 
 # Track the same rings of skin as they move. The two principal spans of each
 # cross section ignore rigid motion but catch pinching even at fixed bone length.
-x, y, z = p.T
+# Use the same vertex rings after growth, but measure them against the
+# juvenile's own rest pose so the longer legs don't bias the test.
+x, y, z = np.load(out / "basis.npy").T if juvenile else p.T
 sections = {}
 for side, sign in [("L", 1), ("R", -1)]:
     for center in (1.425, 1.525):
@@ -194,7 +222,7 @@ check_legs = collision_check(
     lambda c: abs(c.x) > 0.15 and -0.715 < c.y < 2 and c.z < 1.43
 )
 # Include the tail and the sides of the torso when the legs fold up.
-check_body = collision_check(lambda c: c.y > -0.85 or c.z < 1)
+check_body = collision_check(lambda c: c.y > (-0.98 if juvenile else -0.85) or c.z < 1)
 swim_sections = [
     y < -1.7,  # snout
     (y > 1.35) & (y < 1.55) & (abs(x) < 0.21) & (z > 0.8),
@@ -221,6 +249,8 @@ for name, frames in record["clips"].items():
         sc.frame_set(f)
         graph = bpy.context.evaluated_depsgraph_get()
         evaluated = coords(skin.evaluated_get(graph))
+        if juvenile:
+            check_plates(BVHTree.FromPolygons(evaluated, skin_faces), graph)
         if name in ("Walk", "Run"):
             widths.append(spans(evaluated) / rest_spans)
         if name == "Walk":

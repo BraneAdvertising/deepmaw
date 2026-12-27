@@ -64,6 +64,13 @@ def camera(scene, name, width):
         "Tail": ((-3.43, 0, 1.055), (0.36, -1, 0.32), 1.26, 0.56),
         "Other": ((1.3, 0, 1.57), (0.55, 1, 0.09), 2.54, 0.75),
     }[name]
+    if scene.get("stage") == "Juvenile":
+        if name in ("Head", "Other"):
+            x, z, w = 1.44, 1.64, 2.79
+        elif name == "Tail":
+            x, z, w = -3.83, 1.1, 1.49
+        else:
+            x, z, w = x - 0.08, 1.32, w * 1.12
     cam = scene.camera
     cam.data.type = "ORTHO"
     cam.data.ortho_scale = w
