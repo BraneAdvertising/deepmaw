@@ -25,7 +25,7 @@ public sealed class Hunters : ISystem
     static readonly Nature[] kinds =
     {
         new(1.3f, 9, 3.2f, 0.04f, 0.42f, 3.5f, 0, 3, 0.12f, 1, 0.9f, 4, 7), new(3.6f, 8, 4.9f, 0.2f, 0.62f, 7, 0, 2.4f, 0.16f, 0.95f, 1, 4, 7), new(5.2f, 8, 7.2f, 0.3f, 0.95f, 12, 0, 2.6f, 0.2f, 1.05f, 1, 4, 7),
-        new(15, 13, 170, 0.85f, 18, 22, 0.42f, 2.4f, 0.26f, 1.05f, 1.15f, 5, 8), new(27, 18, 9000, 0.6f, 950, 200, 0.6f, 1.6f, 0.3f, 0.9f, 1.5f, 7, 10), new(25, 16, 9000, 0.4f, 950, 300, 0.65f, 2, 0.13f, 0.85f, 1.3f, 7, 10), new(44, 22, 9000, 0.4f, 750, 800, 0.75f, 3, 0.34f, 1, 1.4f, 7, 11),
+        new(15, 13, 170, 0.85f, 18, 22, 0.42f, 2.4f, 0.26f, 1.05f, 1.15f, 5, 8), /* the old bull: 60 m, the largest whale one may believe in, and only for whom he is much larger than (he grew to 1 km, and in the deep sea he would have come 2.4 km long at 1,000 ft) */ new(27, 18, 60, 0.6f, 9.5f, 200, 0.6f, 1.6f, 0.3f, 0.9f, 1.5f, 7, 10), new(25, 16, 9000, 0.4f, 950, 300, 0.65f, 2, 0.13f, 0.85f, 1.3f, 7, 10), new(44, 22, 9000, 0.4f, 750, 800, 0.75f, 3, 0.34f, 1, 1.4f, 7, 11),
     };
     readonly World w; readonly Brawl brawl; readonly Rng r; public readonly Hunter[] All = new Hunter[Most]; readonly float[] swim = new float[64], next = new float[64], felled = new float[64]; public int Bites, Beaten;
 
