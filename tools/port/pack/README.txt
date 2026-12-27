@@ -1,4 +1,4 @@
-DEEPMAW - test version 12, for trying out
+DEEPMAW - test version 13, for trying out
 
 START     From the setup file: double click DEEPMAW on your desktop.
           From a zip: unpack the whole folder, keep its files together, then
@@ -87,6 +87,9 @@ MAKER     Hunt, Maker: you are a person on foot. Press T, type a thing, Enter.
           Words make things, they never change YOU: "make me fly" brings
           nothing. "Wings on a backpack" does: E puts it on, Space takes off,
           Space or Shift climbs, C sinks. The wings tire after a while.
+          The monster comes ashore small and grows: use the time to build.
+          To try words in peace: before the match, Monsters: "None, just
+          build". What you made is listed on the left with its distance.
 
 SLOW?     Settings, Picture, Graphics: Low, Medium, High or Ultra.
 
@@ -101,4 +104,6 @@ SEND ME   Please double click "Speed test.cmd" once (it lies beside DEEPMAW.exe;
 FILES     Press Windows+R and enter   %APPDATA%\DEEPMAW-game
           logs\deepmaw.log    what happened in the last game; send it if
                               something went wrong
+          logs\freeze.txt     is there only if the picture ever stood still:
+                              please send that one too
           Deleting that folder also deletes your progress.
