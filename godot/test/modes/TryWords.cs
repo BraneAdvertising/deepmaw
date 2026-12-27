@@ -20,6 +20,16 @@ static class TryWords
         }
         { var s = Setup.Making(3).Young(); s.Peace = true; var w = new World(new MatchSetup { Seed = 3, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = new Maker(w, s); g.Game.Settle(w.Town, 3); var p = g.Game.Person; int made = 0; for (int i = 0; i < 60 * 600; i++) { w.Step(); w.Events.Clear(); if (i % 60 == 0 && g.Make(p, "chair", p.X + 6 * MathF.Sin(i), p.Y, p.Z + 6 * MathF.Cos(i), 0, out _) == Refused.None) made++; } var m = g.Moods[0].Hunter.M; Console.WriteLine($"no monsters: {made} of 600 made in ten minutes, {g.All.Count} stand, {g.Game.Ending}, {g.Game.Chases} chases, monster at {m.X:F0} {m.Z:F0}, alive {p.Alive}"); }
     }
+    /// <summary>Somebody stands behind a car of the street and looks over it: where do a table, a monkey and a fire engine come to stand?</summary>
+    public static void Place()
+    {
+        for (uint seed = 5; seed <= 8; seed++)
+        {
+            var s = Setup.Making(seed).Young(); s.Peace = true; var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = new Maker(w, s); g.Game.Settle(w.Town, seed); var p = g.Game.Person; for (int i = 0; i < 30; i++) { w.Step(); w.Events.Clear(); }
+            var kinds = new System.Collections.Generic.Dictionary<string, int>(); for (int i = 0; i < w.Food.Count; i++) { string k = ((Deepmaw.Core.FoodKind)w.Food.Kind[i]).ToString(); kinds[k] = (kinds.TryGetValue(k, out int old) ? old : 0) + 1; } Console.WriteLine($"town {seed}: " + string.Join(", ", kinds.Select(k => k.Key + " " + k.Value)) + $"; person {p.X:F0} {p.Z:F0}");
+            foreach (string q in new[] { "table", "monkey", "fire engine" }) { var t = Plan.Of(q, 1).Thing; int n = 0, same = 0, hidden = 0; float far = 0, turn = 0; for (int i = 0; i < w.Food.Count; i++) if ((Deepmaw.Core.FoodKind)w.Food.Kind[i] == Deepmaw.Core.FoodKind.Car && w.Food.Alive[i]) { float a = w.Food.Yaw[i], cx = w.Food.X[i], cz = w.Food.Z[i]; p.X = cx - 3.4f * MathF.Sin(a); p.Z = cz - 3.4f * MathF.Cos(a); if (g.Solid(p.X, 1, p.Z)) continue; p.Y = w.Island.HeightAt(p.X, p.Z); p.Yaw = a; float most = MathF.Max(6, 4 + 0.9f * t.Size.Length); V want = new(p.X + most * MathF.Sin(a), p.Y, p.Z + most * MathF.Cos(a)), got = g.Room(p, want, t, a); n++; float dx = got.X - p.X, dz = got.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz); far += d; if ((got - want).Length < 0.1f) same++; float k = Math.Clamp(((cx - p.X) * dx + (cz - p.Z) * dz) / (d * d), 0, 1), ox = p.X + k * dx - cx, oz = p.Z + k * dz - cz; if (ox * ox + oz * oz < 1.6f * 1.6f) hidden++; turn += MathF.Abs(MathF.IEEERemainder(MathF.Atan2(dx, dz) - a, MathF.Tau)); } Console.WriteLine($"  {q}: behind {n} cars, left where it was meant {same}, hidden by the car {hidden}, {far / Math.Max(1, n):F1} m away, {turn / Math.Max(1, n) * 57.3f:F0} degrees to the side"); }
+        }
+    }
     /// <summary>Made, got into and driven for 40 s, by several towns; the slowest step.</summary>
     static readonly bool DOOR = Environment.GetEnvironmentVariable("MIDDLE") != "1";
     public static void Drive(string q, uint seed)
