@@ -10395,3 +10395,26 @@ The owner: "I don't want the typed feature to allow you to manipulate yourself .
 - Long tests: story 80, fight 110, modes 150, scale 28, net_test 937, perf 18, 0 failed. net_pages (duel, feast, silent, hostleaves, maker, back) 23 PASS. Packed self-test PASS. programs.sh High 60 s PASS, 0 waited.
 - itch.io: new visible channels `windows-setup` (upload 21989619, build 2902526) and `mac-universal` (21989624, 2902529). The channels `windows` and `mac` hold version 11, hidden. Next versions go to the two new channels.
 - Not verified: a start on a real Mac or Windows PC; the page itself (it refuses automated fetches).
+
+## 2026-12-27 (03:28 UTC): the camera and the sea while growing (feedback 37: 7, 10, 13, 14)
+- Who: the owner's lead session, with Claude Code (cloud)
+- Branch / commits: `h33/v13eye` (new, from h33/join9 6aa0b768), d8099afb and the commit with this entry
+- Goal: end the zooming between 300 and 1,000 ft at once and three times the growth, and the sea that rushes in one direction; causes, not a filter; checks that fail before.
+- **Causes, zoom (7, 10, 13), measured in whole matches without a screen:**
+  - Growth comes in bursts: at three times the speed R grows by up to 18 to 20 % a second for a second or two (from R 120 on), then not at all. The eye was held to 3 % a second plus a part of the lag, and a second limit in ChaseCamera held it to 10 % a second in METRES: he swelled by up to a quarter, then the picture ran away from him (R 447 to 471: 25 % smaller in 4 s).
+  - "A swimmer stands nearer" (20 to 32 %) switched at each shore: a giant among islands crossed that edge 18 to 37 times in 90 s, at once the growth too.
+- **Changed:**
+  - `core/Play/EyeArm.cs`: the eye goes along with growth; he may become up to 8 % larger in the picture, by 3 % a second, and goes back by 0.8 % a second only when he does not grow.
+  - `Camera/ChaseCamera.cs`: the last limits are measured against the arm for his size, not in metres; the swimmer's nearer eye fades out between R 18 and 45 and has two edges (1.1 and 0.8 R of water).
+  - Sea (14): `shaders/sea/sea.gdshader` divided places of the world by his radius, so every pattern was stretched away from the middle of the world: 3 km from there up to 378 m a second at three times the growth. Now fixed sizes, each twice the one before, faded into each other (`core/Sea/Grain.cs`, new; uniform `grain`, `grown`, `ripple`).
+  - `Sea/SeaWake.cs`: when its square grows, the foam stays where it lies (it was wiped in one picture). `Sea/SeaView.cs`: at R 40 and 130 the net of the sea changes; what it may show of the waves now comes in over 3 s.
+  - `Main.cs`: `--growth=3` for tests (one word in Rules). `SeaDemo.cs`: `--grown=1.02`, the same place, time and eye with a larger hero.
+  - New checks: `tools/port/growcam.sh` and `growcam.py`, `test/GrainChecks.cs`, two more in `test/ArmChecks.cs`.
+- **Tests:**
+  - growcam before: 6 of 6 FAIL (4.4 to 12.3 % in a second, 7.6 to 15.6 swings to and fro a minute, 20 to 37 % in ten seconds). After: 7 of 7 PASS, seeds 5, 7, 11, R 30 to 1,073, once and three times (2.0 to 4.9 %, 0 to 2.2 swings, 5 to 10 %). The runs after are 56 s, those before 78 to 96 s.
+  - Sea, two pictures at R 80, he 2 % larger, how alike the open water is (1 = the same): near him 0.959 before, 0.997 after; farther off 0.852 and 0.985; the same picture twice 1.000. The numbers: 0 m a picture 3 km out.
+  - CoreTests 1088 passed, 0 failed (before the two new Arm checks; Arm 21 and Grain 4 passed afterwards). loose.sh PASS. houseeye.sh short (R 4 and 8, seeds 3 and 5, 35 s) PASS, 0 jumps. The game builds, 0 errors.
+  - Fights, shortened to 90 s: R 100 PASS (nearer 4 %, farther 6 %), R 700,000 PASS (4 and 8 %), R 17 nearer 5 and farther 5 % but FAIL by the rule of more than 10 s of fight (it had 10). The full fightarm.sh was not run.
+- **A fault of order:** the first commit was pushed before the full CoreTests, loose.sh and houseeye had run; they passed afterwards on the same code.
+- **Not verified:** by eye in motion, a real graphics card, the cost of the extra reads of the sea shader during a fade, the foam that is kept when the wake's square grows, the 3 s of the net; online; the story; a player with a mouse at R 40 to 200 (the test player played).
+- **Open:** (1) He now stays as large as he was, so in a burst at three times the growth the WORLD shrinks by up to 18 % a second: that is the growth itself; softer only if the rules spread a meal over more time (Growth.RateCap, Ladder.Paces). (2) The Earth begins to bend at an eye height of 250 m (R 92, 690 ft) and does most of it up to R 400: the ground 60 R ahead sinks by up to 1 R a second at three times the growth (`Look/Ball.cs`, not mine, not changed). (3) A blow takes 1 to 2 % off his radius in one step, and the picture shows it.
