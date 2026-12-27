@@ -153,7 +153,7 @@ public sealed class Bodies
         if (b.Gone || b.broke > 0 || b.Thing.Parts.Count < 2) return 1; var l = b.Thing.Break(own, force); if (l.Count < 2) return 1; Broken?.Add((b.Id, next, own, force)); b.broke = 0.4f; b.Gone = b.Broke = true; float Of(List<int> p) { float w = 0; foreach (int i in p) w += b.Thing.Parts[i].Weight; return w; } l.Sort((p, q) => Of(q).CompareTo(Of(p)) is not 0 and int c ? c : p[0] - q[0]); int n = 0; var stand = b.Stand;
         foreach (var part in l)
         {
-            var t = b.Thing.Take(part); if (t.Weight < 0.3f && t.Size.Length < 0.35f || n >= 8) continue; n++; var q = Put(t, V.Zero, 0); q.Turn = b.Turn; if (b.Size != 1) q.Grow(b.Size); /* what was made smaller falls into smaller pieces */ q.At = stand.Place(b.Size == 1 ? t.Balance : t.Balance * b.Size); q.Was = q.At; q.WasTurn = q.Turn; q.Piece = true; q.broke = 0.8f; V r = q.At - b.At; q.Speed = b.At_(r) + push * (1 / MathF.Max(1, b.Weight)) + r.Unit * 1.2f; q.Spin = b.Spin + new V(r.Z, 0, -r.X);
+            part.RemoveAll(i => b.Thing.Parts[i].Name.Contains("flame")); if (part.Count == 0) continue; /* a flame is no piece: what it came from is broken */ var t = b.Thing.Take(part); if (t.Weight < 0.3f && t.Size.Length < 0.35f || n >= 8) continue; n++; var q = Put(t, V.Zero, 0); q.Turn = b.Turn; if (b.Size != 1) q.Grow(b.Size); /* what was made smaller falls into smaller pieces */ q.At = stand.Place(b.Size == 1 ? t.Balance : t.Balance * b.Size); q.Was = q.At; q.WasTurn = q.Turn; q.Piece = true; q.broke = 0.8f; V r = q.At - b.At; q.Speed = b.At_(r) + push * (1 / MathF.Max(1, b.Weight)) + r.Unit * 1.2f; q.Spin = b.Spin + new V(r.Z, 0, -r.X);
         }
         return Math.Max(2, n);
     }

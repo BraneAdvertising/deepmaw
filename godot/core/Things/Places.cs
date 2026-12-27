@@ -10,7 +10,8 @@ public enum Post : byte { Along, Helm }
 public sealed partial class Nature
 {
     public readonly List<Place> Places = new(); public const int Most = 24; const float Wide = 0.55f, Deep = 0.85f;
-    public int Helm => Places.Count > 0 && Places[0].Post == Post.Helm ? 0 : -1;
+    /// <summary>It has wheels and nothing else: it can go backwards.</summary>
+    public bool Backs; public int Helm => Places.Count > 0 && Places[0].Post == Post.Helm ? 0 : -1;
 
     void Seats(Thing t)
     {
