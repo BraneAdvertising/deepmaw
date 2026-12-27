@@ -208,11 +208,55 @@ public sealed class EndResult { public string Title = "Victory", Line = ""; publ
 public partial class EndScreen : Control
 {
     public Action Again, Menu; double age; Button first;
+    PanelContainer panel;
+    public override void _Ready() => Resized += Fit;
+    void Fit()
+    {
+        if (panel == null || panel.Size.X <= 0 || panel.Size.Y <= 0) return;
+        // Keep every action reachable even with a tall list of goals or a narrow window.
+        Vector2 room = (Size - new Vector2(24, 16)) / panel.Size;
+        float scale = Mathf.Clamp(Mathf.Min(room.X, room.Y), 0.01f, 1);
+        panel.Scale = Vector2.One * scale;
+        panel.Position = ((Size - panel.Size * scale) / 2).Round();
+    }
     public void Show(EndResult r)
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Theme = UiStyle.Theme(); foreach (var c in GetChildren()) c.QueueFree(); this.Add(new ColorRect { Color = new Color(0, 0.01f, 0.02f, 0.62f) }).SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var mid = this.Add(new CenterContainer()); mid.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); var p = mid.Add(new PanelContainer { CustomMinimumSize = new Vector2(720, 0) }); p.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color(0.012f, 0.04f, 0.055f, 0.95f), 4, UiStyle.Faint, 1, 40, 32)); var v = p.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", 12);
-        v.Add(UiStyle.Text(r.Title.ToUpper(), 60, 900, r.Won ? UiStyle.Gold : UiStyle.Red)); if (r.Line.Length > 0) v.Add(UiStyle.Text(r.Line, 19, 650, UiStyle.Bone, true)); if (r.News.Length > 0) v.Add(UiStyle.Text(r.News, 17, 800, UiStyle.Lure, true)); if (r.Goals.Count > 0) { var st = v.Add(new Block { CustomMinimumSize = new Vector2(0, r.Goals.Count * 27) }); st.Paint = b => { for (int i = 0; i < r.Goals.Count; i++) { bool d = r.Goals[i].Done; b.Star(new Vector2(11, 14 + i * 27), 11, d ? UiStyle.Gold : UiStyle.Faint); b.Say(r.Goals[i].Text, 32, 20 + i * 27, 16, 700, d ? Colors.White : UiStyle.Dim); } }; } var big = v.Add(new HBoxContainer()); foreach (var (n, t) in r.Big ?? new[] { ("Final height", UiSettings.Length(r.HeightM)), ("Things eaten", $"{r.Eaten:N0}"), ("Time", r.Time) }) { var c = big.Add(new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); c.AddThemeConstantOverride("separation", 0); c.Add(UiStyle.Text(t, 36, 900, Colors.White)); c.Add(UiStyle.Text(n, 14, 600, UiStyle.Dim)); }
+        bool compact = GetViewportRect().Size.Y < 700;
+        panel = this.Add(new PanelContainer { CustomMinimumSize = new Vector2(720, 0) });
+        // Wrapping labels report their final height after the columns have a width.
+        panel.MinimumSizeChanged += panel.ResetSize;
+        panel.Resized += Fit;
+        panel.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color(0.012f, 0.04f, 0.055f, 0.95f), 4, UiStyle.Faint, 1, 40, compact ? 14 : 32));
+        var v = panel.Add(new VBoxContainer());
+        v.AddThemeConstantOverride("separation", compact ? 6 : 12);
+        v.Add(UiStyle.Text(r.Title.ToUpper(), compact ? 42 : 60, 900, r.Won ? UiStyle.Gold : UiStyle.Red));
+        if (r.Line.Length > 0) v.Add(UiStyle.Text(r.Line, 19, 650, UiStyle.Bone, true));
+        if (r.News.Length > 0) v.Add(UiStyle.Text(r.News, 17, 800, UiStyle.Lure, true));
+        if (r.Goals.Count > 0)
+        {
+            int step = compact ? 22 : 27;
+            var st = v.Add(new Block { CustomMinimumSize = new Vector2(0, r.Goals.Count * step) });
+            st.Paint = b =>
+            {
+                for (int i = 0; i < r.Goals.Count; i++)
+                {
+                    bool d = r.Goals[i].Done;
+                    float y = (i + 0.5f) * step;
+                    b.Star(new Vector2(11, y), 11, d ? UiStyle.Gold : UiStyle.Faint);
+                    b.Say(r.Goals[i].Text, 32, y + 6, 16, 700, d ? Colors.White : UiStyle.Dim);
+                }
+            };
+        }
+        var big = v.Add(new HBoxContainer());
+        big.AddThemeConstantOverride("separation", 26);
+        foreach (var (n, t) in r.Big ?? new[] { ("Final height", UiSettings.Length(r.HeightM)), ("Things eaten", $"{r.Eaten:N0}"), ("Time", r.Time) })
+        {
+            var c = big.Add(new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+            c.AddThemeConstantOverride("separation", 0);
+            c.Add(UiStyle.Text(t, compact ? 27 : 36, 900, Colors.White));
+            c.Add(UiStyle.Text(n, 14, 600, UiStyle.Dim));
+        }
         var g = v.Add(new GridContainer { Columns = 2 }); g.AddThemeConstantOverride("h_separation", 34); g.AddThemeConstantOverride("v_separation", 8); void Line(Node to, string a, string b, int size) { var h = to.Add(new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); var l = h.Add(UiStyle.Text(a, 15, 600, UiStyle.Dim)); l.SizeFlagsHorizontal = SizeFlags.ExpandFill; h.Add(UiStyle.Text(b, size, 800, Colors.White)); }
         foreach (var (a, b) in r.More) Line(g, a, b, 16); if (r.Score.Length > 0) { v.Add(new ColorRect { Color = UiStyle.Faint, CustomMinimumSize = new Vector2(0, 1) }); Line(v, r.Best ? "Score, a new best" : "Score", r.Score, 26); }
         var row = v.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 10); first = null; foreach (var (text, act) in r.Buttons ?? new[] { ("Play again", () => Again?.Invoke()), ("Main menu", (Action)(() => Menu?.Invoke())) }) { var q = row.Add(Btn(text, first == null)); first ??= q; q.Pressed += () => { if (age > 0.6) act(); }; } age = 0; Visible = true; first.CallDeferred(Control.MethodName.GrabFocus);

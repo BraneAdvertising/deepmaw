@@ -52,9 +52,26 @@ public partial class UiDemo : Node
     }
     public override void _UnhandledInput(InputEvent e) { if (ui.Playing && e is InputEventMouseMotion m) ui.Hud.Coach.Did.Turned += m.Relative.Length() * 0.002f; }
 
+    static EndResult StarResult() => new()
+    {
+        Title = "A star", Line = "You became a star, and the star swallowed everything.",
+        HeightM = 6e8f * Growth.ModelHeight, Eaten = 3813, Time = "8:50", News = "New: most stars so far: 2",
+        Goals = { ("Be the last or the largest, for the first time", true), ("Swallow every rival", false), ("Win without falling once, for the first time", true) },
+        More = { ("Rivals swallowed", "0 of 1"), ("Times you fell", "0"), ("Best frenzy", "×2") }
+    };
+
     // ------------------------------------------------------------------ pictures
     async Task Frames(int n) { for (int i = 0; i < n; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
-    async Task Shot(string n) { if (arg.TryGetValue("only", out var o) && Array.IndexOf(o.Split(','), n) < 0) return; await Frames(3); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var im = GetViewport().GetTexture().GetImage(); im.SavePng($"{arg["shots"]}/{n}.png"); GD.Print("shot ", n, " ", im.GetSize()); }
+    async Task Shot(string n)
+    {
+        // Even skipped screens need a frame to focus their controls before the next screen removes them.
+        if (arg.TryGetValue("only", out var o) && Array.IndexOf(o.Split(','), n) < 0) { await Frames(1); return; }
+        await Frames(3);
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        using var im = GetViewport().GetTexture().GetImage();
+        im.SavePng($"{arg["shots"]}/{n}.png");
+        GD.Print("shot ", n, " ", im.GetSize());
+    }
     async Task Shots()
     {
         try
@@ -70,8 +87,9 @@ public partial class UiDemo : Node
             foreach (var look in new[] { "quiet", "comic" }) { UiSettings.Set("hud", () => UiSettings.HudLook = look, GetWindow()); ui.ShowPlay(); ui.Hud.Coach.Busy = true; Back("city_day"); OnFoot(2); await Shot($"foot_{look}"); } { UiSettings.Set("hud", () => UiSettings.HudLook = "quiet", GetWindow()); ui.ShowPlay(); OnFoot(2); var ch = ui.Hud.Coach; ch.Forget(); ch.Busy = false; for (int i = 0; i < 30; i++) ch.Tick(0.05); await Frames(3); await Shot("coach_foot"); ch.Busy = true; } ui.Hud.S.Foot = null; ui.ShowPlay(); ui.Hud.Coach.Busy = true; foreach (var look in new[] { "quiet", "comic" }) { UiSettings.Set("hud", () => UiSettings.HudLook = look, GetWindow()); ui.Hud.Coach.Busy = true; Fill(4.2f, 1); Fighting(true); await Shot($"fight_{look}"); } Fighting(false); await Shot("fight_shove"); { var q = ui.Hud.S; q.Held = q.Shove = false; q.Lost = ""; q.Powers[4].Heat = 1; } ui.ShowTitle(); T.OpenSetup(ModeKind.Survival, "Survival"); await Shot("setup_survival"); T.Home(); T.OpenStory(); await Shot("story_new"); T.Home(); foreach (var c in new[] { "spawn", "beach", "wanted" }) T.Mine.Done.Add(c); T.OpenStory(); await Shot("story"); { foreach (var c in Core.Progress.StoryMap.Chapters) if (!T.Mine.Done.Contains(c.Id) && c.N < 13) T.Mine.Done.Add(c.Id); T.Home(); await Shot("title_last"); T.OpenStory(); await Shot("story_last"); foreach (var sc in T.FindChildren("*", "ScrollContainer", true, false)) if (sc is ScrollContainer zz && zz.IsVisibleInTree()) zz.ScrollVertical = 99999; await Shot("story_last_end"); T.Mine.Done.Add(Core.Progress.StoryMap.Chapters[12].Id); T.Home(); T.OpenStory(); await Shot("story_all"); T.Home(); T.OpenTogether(); await Frames(3); if (T.FindChild("host", true, false) is Button hb) { hb.EmitSignal(BaseButton.SignalName.Pressed); await Frames(3); if (T.FindChild("o_Story", true, false) is Button sb) { sb.ButtonPressed = true; sb.EmitSignal(BaseButton.SignalName.Pressed); await Frames(4); } await Shot("host_story"); } foreach (var c in Core.Progress.StoryMap.Chapters) if (c.N > 3) T.Mine.Done.Remove(c.Id); T.Home(); T.OpenStory(); }
             T.Home(); T.OpenTogether(); await Shot("together"); T.TogetherSays("Nobody answers at that address."); await Shot("together_says"); T.Home(); T.OpenTogether(); ((Button)T.FindChild("host", true, false)).EmitSignal(BaseButton.SignalName.Pressed); await Shot("host"); Back("city_day"); T.Visible = false; ui.Party.Visible = true; var R = new List<PartyScreen.Row> { new("deepmaw", "You", "DEEPMAW", "host", true, true), new("gormaul", "Player 2", "GORMAUL", "ready", false, true), new("skritch", "Player 3", "SKRITCH", "not ready", false, false), new("", "Free place", "", "", false, false) };
             ui.Party.Set("a", "Last one standing", true, PartyScreen.About(Deepmaw.Net.PartyKind.Last) + "\nFriends in this house see the match in their list. Others join at 192.168.1.20.", R, new[] { ("Begin now", true, (Action)(() => { })), ("Leave", true, () => { }) }); await Shot("lobby");
-            ui.Party.Set("b", "Victory", true, "Only one is left.", new() { new("deepmaw", "1.  You", "DEEPMAW", "38 m   412 eaten   2 swallowed", true, true), new("gormaul", "2.  Player 2", "GORMAUL", "29 m   305 eaten   1 swallowed", false, false), new("skritch", "3.  Player 3", "SKRITCH", "12 m   96 eaten   0 swallowed", false, false) }, new[] { ("Play again", true, (Action)(() => { })), ("Main menu", true, () => { }) }); await Shot("result"); ui.Party.Visible = false; T.Visible = true;
+            ui.Party.Set("b", "Victory", true, "Only one is left.", new() { new("deepmaw", "1.  You", "DEEPMAW", "38 m   412 eaten   2 swallowed", true, true), new("gormaul", "2.  Player 2", "GORMAUL", "29 m   305 eaten   1 swallowed", false, false), new("skritch", "3.  Player 3", "SKRITCH", "12 m   96 eaten   0 swallowed", false, false) }, new[] { ("Play again", true, (Action)(() => { })), ("Main menu", true, () => { }) }); await Shot("result"); ui.Party.Visible = false;
             Back("sea_sunset"); ui.ShowEnd(new EndResult { Title = "Victory", Line = "You swallowed GORMAUL whole.", HeightM = 46, Eaten = 1284, Time = "6:12", More = { ("Island devoured", "31 %"), ("Buildings razed", "87"), ("Rivals swallowed", "1"), ("Best frenzy", "\u00d76") }, Score = "12,840", Best = true, News = "New: your fastest win: 6:12, the first GORMAUL you swallowed" }); await Shot("end");
+            ui.ShowEnd(StarResult()); await Shot("end_star");
         }
         catch (Exception e) { GD.PrintErr(e); }
         QuitGuard.Now(GetTree());
@@ -83,6 +101,27 @@ public partial class UiDemo : Node
     async Task Press(Key k) { foreach (var down in new[] { true, false }) { Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = down }); await Frames(2); } }
     async Task PadPress(JoyButton b) { foreach (var down in new[] { true, false }) { Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = b, Pressed = down }); await Frames(2); } }
     string Focus => GetViewport().GuiGetFocusOwner()?.Name ?? "";
+    async Task CheckResults()
+    {
+        GetWindow().Size = new Vector2I(768, 432);
+        await Frames(3);
+        var r = StarResult();
+        ui.ShowEnd(r);
+        await Frames(5);
+        var replay = (Button)ui.End.FindChild("Play_again", true, false);
+        var menu = (Button)ui.End.FindChild("Main_menu", true, false);
+        var view = ui.End.GetViewportRect();
+        Ok(view.Encloses(replay.GetGlobalRect()) && view.Encloses(menu.GetGlobalRect()) && replay.GetGlobalRect().Size.Y >= 40 && replay.HasFocus(),
+            "both results buttons fit in a short window and replay has focus", replay.GetGlobalRect());
+        Label height = null, eaten = null;
+        foreach (Label label in ui.End.FindChildren("*", "Label", true, false))
+        {
+            if (label.Text == UiSettings.Length(r.HeightM)) height = label;
+            if (label.Text == $"{r.Eaten:N0}") eaten = label;
+        }
+        Ok(height != null && eaten != null && eaten.GetGlobalRect().Position.X - height.GetGlobalRect().End.X >= 12,
+            "a cosmic height and the number eaten have separate columns");
+    }
     async Task Test()
     {
         try
@@ -96,6 +135,7 @@ public partial class UiDemo : Node
             c.Forget(); await Until("move"); c.Grips = true; c.Tick(0.05); bool hushed = c.Now == ""; ui.Hud.S.Rivals.Add(new() { Name = "GORMAUL", Species = "gormaul", Ratio = 0.6f, Near = true }); for (int i = 0; i < 40; i++) c.Tick(0.05); bool warned = c.Now == "big"; ui.Hud.S.Rivals.Clear(); c.Grips = false; c.Skip(); for (int i = 0; i < 50; i++) c.Tick(0.05); bool still = c.Now != "move"; for (int i = 0; i < 80; i++) c.Tick(0.05); Ok(hushed && warned && still && c.Now == "move", "at grips only warnings speak, lessons come back three seconds after", $"{hushed} {warned} {still} {c.Now}");
             await Press(Key.Escape); Ok(GetTree().Paused && ui.Pause.Visible && Focus == "Resume", "Escape pauses, Resume has the focus", Focus); await Press(Key.Down); await Press(Key.Down); await Press(Key.Enter); Ok(Focus == "tab_Picture", "settings in the pause menu", Focus); await Press(Key.Escape); Ok(GetTree().Paused && Focus == "Settings", "Escape goes back to the list", Focus); await Press(Key.Escape); Ok(!GetTree().Paused && !ui.Pause.Visible, "and then to the game");
             foreach (var (w, h, k) in new[] { (1280, 720, 1f), (1920, 1080, 1.2f), (2560, 1440, 1.6f), (3440, 1440, 1.6f), (3840, 2160, 2.4f) }) Ok(Mathf.Abs(UiSettings.Scale(new Vector2I(w, h)) - k) < 0.02f, $"size at {w}x{h}", UiSettings.Scale(new Vector2I(w, h)));
+            await CheckResults();
             int again = 0; ui.Restarted += () => again++; ui.ShowEnd(new EndResult()); await Frames(3); await Press(Key.Enter); Ok(again == 0, "a key held at the end presses nothing"); for (int i = 0; i < 600 && again == 0; i++) { await Frames(1); if (i % 40 == 39) await Press(Key.Enter); } Ok(again == 1, "Play again after a moment");
             GetWindow().Size = new Vector2I(1280, 720); ui.ShowPlay(); Fill(4.2f, 1); Goals(); await Frames(5); { var a = ui.Hud.Arrows.ToArray(); bool apart = true; for (int i = 0; i < a.Length; i++) for (int j = 0; j < i; j++) if (Mathf.Abs(a[i].X - a[j].X) < 130 && Mathf.Abs(a[i].Y - a[j].Y) < 46) apart = false; bool free = Array.TrueForAll(a, p => p.Y > 176 + 40 + 24 * 5 && p.Y < ui.Hud.Size.Y - 190); Ok(a.Length == 3 && apart && free, "three arrows on one side: apart, under the goals, over the frenzy", string.Join(" ", a) + " in " + ui.Hud.Size); }
             {   /* the gamepad all the way, its buttons changed, and the switches for hands and eyes */
