@@ -9,15 +9,19 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>Pictures of the effects in the REAL game, several from one run: demo/fx_game.tscn -- --scene=atomic|wreck|launcher|jet|water --pic=file.png --times=0.1,1,3 (seconds after it happens) --r=20 --hour=15.
+/// --scene=breath also accepts negative times during the charge, --sea, --calm (no flashes) and --steady (less motion).
 /// The rules play as always; only the moment is chosen.</summary>
 public partial class FxGame : Node3D
 {
     Main main; string scene, pic; float[] times; int taken, frames; bool busy; float since = -1, waited; Vehicle v; int no; Vector3 place; bool asked; Soldier man;
     public override void _Ready()
     {
-        scene = Main.Arg("scene", "atomic"); pic = Main.Arg("pic", "fx.png"); times = Main.Arg("times", "1").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); float r = Main.ArgF("r", scene.StartsWith("atomic") ? 20 : 9);
+        if (Main.Arg("calm") != null) Ui.UiSettings.Flashing = false;
+        if (Main.Arg("steady") != null) Ui.UiSettings.LessMotion = true;
+        scene = Main.Arg("scene", "atomic"); pic = Main.Arg("pic", "fx.png"); times = Main.Arg("times", "1").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); float r = Main.ArgF("r", scene == "breath" || scene.StartsWith("atomic") ? 20 : 9);
         Main.Force = new() { ["shot"] = "none", ["after"] = "0" }; var rules = scene == "duel" ? Core.Modes.Setup.Duel(7) : Core.Modes.Setup.Free(7, 0); if (scene is "duel" or "chew") Main.Force["bot"] = "1"; rules.StartR = r; if (Main.Arg("hero") is string who) rules.Hero = Enum.Parse<Species>(who, true); AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = Main.ArgF("hour", 15), Weather = Enum.Parse<Weather>(Main.Arg("weather", "clear"), true), StartR = r, Rules = rules } }); Main.Force = null; main.ByHand(); main.SetProcess(false); main.Drive = Drive;
-        var p = main.Player; if (scene is "wet" or "burst") { const float a = 3.0f; float d = main.World.Island.CoastAt(a); while (main.World.Island.HeightAt(MathF.Cos(a) * d, MathF.Sin(a) * d) > (scene == "burst" ? -Main.ArgF("deep", 5) : -1.1f) * r && d < 900) d += 0.1f * r; p.X = MathF.Cos(a) * d; p.Z = MathF.Sin(a) * d; p.Yaw = MathF.Atan2(-p.X, -p.Z); } else if (scene is "water" or "atomicsea") { float a = 1.2f, d = main.World.Island.CoastAt(a) - 0.4f * r; p.X = MathF.Cos(a) * d; p.Z = MathF.Sin(a) * d; p.Yaw = MathF.Atan2(p.X, p.Z); } else if (scene is not ("duel" or "ashore")) { p.X = 0; p.Z = scene == "tower" ? 230 : -60; p.Yaw = Main.ArgF("yaw", 0); } p.PrevX = p.X; p.PrevZ = p.Z; p.PrevYaw = p.Yaw; p.Y = p.PrevY = main.World.Island.HeightAt(p.X, p.Z);
+        if (scene == "breath") foreach (var child in main.GetChildren()) if (child is CanvasLayer layer) layer.Visible = false;
+        var p = main.Player; if (scene is "wet" or "burst") { const float a = 3.0f; float d = main.World.Island.CoastAt(a); while (main.World.Island.HeightAt(MathF.Cos(a) * d, MathF.Sin(a) * d) > (scene == "burst" ? -Main.ArgF("deep", 5) : -1.1f) * r && d < 900) d += 0.1f * r; p.X = MathF.Cos(a) * d; p.Z = MathF.Sin(a) * d; p.Yaw = MathF.Atan2(-p.X, -p.Z); } else if (scene is "water" or "atomicsea" || scene == "breath" && Main.Arg("sea") != null) { float a = 1.2f, d = main.World.Island.CoastAt(a) - 0.4f * r; p.X = MathF.Cos(a) * d; p.Z = MathF.Sin(a) * d; p.Yaw = MathF.Atan2(p.X, p.Z); } else if (scene is not ("duel" or "ashore")) { p.X = 0; p.Z = scene == "tower" ? 230 : -60; p.Yaw = Main.ArgF("yaw", 0); } p.PrevX = p.X; p.PrevZ = p.Z; p.PrevYaw = p.Yaw; p.Y = p.PrevY = main.World.Island.HeightAt(p.X, p.Z);
     }
     void Drive()
     {
@@ -25,7 +29,7 @@ public partial class FxGame : Node3D
         if (scene == "ashore") { if (!asked) { asked = true; main.Enter(); } return; }
         if (scene == "chew") return;
         var p = main.Player; if (GetViewport().GetCamera3D() is ChaseCamera c) { c.Yaw = p.Yaw + Main.ArgF("turn", 0.18f); c.Pitch = Main.ArgF("pitch", 0.12f); } p.In = default; p.In.AimYaw = p.Yaw; if (main.World.Match.Brawl is not Brawl b || b[p.Id] is not { } f) return;
-        if ((scene is "atomic" or "atomicsea") && main.World.Time > 0.5f) { p.Powers.SetLevel(Power.Atomic, 3); p.In.AimPitch = Main.ArgF("rise", -0.10f); if (!asked) p.In.Atomic = asked = true; }
+        if ((scene is "atomic" or "atomicsea" or "breath") && main.World.Time > 0.5f) { p.Powers.SetLevel(Power.Atomic, 3); p.In.AimPitch = Main.ArgF("rise", -0.10f); if (!asked) p.In.Atomic = asked = true; }
         if (scene == "flesh" && main.World.Time > 0.6f && !asked) { asked = true; float size = 0.17f * p.R; typeof(Brawl).GetMethod("Drop", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(b, new object[] { p, Growth.MassOf(size) * 7, 7 }); main.World.Emit(EventKind.Tear, p.X, p.ChestY, p.Z, p.R, p.Id, p.Id); }   // what a rival's jaws would do
         if (Main.Arg("columns") == "0") main.Effects.Columns = false;
         if (scene == "tower" && main.World.Time > cutAt && mass == null) { Fell(cut++); cutAt = main.World.Time + 1.5f; }
@@ -70,6 +74,7 @@ public partial class FxGame : Node3D
     }
     public override void _Process(double delta)
     {
+        if (scene == "breath") { if (!busy && !main.Loading) Breath(); return; }
         if (busy) return; if (frames++ < 3) { main._Process(1 / 60.0); return; } const float dt = 1 / 30f;
         if (since < 0) { for (int i = 0; i < 40; i++) { main._Process(dt); waited += dt; if (Ready1()) { since = 0; GD.Print($"READY {scene} after {waited:F1} s"); break; } } if (waited > (scene == "duel" ? 400 : 90)) { GD.Print($"ERROR {scene} did not happen in {waited:F0} s"); busy = true; QuitGuard.Now(GetTree()); } if (since < 0) return; }
         while (since < times[taken]) { main._Process(dt); since += dt; if (since > times[taken] - 6 && (scene is "town" or "tower")) { View(); main.Again(); } /* the smoke is held within its limit for the camera that looks: let that be this one */ } View(); main.Again(); busy = true; Take();
@@ -90,9 +95,34 @@ public partial class FxGame : Node3D
         else if (scene == "water") { float q = p.Yaw + 0.9f; var o = me + new Vector3(MathF.Sin(p.Yaw), 0.6f, MathF.Cos(p.Yaw)) * 2 * p.R; cam.LookAtFromPosition(o + new Vector3(-MathF.Sin(q) * 7 * p.R, 2.2f * p.R, -MathF.Cos(q) * 7 * p.R), o); }
         else if (Main.Arg("wide") != null) { var o = me + new Vector3(MathF.Sin(p.Yaw), 0.35f, MathF.Cos(p.Yaw)) * 9 * p.R; float q = (scene == "town" ? 0 : p.Yaw) + Main.ArgF("side", 0.6f), c = Main.ArgF("wide", 24) * p.R; if (scene == "town") o = me + new Vector3(0, 0.6f, Main.ArgF("ahead", 5)) * p.R; cam.LookAtFromPosition(o + new Vector3(-MathF.Sin(q) * c, Main.ArgF("high", 0.3f) * c, -MathF.Cos(q) * c), o + Vector3.Up * 3 * p.R); }
     }
+    // Read the attack clock directly so slow frames and variable charge lengths do not shift the release.
+    bool released;
+    void Breath()
+    {
+        var actor = main.Player;
+        var fighter = ((Brawl)main.World.Match.Brawl)[actor.Id];
+        for (int step = 0; step < 6; step++)
+        {
+            main._Process(World.Dt);
+            float age = main.Effects.SinceBlast;
+            if (age < 0.05f) released = true;
+            if (released) since = age - World.Dt;
+            else if (fighter.Charge >= 0) since = fighter.Charge - Tuning.AtomicCharge(actor.R);
+            else if (main.World.Time < 8) continue;
+            else { GD.PushError("Atomic Breath failed to charge"); busy = true; QuitGuard.Now(GetTree(), 1); return; }
+            if (since + 0.001f >= times[taken]) { busy = true; Take(); return; }
+        }
+    }
     async void Take()
     {
-        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); string f = pic.Replace(".png", $"_{taken}.png"); GetViewport().GetTexture().GetImage().SavePng(f); var fx = main.Effects;
+        if (scene == "breath" && taken == 0) await Look.Settled(this);
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        string f = pic.Replace(".png", $"_{taken}.png");
+        using var image = GetViewport().GetTexture().GetImage();
+        var result = image.SavePng(f);
+        if (result != Error.Ok) { GD.PushError($"Saving {f} failed with {result}"); QuitGuard.Now(GetTree(), 1); return; }
+        var fx = main.Effects;
+        if (scene == "breath") GD.Print(FormattableString.Invariant($"BREATH {taken} at {since:F3} s, programs {Look.Compiled()}, draw {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsDraw)}"));
         GD.Print($"SHOT {f} {since:F2} s after; puffs {fx.Puffs.Count} ({fx.Puffs.Hidden} left out) in {fx.Puffs.Layers:F2} layers, dropped {fx.Puffs.Dropped}, sparks {fx.Sparks.Count}, pieces {fx.Chunks.Count}, fires {fx.Fires}, crept {fx.Crept}, columns {fx.Pillars}, falls {fx.Topples}, front {fx.Rollers}, panes {fx.Panes}, bites {fx.Chews}, wet {fx.WetOf(main.Body)}, prints {fx.WetPrints}, effects {fx.CpuMs:F2} ms on one core"); busy = false; if (++taken >= times.Length) { busy = true; QuitGuard.Now(GetTree()); }
     }
 }
