@@ -79,6 +79,7 @@ public partial class KaijuView : Node3D
     public override void _ExitTree() => live.Remove(this);
     /// <summary>It is to be seen: it lives, or is still on its way down the throat of the one that swallowed it (core/Body/Mover.Devour.cs).</summary>
     public bool Shows { get { if (m.Alive) { goneBy = null; return true; } if (goneBy == null) return false; if (IsInstanceValid(goneBy) && goneBy.m.Alive && goneBy.Mover is { } by && by.Dines(Mover)) return true; goneBy = null; return false; } }
+    public Monster Who => m;
     KaijuView goneBy; static KaijuView ViewOf(Monster who) { foreach (var o in live) if (o.m == who) return o; return null; }
     /// <summary>Whoever is swallowed at once by the rules goes down in the picture all the same.</summary>
     public static void Gone(System.Collections.Generic.List<SimEvent> events, World w)

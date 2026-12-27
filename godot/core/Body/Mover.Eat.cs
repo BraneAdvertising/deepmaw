@@ -45,7 +45,7 @@ public sealed partial class Mover
     }
     void Feed(Monster m, Fighter f, float r, float slow, float dt)
     {
-        Span<float> had = stackalloc float[Shares], now = stackalloc float[Shares]; Wishes(had, false); for (int i = Acts1; i < Shares; i++) had[i] = 0; int lead = leadNo; Fed(m, f, r, slow, dt); { int n = Lead(); leadNo = n < 0 ? -1 : morsels[n].No; }
+        if (Ruled) { Fed(m, f, r, slow, dt); return; } Span<float> had = stackalloc float[Shares], now = stackalloc float[Shares]; Wishes(had, false); for (int i = Acts1; i < Shares; i++) had[i] = 0; int lead = leadNo; Fed(m, f, r, slow, dt); { int n = Lead(); leadNo = n < 0 ? -1 : morsels[n].No; }
         /* another meal has the head from here on, or one was broken off: from the pose it is in, not from the start */
         Wishes(now, false); for (int i = 0; i < Shares; i++) now[i] -= had[i]; if (fresh) { offT = 9; Array.Clear(late); } else if (lead != leadNo || cutover) { for (int i = 0; i < Shares; i++) late[i] = fedWas[i] - now[i]; offT = 0; }
         cutover = false; offT += dt * slow / 0.42f; float k = 1 - Num.Smooth(0, 1, offT); for (int i = 0; i < Shares; i++) { fedWas[i] = now[i] += k * late[i]; now[i] += had[i]; } Wishes(now, true);
@@ -94,6 +94,15 @@ public sealed partial class Mover
         if (n >= 0 && (share > MathF.Max(0.2f, 1.6f * first) || share > 0.5f)) { morsels[n].Rush = true; Leads(big); return; }   /* a car is not left out for the crumb before it: at R 8 no big meal was seen in a street full of people */
         if (n >= 0 && morsels[n].T > gulp + 0.001f) return;   /* it swallows just now */ snapT = 0; snapMany = 0; snapAt = default; Begun++; Join(0);
     }
+    /// <summary>The body the rules measure by (Outline.cs: it breaks houses) eats as it always did, or every match would go another way (godot/test/same).</summary>
+    bool Ruled => Bare || !Looms;
+    void OneByOne(Monster m, Fighter f, float r, float slow, bool busy, float dt)
+    {
+        float whole = LongOf; for (int i = Morsels - 1; i >= 0; i--) { ref var o = ref morsels[i]; o.Rush |= busy; o.T += dt * slow * (o.Rush ? 2.6f : 1); if (o.T >= whole) Off(i); } if (m.Meals == meals) return;
+        meals = m.Meals; ref readonly var a = ref m.Ate; float q = a.Size / r; int last = Lead(); if (busy || q is < 0.06f or > 1.3f || Morsels >= 3 || last >= 0 && morsels[last].T <= 0.45f * whole && q <= 1.6f * morsels[last].Share) return;
+        for (int i = 0; i < Morsels; i++) morsels[i].Rush = true; var p = ToModel(new(a.X, a.Y, a.Z)); float side = MathF.Abs(p.X) < 0.5f ? Free : p.X; if (f != null && !f.Parts.ArmLeft(side > 0)) side = -side; var from = new Vector3(a.X, a.Y + 0.6f * a.Size, a.Z);
+        morsels[Morsels++] = new Morsel { Food = a.Food, Kind = a.Kind, Size = a.Size, Yaw = a.Yaw, Share = q, From = from, Left = 1, Side = side > 0 ? 1 : -1, Both = q > 0.45f || Species == Species.Skritch, Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, a.Yaw), At = from };
+    }
     void Join(float t) { Vector3 sum = snapAt * snapMany; for (int i = 0; i < Morsels; i++) { ref var o = ref morsels[i]; if (!o.Waits) continue; o.Waits = false; o.Joined = true; o.T = t; sum += o.From; snapMany++; pile = MathF.Min(0.5f, MathF.Max(pile, o.Share) + 0.03f); } if (snapMany > 0) snapAt = sum / snapMany; }
     /// <summary>A short snap over whatever the head does: down to it, the jaws meet, up again; for several a sweep with the mouth open.</summary>
     void SnapUp()
@@ -104,7 +113,7 @@ public sealed partial class Mover
     void Fed(Monster m, Fighter f, float r, float slow, float dt)
     {
         if (fresh || meals < 0) { meals = m.Meals; Morsels = 0; snapT = 9; }
-        bool busy = lying > 0 || roarT >= 0 || m.Air || dine != null || f != null && (f.Attack != Attack.None || f.RayTime > 0 || f.Holder >= 0 || f.Stun > 0 || f.Braced || f.SweepT >= 0 || f.Down > 0); float whole = LongOf; Nip(busy, slow, dt); Course(m, f, r, slow, busy, dt); SnapUp();
+        bool busy = lying > 0 || roarT >= 0 || m.Air || dine != null || f != null && (f.Attack != Attack.None || f.RayTime > 0 || f.Holder >= 0 || f.Stun > 0 || f.Braced || f.SweepT >= 0 || f.Down > 0); float whole = LongOf; Nip(busy, slow, dt); if (Ruled) OneByOne(m, f, r, slow, busy, dt); else { Course(m, f, r, slow, busy, dt); SnapUp(); }
         int n = Lead(); eat = Num.Damp(eat, n >= 0 && !busy ? 1 : 0, 16 * slow, dt); Grinding = 0; lash = sat = 0; washes = lifted = default; if (n < 0 || eat < 0.01f) return;
         ref var e = ref morsels[n]; float t = e.T, w = eat * Math.Clamp(e.Share / 0.3f, 0.4f, 1) * (1 - 0.6f * Swim), k = eat; var to = ToModel(e.From); float low = Num.Clamp01((1.7f - to.Y) / 1.6f) * (1 - Swim), aside = Math.Clamp(MathF.Atan2(to.X, MathF.Max(0.4f, to.Z - Pose.P[Rig.Neck1].Z)), -0.6f, 0.6f); var (has, there) = When;
         float down = Num.Smooth(0, 0.8f * has, t) * (1 - Num.Smooth(has, there, t)), lift = Num.Smooth(has, there, t), off = 1 - Num.Smooth(whole - 0.35f, whole, t);
@@ -148,7 +157,7 @@ public sealed partial class Mover
     /// <summary>Counts the swallows of something one can see; what it was: something of it falls from the lips (game/Fx).</summary>
     public int Downs { get; private set; } public byte GulpKind { get; private set; }
     /// <summary>The one the pose belongs to: neither waiting nor snapped up; before those that are only bolted down.</summary>
-    int Lead() { int n = -1; for (int i = 0; i < Morsels; i++) { ref var o = ref morsels[i]; if (!o.Waits && !o.Joined && (n < 0 || (o.Rush == morsels[n].Rush ? o.T < morsels[n].T : morsels[n].Rush))) n = i; } return n; }
+    int Lead() { int n = -1; for (int i = 0; i < Morsels; i++) { ref var o = ref morsels[i]; if (!o.Waits && !o.Joined && (n < 0 || (Ruled || o.Rush == morsels[n].Rush ? o.T < morsels[n].T : morsels[n].Rush))) n = i; } return n; }
     void Hands(ref Morsel e, float t, float lift, float k, float curl)
     {
         k *= Num.Smooth(0, 0.12f, t) * (1 - Swim) /* a swimmer needs its arms and eats with its jaws */; if (k < 0.01f) return; if (e.Both || e.Side > 0) { act.HandLeft = k; act.FreeLeft = MathF.Max(act.FreeLeft, k); } if (e.Both || e.Side < 0) { act.HandRight = k; act.FreeRight = MathF.Max(act.FreeRight, k); } handLift = lift; handTurn = curl; handTo = ToModel(e.From);
