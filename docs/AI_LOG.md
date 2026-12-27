@@ -10509,3 +10509,15 @@ The branch did not exist on the server; it begins at 6aa0b768 (h33/join9).
 - Pictures: docs/art/port/v13_whales_1000ft.jpg (R 133), v13_gormaul_swims.png (R 100, side and front).
 - Not verified: a real graphics card or a played match; a whale's jump and the foam of a shoal in motion; the drawn bed for a diver over the canyon; GORMAUL fighting or turning in the water on film; the package was not built.
 - Open: shoals are hard to see from far off, there is only foam. A giant of R 500 to 2,500 now swims over the basins of the first sea where he used to wade.
+
+## 2026-12-27 06:39 UTC: version 13 tested, packed and uploaded (code 84289c12 = port/next; tests up to this commit on h33/join9)
+
+- **Goal:** the owner's 30 notes on version 12 (docs/FEEDBACK37.md). All six v13 sessions are in, including the late commits of beam (breath in space) and sea (the old bull whale is 60 m at most and hunts nobody above R 9.5).
+- **Uploaded 05:29 UTC** to itch.io, version 13: `windows-setup` (387,287,952 bytes, setup check passed: 71 files the same) and `mac-universal`. Both are visible.
+- **Gate:** sound 34, same 26, city 51, core 1141, net houses 74 PASS, 0 FAIL. **Starts of the package:** title 6 of 6, Free Play 12 of 12, Survival 3 of 3.
+- **Long tests:** story 80, fight 110, scale 28, modes 150, two-player pages 23, perf 18 PASS, 0 FAIL; packed self-test PASS; programs High 60 s PASS. net_test 925 PASS, **12 FAIL**, all in the online Maker rounds.
+- **Those 12 were the test:** rounds of 100 s, while the monster now comes ashore small and nobody is hunted for 75 s; the test's makers build only when it is near. With 260 s (and seed 6 for four players: with seed 5 all are caught before anybody sees it coming) cage 1, mm 8, mb 8, bm 8, mmbm 9 PASS, 0 FAIL. The large correction of 142.8 m seen there is a trip through a manhole.
+- **Found: the package was never tested with the story.** `--mode=story` is no mode of the game and silently opened Free Play; so the "13 chapters" and "story" starts of version 12 and before, and "packed game plays: story", proved nothing. Now `--story=<id>`, and the chapter's own number must be in the log (hammer.sh, game.sh). Repeated on version 13: 13 of 13 chapters started, 0 errors, about 45 s each; 3 of 3 repeated starts; pictures of chapters 1 and 7 from the package looked at. The rules tests of the story were not touched by this.
+- mixer.sh said OK when no start had run (wrong EXE): now a FAIL.
+- **Not verified:** a real graphics card, a real Mac, Windows itself, the interface self-test (UiDemo) on its own, chapters played through in the package, the repaired game.sh line as a whole. The owner's freeze ("fire engine with rockets") and the complete loss of sound were never reproduced.
+- **Open:** an unknown `--mode` should be refused aloud; MakeTest workshop: build time of new animals over its budget (319 to 806 ms against 50) under load.
