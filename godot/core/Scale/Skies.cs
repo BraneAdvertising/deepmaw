@@ -67,6 +67,13 @@ public sealed class Skies
 
     /// <summary>Is it one of the bodies of space? Which one: index in Orbs, or -1.</summary>
     public int Of(int foodIndex) => foodIndex >= first && foodIndex < first + Orbs.Count ? foodIndex - first : -1;
+    /// <summary>The top of the Earth beneath a body in space, until the Earth is swallowed.</summary>
+    public float Surface(float x, float z)
+    {
+        float dx = x - TopX, dz = z - TopZ, y2 = Isles.EarthR * Isles.EarthR - dx * dx - dz * dz;
+        return food.Alive[Earth] && y2 >= 0 ? MathF.Sqrt(y2) - Isles.EarthR : float.NegativeInfinity;
+    }
+
     /// <summary>The bodies that have a name, the Moon to the Sun: index in Orbs.</summary>
     public const int NamedFrom = 1, NamedTo = 11;
     public static string NameOf(Orb o) => o.Kind switch { OrbKind.Moon => "The Moon", OrbKind.Sun => "The Sun", OrbKind.Earth => "The Earth", _ => o.Form switch { 0 => "Mercury", 1 => "Venus", 2 => "Mars", 3 => "Jupiter", 4 => "Saturn", 5 => "Uranus", 6 => "Neptune", _ => "Pluto" } };

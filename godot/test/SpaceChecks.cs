@@ -1,0 +1,56 @@
+using System;
+using Deepmaw.Core;
+using static Deepmaw.Tests.T;
+
+namespace Deepmaw.Tests;
+
+static class SpaceChecks
+{
+    public static void Run()
+    {
+        var w = new World(5);
+        w.Isles = new Isles(w, true);
+        var sky = w.Isles.Skies;
+        var m = w.Add(new Monster(Species.Abyssal, 3e6f, 1e6f, 0.99f * Skies.Leaves));
+        m.In.Down = true;
+        w.Step();
+        bool started = !sky.Out;
+        m.R = 1.01f * Skies.Leaves;
+        m.Mass = Growth.MassOf(m.R);
+        for (int i = 0; i < 240; i++) w.Step();
+        Check("Holding dive through departure keeps the monster above Earth",
+            started && sky.Out && w.Food.Alive[sky.Earth] && !m.Hidden && MathF.Abs(m.Y) < 0.01f * m.R,
+            $"height {m.Y / m.R:F3} R, hidden {m.Hidden}");
+        m.R = 5.2e6f;
+        m.Mass = Growth.MassOf(m.R);
+        for (int i = 0; i < 120; i++) w.Step();
+        Check("After swallowing Earth the monster can descend through its old position",
+            !w.Food.Alive[sky.Earth] && !m.Hidden && m.Y < -0.5f * m.R,
+            $"height {m.Y / m.R:F2} R, hidden {m.Hidden}");
+
+        // Use the same movement as the game and client prediction, without eating along the way.
+        foreach (float r in new[] { 2e6f, 3e8f })
+        foreach (bool down in new[] { true, false })
+        {
+            var p = new Monster(Species.Deepmaw, sky.TopX + 3 * Isles.EarthR, sky.TopZ, r);
+            w.Events.Clear();
+            p.In.Down = down;
+            p.In.Jump = !down;
+            float far = 0, step = 0;
+            bool visible = true;
+            for (int i = 0; i < 480; i++)
+            {
+                if (i == 240) p.In = default;
+                float y = p.Y;
+                p.Move(w, World.Dt);
+                visible &= !p.Hidden && !p.Air && p.Sunk == 0;
+                far = MathF.Max(far, (down ? -p.Y : p.Y) / r);
+                step = MathF.Max(step, MathF.Abs(p.Y - y) / r);
+            }
+            int events = w.Events.FindAll(e => e.Kind is EventKind.Jump or EventKind.Land or EventKind.Splash).Count;
+            Check($"Space {(down ? "dive" : "jump")} at R {r:E0} drifts and settles without a splash",
+                visible && events == 0 && far > 0.5f && far <= 3.1f && step < 0.06f && MathF.Abs(p.Y) < 0.15f * r,
+                $"travel {far:F2} R, released {p.Y / r:F3} R, biggest step {step:F3} R, events {events}");
+        }
+    }
+}

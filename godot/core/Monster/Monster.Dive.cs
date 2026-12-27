@@ -20,6 +20,19 @@ public sealed partial class Monster
     public float Burst;
     float crash;   // how hard it came down on the water in this step, in leaps
 
+    /// <summary>In space the two keys steer up and down. Letting go brings the monster back to the plane of the planets.</summary>
+    void Drift(Skies sky, float dt)
+    {
+        float target = RootedFor > 0 || Downed > 0 ? 0 : In.Down ? -3 * R : In.Jump ? 3 * R : 0;
+        float pace = 0.8f * Growth.Speed(R);
+        float speed = Math.Clamp(1.6f * (MathF.Max(target, sky.Surface(X, Z)) - Y), -pace, pace);
+        Vy = Num.Damp(Vy, speed, 4, dt);
+        Y += Vy * dt;
+        Air = false;
+        Burst = Sunk = crash = 0;
+        Depth = 1.3f * R; // Keep the swimming pose and suppress footfalls.
+    }
+
     /// <summary>One step of a body that is under water or on its way there. top: where it floats, bed: where it stands.</summary>
     void Dive(World w, float top, float bed, float dt)
     {
