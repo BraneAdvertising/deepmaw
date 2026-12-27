@@ -29,7 +29,11 @@ public partial class SpaceDemo : Node3D
                     AddChild(main);
                     main.ByHand();
                     main.SetProcess(false);
-                    foreach (var child in main.GetChildren()) if (child is CanvasLayer layer) layer.Visible = false;
+                    foreach (var child in main.GetChildren())
+                    {
+                        if (child is CanvasLayer layer) layer.Visible = false;
+                        if (child is IslesView isles) sky = isles.Skies;
+                    }
                     match = main.World.Match;
                     main.Drive = () =>
                     {
@@ -37,14 +41,16 @@ public partial class SpaceDemo : Node3D
                         if (main.World.Time >= 1.5f && match.Finale == null) match.TellFinale(main.Player, 0);
                     };
                     advance = () => main._Process(1 / 60.0);
+                    // Manual capture skips Main.Warm. Submit the same materials before the first shot.
+                    sky.Warming = true;
+                    advance();
                 }
             }
             finally { Main.Force = saved; }
-            if (sky == null) advance();
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             await Look.Built(this);
             await Look.Settled(this);
-            if (sky != null) sky.Warming = false;
+            sky.Warming = false;
             busy = false;
             return;
         }
