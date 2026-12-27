@@ -272,16 +272,12 @@ public partial class Fx : Node3D
             if (!m.Alive || id >= available || fights[m.Id] is not { } a || !a.Beam.Lit || a.Beam.Length < 0.1f) continue; ref var q = ref a.Beam; float back = 1 - blend; var o = new Vector3(q.X - (m.X - m.PrevX) * back, q.Y - (m.Y - m.PrevY) * back, q.Z - (m.Z - m.PrevZ) * back); var d = new Vector3(q.ToX - q.X, q.ToY - q.Y, q.ToZ - q.Z) / q.Length;
             float g = w.Island.HeightAt(q.ToX, q.ToZ); var hit = q.Hit >= 0 ? RayHit.Body : q.Wall ? RayHit.Wall : q.ToY < MathF.Max(0, g) + 0.8f ? (g < -0.1f ? RayHit.Sea : RayHit.Ground) : RayHit.None;
             var n = hit is RayHit.Ground or RayHit.Sea ? Vector3.Up : hit == RayHit.Wall ? (MathF.Abs(d.X) > MathF.Abs(d.Z) ? new Vector3(-MathF.Sign(d.X), 0, 0) : new Vector3(0, 0, -MathF.Sign(d.Z))) : -d;   // the town stands square to the compass
-            float length = q.Length;
-            if (m.Species == Species.Abyssal)
-            {
-                var end = o + d * length;
-                o = KaijuView.BreathOrigin(m, o);
-                length = o.DistanceTo(end);
-                if (length < 0.001f) continue;
-                d = (end - o) / length;
-            }
-            RayAt(id++, o, d, length, m.R, q.Level, m.Species, hit, n, dt);
+            // Keep the interpolated hit point even when a crouching jaw is far below the simulation's ray.
+            var end = o + d * q.Length;
+            var mouth = KaijuView.BreathOrigin(m, o);
+            float length = mouth.DistanceTo(end);
+            if (length < 0.001f) continue;
+            RayAt(id++, mouth, (end - mouth) / length, length, m.R, q.Level, m.Species, hit, n, dt);
         }
     }
     /// <summary>The colour each monster breathes (web: glowHex in js/species).</summary>

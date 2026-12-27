@@ -1,7 +1,7 @@
-"""Check Atomic Breath at continent scale with a built Godot .NET project and FFmpeg.
+"""Check Atomic Breath and heat-ray alignment with a built Godot .NET project and FFmpeg.
 
 GODOT=/path/to/Godot python3 tools/test/atomic_breath.py
-For saved --scene=breath captures use --frames DIR --log FILE --mode normal|calm|steady.
+For saved captures use --frames DIR --log FILE --mode normal|calm|steady|ray.
 """
 
 import argparse
@@ -14,7 +14,19 @@ from tempfile import TemporaryDirectory
 from space_finale import ROOT, check
 
 TIMES = (-2.3, -0.2, 0.067, 0.25, 0.6, 1.3, 1.7, 5, 20.7)
-MODES = {"normal": [], "calm": ["--calm"], "steady": ["--steady"]}
+MODES = {
+    "normal": [],
+    "calm": ["--calm"],
+    "steady": ["--steady"],
+    "ray": [
+        "--scene=water",
+        "--hero=Skritch",
+        "--r=22",
+        "--turn=0.47",
+        "--calm",
+        "--times=0.35,1",
+    ],
+}
 
 
 def pixels(frame):
@@ -42,8 +54,23 @@ def brightness(rgb):
 
 
 def verify(folder, log, mode):
-    print(f"Atomic Breath ({mode})")
+    print("Heat ray (Skritch)" if mode == "ray" else f"Atomic Breath ({mode})")
     check("ERROR:" not in log and "Exception" not in log, "no engine or shader errors")
+    if mode == "ray":
+        # The simulated source is well above Skritch's crouching head. Look for
+        # the green stroke just in front of the jaw, before it forks over the water.
+        shots = re.findall(r"SHOT .*f_(\d+)\.png ([\d.]+) s after", log)
+        for t in (0.35, 1):
+            index = next((i for i, time in shots if abs(float(time) - t) < 0.035), None)
+            if index is None:
+                raise SystemExit(f"FAIL  missing heat-ray frame at {t} s")
+            light = sum(
+                g > 205 and r > 160 and g > b + 34
+                for i, (r, g, b) in enumerate(pixels(folder / f"f_{index}.png"))
+                if 55 <= i % 128 <= 63 and 43 <= i // 128 <= 50
+            )
+            check(light > 6, f"light at Skritch's jaw at {t} s")
+        return
     shots = re.findall(r"BREATH (\d+) at ([-\d.]+) s, programs (\d+), draw (\d+)", log)
     frames = {}
     for t in TIMES:
@@ -75,6 +102,19 @@ def verify(folder, log, mode):
         return sum(b > 200 and g > 175 and b > r * 1.13 for r, g, b in frames[t])
 
     check(cyan(0.6) > cyan(1.7) + 60, "visible cyan beam recedes after firing")
+    # Sample between the jaw and the cloud. A blown-out ray turns the entire
+    # patch white. With a fixed camera the head stays in front of this patch.
+    shaft = [
+        rgb
+        for i, rgb in enumerate(frames[0.6])
+        if 46 < i % 128 < 58 and 29 < i // 128 < 44
+    ]
+    core = sum(min(rgb) > 212 for rgb in shaft)
+    edge = sum(b > 170 and b > r + 90 and b > g + 28 for r, g, b in shaft)
+    if mode == "steady":
+        check(core < 8, "reduced motion leaves the camera behind the hero")
+    else:
+        check(core > 8 and edge > 6, "shoulder view shows a white core with blue edges")
     check(
         sum(r > 170 and r > g * 1.13 and r > b * 1.35 for r, g, b in frames[1.3]) > 35,
         "a hot impact remains when the beam ends",
@@ -102,8 +142,6 @@ def run(mode):
             "640x360",
             "res://demo/fx_game.tscn",
             "--",
-            "--scene=breath",
-            "--r=100000",
             "--quality=low",
             "--noreef",
             "--nolife",
@@ -111,9 +149,14 @@ def run(mode):
             "--norehearsal",
             "--size=640x360",
             f"--pic={folder}/f.png",
-            "--times=" + ",".join(map(str, TIMES)),
             *MODES[mode],
         ]
+        if mode != "ray":
+            command += [
+                "--scene=breath",
+                "--r=100000",
+                "--times=" + ",".join(map(str, TIMES)),
+            ]
         log = subprocess.check_output(
             command, stderr=subprocess.STDOUT, text=True, timeout=240
         )
