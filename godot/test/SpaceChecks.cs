@@ -1,12 +1,42 @@
 using System;
 using Deepmaw.Core;
 using Deepmaw.Core.Play;
+using Deepmaw.Core.Progress;
+using Deepmaw.Core.Story;
 using static Deepmaw.Tests.T;
 
 namespace Deepmaw.Tests;
 
 static class SpaceChecks
 {
+    static void SolarFeast()
+    {
+        var w = new World(7);
+        var story = new StoryRun(w, StoryMap.Find("solar"), new Profile { SeenIntro = true }, null, scenes: false);
+        var chapter = story.Heavens;
+        var orbs = w.Isles.Skies.Orbs;
+        int Planet(int form) => orbs.Find(o => o.Kind == OrbKind.Planet && o.Form == form).Food;
+        string line = "";
+        chapter.Said += text => line = text;
+        chapter.Ate(Planet(0), false);
+        Check("A rival's planet gives no chapter credit or caption", chapter.Planets == 0 && line == "", line);
+
+        chapter.Ate(Planet(4), true);
+        string saturn = line;
+        chapter.Ate(Planet(3), true);
+        string jupiter = line;
+        chapter.Ate(Planet(2), true);
+        Check("Solar Feast describes Saturn, Jupiter and Mars in the order eaten",
+            chapter.Planets == 3 && saturn.Contains("rings first") && jupiter.Contains("mostly gas") && line.Contains("red planet"),
+            $"{chapter.Planets} planets. {saturn} {jupiter} {line}");
+
+        chapter.Ate(orbs.Find(o => o.Kind == OrbKind.Sun).Food, true);
+        line = "";
+        chapter.Ate(Planet(1), true);
+        Check("The chapter stops directing the player to a swallowed Sun",
+            chapter.SunEaten && chapter.Planets == 4 && !line.Contains("Sun"), line);
+    }
+
     static void Directions(World w, Monster m)
     {
         var sky = w.Isles.Skies;
@@ -88,5 +118,6 @@ static class SpaceChecks
                 $"travel {far:F2} R, released {p.Y / r:F3} R, biggest step {step:F3} R, events {events}");
         }
         Directions(w, m);
+        SolarFeast();
     }
 }
