@@ -113,7 +113,8 @@ public partial class Main : Node3D
             if (star != Player) { camera.Yaw = star.Yaw; camera.Over(star); }
         }
         closing += dt; if (closing - dt < 0.9 && closing >= 0.9) { bool won = M.Ending != Core.Modes.Ending.Lost; if (camera.Who == Player) hero.Finale(won); else foreach (var (m, v) in others) if (m == camera.Who) { v.Cried = q => sound?.Roar(q); v.Finale(true); } }
-        return closing < 3.6 && !(closing > 0.8 && (Input.IsActionJustPressed("ui_accept") || Input.IsActionJustPressed("jump")));
+        // The star ending has already faded to black by the time the match closes.
+        return closing < (M.Finale != null ? 0.1 : 3.6) && !(closing > 0.8 && (Input.IsActionJustPressed("ui_accept") || Input.IsActionJustPressed("jump")));
     }
     void Play(double delta)
     {
