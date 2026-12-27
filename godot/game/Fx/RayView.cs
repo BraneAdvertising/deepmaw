@@ -18,7 +18,28 @@ public partial class RayView : Node3D
         AddChild(part = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(4.4f, 4.4f, 1) }, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false });
         AddChild(near = new OmniLight3D { LightVolumetricFogEnergy = 0, LightEnergy = 0, OmniAttenuation = 1.4f, Visible = false }); AddChild(far = new OmniLight3D { LightVolumetricFogEnergy = 0, LightEnergy = 0, OmniAttenuation = 1.4f, Visible = false });
     }
-    public void Set(Vector3 origin, Vector3 direction, float len, float rad, int level, Color colour, Species who) { kind = (int)who; from = origin; dir = direction; length = len; radius = rad; lev = level; hue = colour; Wanted = true; }
+    // The loading tour draws at zero elapsed time. Set a visible strength explicitly so
+    // the ray shader is exercised before combat, even with the game clock paused.
+    public void Warm(Vector3 p, Vector3 look)
+    {
+        from = p; dir = look; length = 0.002f; radius = 0.0002f;
+        on = 0.02f; hue = Colors.Black; Wanted = true;
+    }
+    public void Set(Vector3 origin, Vector3 direction, float len, float rad, int level, Color colour, Species who)
+    {
+        if (Ball.K > 0 && Ball.Top == null)
+        {
+            // Join the same two points the camera sees on the curved surface.
+            var end = Ball.Of(origin + direction * len);
+            origin = Ball.Of(origin);
+            var path = end - origin;
+            len = path.Length();
+            if (len < 0.001f) return;
+            direction = path / len;
+        }
+        kind = (int)who; from = origin; dir = direction; length = len;
+        radius = rad; lev = level; hue = colour; Wanted = true;
+    }
     public void Draw(float dt)
     {
         t = (t + dt) % 600; on = Num.Damp(on, Wanted ? 1 : 0, Wanted ? 30 : 22, dt); bool show = on > 0.01f; Wanted = false; part.Visible = near.Visible = far.Visible = show; if (!show) return;

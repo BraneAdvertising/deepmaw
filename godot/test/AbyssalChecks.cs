@@ -77,8 +77,8 @@ static class AbyssalChecks
                 m.In = new Command { Atomic = true };
                 float highest = 0;
                 int blast = -1;
-                float release = 0;
-                for (int i = 0; i < 240; i++)
+                float release = 0, lastLight = 0;
+                for (int i = 0; i < 300; i++)
                 {
                     w.Events.Clear();
                     w.Step();
@@ -86,7 +86,10 @@ static class AbyssalChecks
                     highest = MathF.Max(highest, mover.Pose.P[rig.Tail[^1]].Y);
                     if (w.Events.Any(e => e.Kind == EventKind.Blast)) blast = i;
                     if (blast >= 0 && i == blast + 15) release = mover.Charge;
+                    if (blast >= 0 && i == blast + 60) lastLight = mover.Charge;
                 }
+                Check("Abyssal: the mouth stays lit through the last part of the beam",
+                    blast >= 0 && lastLight > 0.9f, $"charge at one second={lastLight:F2}");
                 Check("Abyssal: tail coils above the back and releases after atomic breath",
                     blast >= 0 && release > 0.9f && highest > 2 && mover.Pose.P[rig.Tail[^1]].Y < 1.5f && mover.Charge < 0.05f,
                     $"blast step={blast}, charge during release={release:F2}, tail peak={highest:F2}, rest={mover.Pose.P[rig.Tail[^1]].Y:F2}");

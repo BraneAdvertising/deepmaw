@@ -98,11 +98,7 @@ public sealed partial class Mover
     void BraceAbyssal(Fighter f, float r, float dt)
     {
         float duration = Tuning.AtomicCharge(r), u = Num.Clamp01(f.Charge / duration);
-        // Only a successful release spends the power. Hold the mouth open while the ray is visible.
-        var powers = f.M.Powers;
-        float left = powers.Cooldown(Power.Atomic);
-        firing = left > 0 && powers.CooldownMax(Power.Atomic) - left <
-            Tuning.AtomicStroke(Tuning.AtomicRadius(r, powers.Level(Power.Atomic)));
+        firing = Tuning.ReleasingAtomic(f.M.Powers);
         if (firing) u = 1;
         brace = Num.Damp(brace, Num.Smooth(0, 0.42f, u), u > 0 ? 16 : 7, dt);
         coil = Num.Damp(coil, brace * (1 - Swim), u > 0 ? 9 : 3.8f, dt);

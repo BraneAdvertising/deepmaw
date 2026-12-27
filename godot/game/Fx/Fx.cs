@@ -38,6 +38,7 @@ public partial class Fx : Node3D
     {
         AddChild(Puffs); AddChild(Sparks); AddChild(Chunks); for (int i = 0; i < rays.Length; i++) AddChild(rays[i] = new RayView()); for (int i = 0; i < lamps.Length; i++) { lamps[i].L = new OmniLight3D { LightVolumetricFogEnergy = 0, Visible = false, OmniAttenuation = 1.5f }; AddChild(lamps[i].L); }
         AddChild(glare = new OmniLight3D { LightSpecular = 0.25f, LightVolumetricFogEnergy = 0, Visible = false, OmniAttenuation = 0.9f, LightColor = new Color(1, 0.8f, 0.55f) });
+        MakeAtomic();
         MakePrints(); var scorch = Burn(); for (int i = 0; i < glows.Length; i++) AddChild(new Decal { TextureAlbedo = scorch, TextureEmission = glows[i], Visible = false });   /* keep every glow in the decal atlas: a new one there would stop the game */ for (int i = 0; i < marks.Length; i++) { var d = new Decal { CullMask = ~Bodies & 0xfffff, TextureAlbedo = scorch, TextureEmission = glows[0], Visible = false, UpperFade = 0.4f, LowerFade = 0.4f, NormalFade = 0.2f, DistanceFadeEnabled = true, DistanceFadeBegin = 500, DistanceFadeLength = 200 }; AddChild(d); marks[i].D = d; }
     }
     /// <summary>A burnt patch with a ragged edge, and its glowing middle.</summary>
@@ -246,7 +247,7 @@ public partial class Fx : Node3D
                     for (int i = 0; i < 3; i++) { var way = (d + new Vector3(N(), N(), N()) * 0.012f).Normalized(); Shot(at + way * i * 7, way * 240, MathF.Max(0.02f, (l - 7 * i) / 240), 0.022f); } Sparks.Add(at + d * l, new Vector3(N(), U(), N()) * 3, 0.25f, 0.02f, Ember, 7); break;
                 }
                 case EventKind.Impact: if (e.Target < 0 && e.Y < 1 && w.Island.HeightAt(e.X, e.Z) < -0.1f) { Water?.Invoke(e.X, e.Z, 0.7f * e.Size, 1.3f); Plume(at, e.Size); } else Boom(at, (e.Target >= 0 ? 0.42f : 0.55f) * e.Size); break;
-                case EventKind.Blast: Atomic(at, e.Size, e.Actor, w); break;
+                case EventKind.Blast: Atomic(at, e.Size, e.Actor, w, e.Target); break;
                 case EventKind.Quake: Ring(at, 0.8f * e.Size, 2 * MathF.Sqrt(e.Size) + 0.8f * e.Size, 0.35f * e.Size, Tan, 18, 0.7f, 1.5f + 0.3f * MathF.Sqrt(e.Size)); break;
                 case EventKind.Fell: { float tall = 3.2f * e.Size, a = e.Target >= 0 && e.Target < w.Food.FallYaw.Length ? w.Food.FallYaw[e.Target] : 0; if (trees.Count < 64) trees.Add((at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 0.7f * tall, tall, 0.9f * MathF.Sqrt(tall / 7))); break; }   // the crown reaches the ground later
                 case EventKind.Dash: Foot(at, 1.6f * e.Size); break;
@@ -264,15 +265,11 @@ public partial class Fx : Node3D
     public void Rays(World w, Core.Combat.Brawl fights, float blend, float dt)
     {
         if (fights == null) return; int id = 0;
-        if (stroke.Left > 0 && stroke.Id >= 0 && stroke.Id < w.Monsters.Count) { stroke.Left -= dt; var m = w.Monsters[stroke.Id]; var o = KaijuView.BreathOrigin(m, new Vector3(m.X + MathF.Sin(m.Yaw) * 0.95f * m.R, m.Y + 1.75f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.95f * m.R)); var d = stroke.To - o; float l = d.Length(); if (l > 1) rays[^1].Set(o, d / l, l, 0.62f * m.R, 3, Hue(m.Species), m.Species); }   // the stroke itself
-        foreach (var m in w.Monsters) if (m.Alive && m.Species != Species.Abyssal && fights[m.Id] is { Charge: >= 0 } b)   // Abyssal charges through its plates. Other species: light gathers in the throat, streaks run into it
+        AtomicRays(w, fights, dt);
+        int available = rays.Length - (rays[^1].Wanted ? 1 : 0);
+        foreach (var m in w.Monsters)
         {
-            float k = Num.Clamp01(b.Charge / Core.Combat.Tuning.AtomicCharge(m.R)); var o = new Vector3(m.X + MathF.Sin(m.Yaw) * 0.9f * m.R, m.Y + 1.75f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.9f * m.R); var hue = Hue(m.Species); if ((charge -= dt) > 0) continue; charge = 0.03f; Light(o, (4 + 10 * k) * m.R, hue, 1 + 7 * k * k, 0.12f);
-            for (int i = Many(2 + 5 * k); i > 0; i--) { var d = new Vector3(N(), N(), N()).Normalized(); Sparks.Add(o + d * (1 + 1.3f * U()) * m.R, -d * 5.5f * m.R, 0.24f, (0.006f + 0.01f * k) * m.R, hue, 7 + 8 * k, 0, 0, -1e9f, 0.05f); } Sparks.Add(o, Vector3.Up * 0.01f, 0.09f, (0.10f + 0.22f * k * k) * m.R, hue, 3 + 9 * k, 0, 0, -1e9f, 0);
-        }
-         foreach (var m in w.Monsters)
-        {
-            if (!m.Alive || id >= rays.Length || fights[m.Id] is not { } a || !a.Beam.Lit || a.Beam.Length < 0.1f) continue; ref var q = ref a.Beam; float back = 1 - blend; var o = new Vector3(q.X - (m.X - m.PrevX) * back, q.Y - (m.Y - m.PrevY) * back, q.Z - (m.Z - m.PrevZ) * back); var d = new Vector3(q.ToX - q.X, q.ToY - q.Y, q.ToZ - q.Z) / q.Length;
+            if (!m.Alive || id >= available || fights[m.Id] is not { } a || !a.Beam.Lit || a.Beam.Length < 0.1f) continue; ref var q = ref a.Beam; float back = 1 - blend; var o = new Vector3(q.X - (m.X - m.PrevX) * back, q.Y - (m.Y - m.PrevY) * back, q.Z - (m.Z - m.PrevZ) * back); var d = new Vector3(q.ToX - q.X, q.ToY - q.Y, q.ToZ - q.Z) / q.Length;
             float g = w.Island.HeightAt(q.ToX, q.ToZ); var hit = q.Hit >= 0 ? RayHit.Body : q.Wall ? RayHit.Wall : q.ToY < MathF.Max(0, g) + 0.8f ? (g < -0.1f ? RayHit.Sea : RayHit.Ground) : RayHit.None;
             var n = hit is RayHit.Ground or RayHit.Sea ? Vector3.Up : hit == RayHit.Wall ? (MathF.Abs(d.X) > MathF.Abs(d.Z) ? new Vector3(-MathF.Sign(d.X), 0, 0) : new Vector3(0, 0, -MathF.Sign(d.Z))) : -d;   // the town stands square to the compass
             float length = q.Length;
@@ -289,33 +286,29 @@ public partial class Fx : Node3D
     }
     /// <summary>The colour each monster breathes (web: glowHex in js/species).</summary>
     public static Color Hue(Species s) => s switch { Species.Abyssal => new Color("25e4ff"), Species.Ferrox => new Color(1, 0.227f, 0.29f), Species.Gormaul => new Color(1, 0.694f, 0.227f), Species.Skritch => new Color(0.714f, 1, 0.227f), _ => new Color(0.22f, 0.941f, 1) };
-    readonly Mushroom[] clouds = { new(), new(), new() }; OmniLight3D glare; float glareT = 9, glareSlow = 1, glarePower; (int Id, float Left, Vector3 To) stroke; float charge;
-    /// <summary>Seconds since the last Atomic blast.</summary>
-    public float SinceBlast => glareT;
-    /// <summary>The Atomic Breath strikes: r is the radius of the blast (core: Tuning.AtomicRadius).</summary>
-    public void Atomic(Vector3 at, float r, int actor, World w)
-    {
-        float g = w.Island.HeightAt(at.X, at.Z), slow = Math.Clamp(MathF.Sqrt(r / 110), 0.55f, 1.8f); bool sea = g < -0.1f; var foot = new Vector3(at.X, MathF.Max(0, g), at.Z); Mushroom c = clouds[0]; foreach (var q in clouds) if (!q.Alive) { c = q; break; } else if (q.Age > c.Age) c = q; c.Start(foot, r, sea, U());
-        Flash(at, 1.5f * r, 0.30f * slow, 14); Flash(at, 0.75f * r, 0.8f * slow, 9); glareT = 0; glareSlow = slow; glarePower = 14 * Calm; glare.Position = foot + Vector3.Up * 0.35f * r; glare.OmniRange = 5.5f * r; stroke = (actor, Core.Combat.Tuning.AtomicStroke(r), at); Shake?.Invoke(at, 1);
-        Ring(foot, 0.3f * r, 1.1f * r / slow, 0.10f * r, sea ? White : Tan, 30, 0.8f, 1.5f * slow);   // the front runs ahead of the cloud
-        for (int i = Many(170); i > 0; i--) { var d = new Vector3(N(), 0.15f + U(), N()).Normalized(); Sparks.Add(foot + d * 0.1f * r, d * R(0.25f, 1.1f) * r / slow, R(1.2f, 3.4f) * slow, R(0.0016f, 0.0045f) * r, Ember, 12, 0.22f * r, 0.5f, foot.Y + 0.1f, 0.04f); }
-        for (int i = Many(60); i > 0; i--) { var d = new Vector3(N(), 0.3f + U(), N()).Normalized(); Chunks.Add(foot + d * 0.06f * r, d * R(0.22f, 0.5f) * r, R(0.005f, 0.02f) * r, Grey * R(0.6f, 1.6f), R(8, 15), foot.Y, U() < 0.6f ? 1.4f : 0); }
-        if (sea) { Water?.Invoke(at.X, at.Z, 0.3f * r, 1.6f); return; }
-        Scorch(foot + Vector3.Up, Vector3.Up, 0.55f * r, 90, 9); for (int i = 0; i < 9; i++) { float th = i * Num.Tau / 9 + N() * 0.3f, d = r * R(0.3f, 0.75f); var p = foot + new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d); p.Y = Ground(p.X, p.Z); if (p.Y > 0.3f) Fire(p, Math.Clamp(R(0.018f, 0.03f) * r, 1.2f, 6), R(25, 45)); }
-    }
     readonly List<(Vector3 At, float Tall, float In)> trees = new(64);
     public double CpuMs { get; private set; }
     public void Draw(Camera3D eye, float dt)
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var e = eye.GlobalPosition; var look = -eye.GlobalBasis.Z;
-        if (warm > 0) { warm--; var p = e + look * 3; Flash(p, 0.001f, 0.1f, 0.01f); Sparks.Add(p, Vector3.Up * 0.01f, 0.1f, 0.0001f, Ember, 0.01f); Chunks.Add(p, Vector3.Zero, 0.0005f, Grey, 0.1f, -1e9f); for (int i = 0; i < 4; i++) rays[i].Set(p, look, 0.002f, 0.0002f, 1, Colors.Black, Species.Deepmaw); }   // everything is drawn once while the game still loads
+        DrawAtomic(eye, dt);
+        if (warm > 0)
+        {
+            warm--;
+            var p = e + look * MathF.Max(3, 2 * eye.Near);
+            Flash(p, 0.001f, 0.1f, 0.01f);
+            Sparks.Add(p, Vector3.Up * 0.01f, 0.1f, 0.0001f, Ember, 0.01f);
+            Chunks.Add(p, Vector3.Zero, 0.0005f, Grey, 0.1f, -1e9f);
+            foreach (var c in clouds) c.Warm(p);
+            foreach (var ray in rays) ray.Warm(p, look);
+        }
         for (int i = trees.Count - 1; i >= 0; i--) { var q = trees[i]; q.In -= dt; if (q.In > 0) { trees[i] = q; continue; } trees.RemoveAt(i); Ring(q.At, 0.25f * q.Tall, 1.2f * MathF.Sqrt(q.Tall), 0.16f * q.Tall, Tan, 6, 0.4f, 1.6f); }
         for (int i = blazes.Count - 1; i >= 0; i--) { var b = blazes[i]; Burn(ref b, dt); if (b.Left <= 0) { blazes[i] = blazes[^1]; blazes.RemoveAt(blazes.Count - 1); } else blazes[i] = b; }
         Towers(dt); Grind(dt); Wet(e, dt);
         for (int i = pillars.Count - 1; i >= 0; i--) { var q = pillars[i]; Rise(ref q, e, dt); if (q.Left <= 0) pillars.RemoveAt(i); else pillars[i] = q; }
         for (int i = 0; i < lamps.Length; i++) { ref var q = ref lamps[i]; if (q.T <= 0) { if (q.L.Visible) q.L.Visible = false; continue; } q.T -= dt; float u = Num.Clamp01(q.T / q.Life); q.L.Visible = true; q.L.LightEnergy = Energy(q.Power * u * u, q.L.OmniRange, 1.5f); }
         for (int i = 0; i < marks.Length; i++) { ref var m = ref marks[i]; if (!m.D.Visible) continue; m.Age += dt; if (m.Age > m.Life) { m.D.Visible = false; continue; } m.D.EmissionEnergy = m.Hot * MathF.Exp(-Cool[m.Glow] * m.Age); m.D.AlbedoMix = 1 - Num.Smooth(0.7f, 1, m.Age / m.Life); }
-        glareT += dt; { float q = glareT / glareSlow, k = MathF.Exp(-2.4f * q) + 0.16f * MathF.Exp(-0.35f * q); glare.Visible = k * glarePower > 0.05f; glare.LightEnergy = Energy(glarePower * k, glare.OmniRange, 0.9f); glare.LightColor = new Color(1, 0.92f, 0.8f).Lerp(new Color(1, 0.42f, 0.14f), Num.Clamp01(q / 3)); } foreach (var c in clouds) c.Draw(Puffs, dt, Wind);
+        glareT += dt; { float q = glareT / glareSlow, k = MathF.Exp(-2.4f * q) + 0.16f * MathF.Exp(-0.35f * q); glare.Visible = k * glarePower > 0.05f; glare.LightEnergy = Energy(glarePower * k, glare.OmniRange, 0.9f); glare.LightColor = new Color(1, 0.92f, 0.8f).Lerp(new Color(1, 0.42f, 0.14f), Num.Clamp01(q / 3)); }
         foreach (var r in rays) r.Draw(dt); Puffs.Draw(e, look, dt); Sparks.Draw(dt); Chunks.Draw(dt); CpuMs += (System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds - CpuMs) * 0.1;
     }
 }

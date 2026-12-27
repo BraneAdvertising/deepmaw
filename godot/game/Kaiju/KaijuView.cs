@@ -25,16 +25,14 @@ public partial class KaijuView : Node3D
     public void Enter(World w) => enter = new Entrance(w, m);
     /// <summary>The body that is really shown for a monster: at the start of a match that is the one that comes ashore.</summary>
     public static Monster Seen(Monster m) { foreach (var v in live) if (v.m == m) return v.enter?.Ghost ?? m; return m; }
-    // Abyssal carries its jaw lower than the simulated ray. Keep the hit point in
-    // the rules and join it to the animated mouth when a model is visible.
+    // The rendered beam starts at the moving jaw. Its target still comes from the combat simulation.
     public static Vector3 BreathOrigin(Monster m, Vector3 fallback)
     {
-        if (m.Species == Species.Abyssal)
-            foreach (var v in live) if (v.m == m && v.Mover is { } mover)
-            {
-                var p = mover.MouthAt;
-                return new Vector3(p.X, p.Y, p.Z);
-            }
+        foreach (var v in live) if (v.m == m && v.Mover is { } mover)
+        {
+            var p = mover.MouthAt;
+            return new Vector3(p.X, p.Y, p.Z);
+        }
         return fallback;
     }
     /// <summary>1: the camera waits before it.</summary>
