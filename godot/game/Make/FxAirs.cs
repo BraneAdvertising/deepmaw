@@ -60,7 +60,7 @@ public partial class Fx
         foreach (var v in KaijuView.Live)
         {
             if (v.Of == null) continue; Airy now = 0, dye = 0; foreach (var a in Caught) if (maker.Caught_(v.Of.Id, a)) { now |= a; if (dye == 0 && a is Airy.Venom or Airy.Cold or Airy.Magic) dye = a; } var m = v.Of; float h = 0.5f * Core.Growth.ModelHeight * m.R; if (now != 0) Airs(now, new Vector3(m.X, m.Y + h, m.Z), new Vector3(0.7f * m.R, h, 0.7f * m.R), dt, 1.5f);
-            dyed.TryGetValue(v, out var had); if (had.Of == dye) continue; if (had.Coat != null) Over(v, had.Coat, null); if (dye == 0) { dyed.Remove(v); continue; } var c = dye == Airy.Venom ? new Color(0.20f, 0.62f, 0.02f, 0.42f) : dye == Airy.Cold ? new Color(0.55f, 0.80f, 1, 0.42f) : new Color(0.5f, 0.2f, 0.9f, 0.3f); var coat = new StandardMaterial3D { AlbedoColor = c, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.35f, RenderPriority = 1 }; Over(v, null, coat); dyed[v] = (dye, coat);
+            dyed.TryGetValue(v, out var had); if (had.Of == dye) continue; if (had.Coat != null) Over(v, had.Coat, null); if (dye == 0) { dyed.Remove(v); continue; } var c = dye == Airy.Venom ? new Color(0.20f, 0.62f, 0.02f, 0.32f) : dye == Airy.Cold ? new Color(0.55f, 0.80f, 1, 0.32f) : new Color(0.5f, 0.2f, 0.9f, 0.3f); var coat = new StandardMaterial3D { AlbedoColor = c, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.35f, RenderPriority = 1 }; Over(v, null, coat); dyed[v] = (dye, coat);
         }
     }
     static void Over(Node n, Material was, Material to) { if (n is GeometryInstance3D g && g.MaterialOverlay == was) g.MaterialOverlay = to; foreach (var k in n.GetChildren()) Over(k, was, to); }

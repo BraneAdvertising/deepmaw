@@ -16,7 +16,7 @@ public sealed partial class Maker
     {
         float now = World.Time; foreach (var m in All)
         {
-            var b = m.Body; var airs = b.Thing.Airs; if (airs == 0 || b.Gone || b.Piece || m.Waits || m.ActFor > 0 || b.Age < 0.8f || b.Held) continue; if (m.By >= 0 && b.Age < 1.2f && told2.Add(airs) && now - LineAt > 2) Tells(Aura.Tells(airs));
+            var b = m.Body; var airs = b.Thing.Airs; if (airs == 0 || b.Gone || b.Piece || m.Waits || m.ActFor > 0 || b.Age < 0.8f) continue; /* also in the hands of its maker: what is light comes right into them */ if (m.By >= 0 && b.Age < 1.2f && told2.Add(airs) && now - LineAt > 2) Tells(Aura.Tells(airs));
             foreach (var q in Moods)
             {
                 var a = q.Hunter.M; if (q.Off || q.Trapped || !a.Alive || a.Downed > 0) continue; V c = b.Centre; float dx = a.X - c.X, dz = a.Z - c.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, d = l - 0.62f * a.R - b.Reach; if (d > 9 || c.Y > a.Y + 3 * a.R + 3 || passed.TryGetValue((b.Id, a.Id), out float next) && now < next) continue;
