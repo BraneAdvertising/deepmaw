@@ -24,7 +24,7 @@ public sealed class Beast
 {
     public Thing Thing; public string Name; public Way Way; public Coat Coat; public readonly List<Leg> Legs = new(); public readonly List<Row> Rows = new();
     /// <summary>For every part: where it turns, the way its neighbour leaves it, over how many metres their skins run into each other (0: stiff), and its role.</summary>
-    public readonly List<V> Joint = new(), Out = new(); public readonly List<float> Soft = new(); public readonly List<Role> Roles = new();
+    public readonly List<V> Joint = new(), Out = new(); public readonly List<float> Soft = new(); /* pieces that keep their own shape beside the one skin */ public readonly HashSet<int> Own = new(); public readonly List<Role> Roles = new();
     public float Middle; /* of a swimmer: the height about which it moves */ public int Root; /* the part the others hang on */
     /// <summary>Metres from the hip to the ground.</summary>
     public float Hip { get; internal set; }

@@ -137,7 +137,7 @@ deer: stag, ~reindeer, ~elk > big deer, ~antelope, ~gazelle, doe, fawn > small d
 rabbit: bunny, hare, easter bunny
 mouse: ~rat > big mouse
 squirrel: ~chipmunk > small squirrel
-monkey: ape, chimpanzee, chimp, gorilla > huge black monkey, ~baboon, orangutan > big orange monkey
+monkey: capuchin, rhesus
 hedgehog: porcupine > big hedgehog
 crocodile: alligator, croc, ~lizard > small crocodile, gecko > tiny crocodile, ~chameleon > tiny crocodile
 turtle: tortoise, sea turtle, terrapin

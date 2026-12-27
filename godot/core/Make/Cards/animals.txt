@@ -2,7 +2,7 @@
 # How to write one like another: like, tall (height of the back over the forelegs) or scale, then trunk.long, trunk.deep, trunk.wide, neck.long, neck.thick, neck.tilt (degrees, down), head.big, head.snout, head.tilt,
 # head.wide, legs.long, legs.thick, foot.big, tail.tilt, wing.long, wing.wide, tail.long, tail.thick, ear.long, ear.thick ...; 1 is as drawn. "tail/colour: 111111" changes one field of a line that was handed down. "mane: none" takes it away.
 # size: height and weight of grown ones from and to, and their own pace in metres a second, for the checks. Where no source is named the numbers are own knowledge, not looked up.
-# skin: one lays a closed skin over all pieces of the main stuff (Life/Pelt.cs), with muscles, lids and toes by rule (Life/Anatomy.cs). Dials, 1 is usual, 0 is none: muscle, ribs, brow, cheek, toes (how many), claw, chin; muzzle and snout (pads, furrow and mouth, needs a part named nose), nostril (for a snout without one), pale and mask (colours of the muzzle, of a bare face), fine (how much finer the net is on the face).
+# skin: one lays a closed skin over all pieces of the main stuff (Life/Pelt.cs), with muscles, lids and toes by rule (Life/Anatomy.cs). Dials, 1 is usual, 0 is none: muscle, ribs, brow, cheek, toes (how many), claw, chin; muzzle and snout (pads, furrow and mouth, needs a part named nose), nostril (for a snout without one), pale and mask (colours of the muzzle, of a bare face), fine (how much finer the net is on the face). ape (the face of monkeys and apes, how large its mouth: brow, bare face, nostrils, lips; no nose is drawn), silver (the colour of an old back), shag (locks that stand out where the hair is long; 0 is none).
 # Fins, wings, ears, feathers and whatever is of another stuff keep their own shapes. A body that is one smooth spindle (penguin, whale) is better without it.
 
 horse
@@ -447,6 +447,7 @@ lion
   tuft: spike | on tail 5 | of hair | colour mane | r 0.007 0.004 | most 0.016 | line 0 0.345 -0.403  0 0.38 -0.398  0 0.42 -0.392
   tail.thick: 0.7
   tail.tilt: 75
+  tail/own: 1
   form.withers: 0.10
   form.breast: 0.16
   form.tuck: 0.20
@@ -827,30 +828,37 @@ rabbit
 
 monkey
   is a: ape family
-  like: cat
-  skin: one | toes 5 | claw 0 | brow 1.2 | cheek 0.4 | muzzle 1.35 | snout 0.4 | mask d8a884
-  size: high 0.4 0.75 | kg 4 16 | pace 0.6 1.2 | source own knowledge
-  marks: bare pale face, round ears at the sides, long limbs, long curled tail
-  tall: 0.42
-  trunk.long: 0.8
-  trunk.deep: 0.95
-  legs.long: 1.45
-  legs.thick: 0.95
-  foot.big: 1.35
-  neck.long: 0.9
-  neck.tilt: -20
-  head.snout: 0.5
-  head.big: 1.08
-  tail.long: 1.35
-  coat.1: back 6a4630 | second 5a3a26 | belly a8825e | ends 4a3020 | pattern shades | size 0.06 | share 0.3 | hair 0.01
-  coat.2: back 4a3a30 | second 3a2c24 | belly 8a725c | ends 33261e | pattern shades | size 0.06 | share 0.3 | hair 0.01
-  coat.3: none
-  eyes/colour: 1c0e08
-  eyes/r: 0.0078
-  eyes/at: 2.95 0.60
-  nose/colour: 4a2e26
-  nose/size: 0.0062 0.0036 0.0042
-  ear: spike | pair | on head | role hears | of hide | colour d09c78 | flat 0.45 | r 0.012 0.006 | most 0.006 | line 0.043 0.285 0.24  0.055 0.290 0.236  0.066 0.294 0.232
+  built by: four-legged
+  size: high 0.4 0.8 | kg 4 22 | pace 0.5 1.2 | source own knowledge
+  marks: bare face with brow, muzzle and round ears, arms as long as legs, hands with fingers, long tail that hangs and curls
+  made of: fur
+  vary: 0.06
+  gait: gait | flex 0.10 | lift 0.16 | nod 0.03
+  coat.1: back 5c3d27 | second 46301f | belly 9a7a58 | ends 4e3626 | pattern shades | size 0.07 | share 0.3 | hair 0.011
+  coat.2: back 5a4c36 | second 443a2a | belly 94846a | ends 4c4230 | pattern shades | size 0.07 | share 0.3 | hair 0.011
+  tall: 0.45
+  root: chest
+  nods: neck, upper neck, head
+  body: chain | cuts 3 6 7 | root 1 | neck 6 | sides 20 | fine 5 | names rump, chest, neck, upper neck | slices
+    -0.215 0.375 -0.205 0.315 0.022  -0.195 0.402 -0.180 0.272 0.050  -0.130 0.418 -0.115 0.258 0.060  -0.040 0.418 -0.030 0.256 0.060  0.050 0.422 0.050 0.240 0.068  0.120 0.430 0.130 0.246 0.068
+    0.160 0.446 0.185 0.290 0.056  0.180 0.474 0.222 0.350 0.043  0.198 0.502 0.242 0.400 0.038
+  head: chain | on upper neck | role head, bites | sides 20 | fine 5 | soft 0.02 | slices
+    0.176 0.520 0.192 0.452 0.028  0.192 0.560 0.204 0.436 0.047  0.226 0.580 0.228 0.426 0.056  0.258 0.568 0.256 0.428 0.053  0.283 0.536 0.274 0.438 0.045  0.297 0.503 0.290 0.446 0.035
+    0.324 0.486 0.314 0.448 0.029  0.337 0.473 0.330 0.456 0.018
+  eyes: eyes | on head | at 4.05 0.42 | r 0.0112 | colour 2a1408 | deep 0.55
+  ear: ball | pair | on head | of hide | colour 7e5440 | r 0.0190 | at 0.049 0.519 0.232
+  ear rim: spike | pair | on head | of hide | colour 966650 | r 0.0050 0.0044 | line 0.050 0.499 0.244  0.063 0.502 0.236  0.0705 0.516 0.229  0.068 0.531 0.225  0.059 0.539 0.228  0.048 0.538 0.236
+  tail: chain | own 1 | on rump | role swings | cuts 2 4 6 8 9 10 | sides 9 | slices
+    -0.1907 0.3884 -0.1993 0.3556 0.0169  -0.2450 0.4012 -0.2450 0.3688 0.0163  -0.3081 0.3854 -0.2919 0.3586 0.0156  -0.3576 0.3331 -0.3324 0.3169 0.0149  -0.3854 0.2648 -0.3586 0.2552 0.0143  -0.4045 0.2006 -0.3795 0.1894 0.0137  -0.4337 0.1516 -0.4163 0.1324 0.0130  -0.4753 0.1327 -0.4747 0.1073 0.0127  -0.5163 0.1487 -0.5337 0.1313 0.0123  -0.5333 0.1893 -0.5567 0.1907 0.0117  -0.5151 0.2229 -0.5249 0.2411 0.0104  -0.4812 0.2186 -0.4788 0.2314 0.0065
+  fore: legs | on chest | rank 1 | off 0.25 | fold 1 | ends 0.5 | sides 10 | joints 0 0.5  2 0.5  4 0.5  6 0.5 | slices
+    0.395 0.168 0.085 0.024 0.046  0.310 0.150 0.084 0.029 0.063  0.225 0.126 0.086 0.021 0.068  0.140 0.130 0.096 0.020 0.066  0.060 0.134 0.110 0.0135 0.064  0.030 0.142 0.110 0.0145 0.064
+    0.016 0.158 0.108 0.017 0.064  0 0.162 0.108 0.017 0.064
+  hind: legs | on rump | rank 0 | off 0 | fold -1 | ends 0.5 | sides 10 | joints 0 0.5  2 0.5  4 0.5  6 0.5 | slices
+    0.365 -0.100 -0.195 0.028 0.036  0.300 -0.072 -0.188 0.038 0.054  0.215 -0.062 -0.126 0.028 0.066  0.140 -0.108 -0.160 0.022 0.066  0.060 -0.160 -0.190 0.0125 0.062  0.030 -0.135 -0.202 0.0145 0.062
+    0.016 -0.100 -0.206 0.017 0.063  0 -0.092 -0.206 0.017 0.063
+  hands: fingers | on fore | long 0.050 | r 0.0062 | wide 0.0155 | thumb 0.030 | bend 0.35 | colour 5a3c2c
+  feet: fingers | on hind | long 0.048 | r 0.0064 | wide 0.0155 | thumb 0.036 | bend 0.35 | colour 5a3c2c
+  skin: one | ape 1 | toes 0 | claw 0 | brow 0.9 | cheek 0.5 | muscle 0.8 | mask a8745a | shag 1
 
 goat
   is a: hoofed animal
@@ -1086,36 +1094,102 @@ chimpanzee
   is a: ape family
   like: monkey
   size: high 0.75 1.4 | kg 28 95 | pace 0.7 1.5 | source own knowledge
-  marks: no tail, black, bare face with large ears, arms longer than legs
-  words: chimp, ape
-  tall: 0.78
-  trunk.deep: 1.1
-  trunk.wide: 1.1
-  neck.tilt: -30
+  marks: no tail, black, bare face with large ears, arms longer than legs, walks on its knuckles
+  words: chimp, ape, bonobo
+  tall: 0.76
   tail: none
-  coat.1: back 1e1a18 | second 141110 | belly 3a322c | ends 1a1614 | pattern shades | size 0.08 | share 0.3 | hair 0.02
+  coat.1: back 2c2825 | second 1e1b19 | belly 403833 | ends 24201e | pattern shades | size 0.10 | share 0.3 | hair 0.020
   coat.2: none
-  skin/mask: b08a6c
-  skin/brow: 1.6
-  ear/colour: 9a7458
-  ear/r: 0.017 0.010
+  body: chain | cuts 3 6 7 | root 1 | neck 6 | sides 20 | fine 5 | names rump, chest, neck, upper neck | slices
+    -0.350 0.590 -0.335 0.490 0.05  -0.325 0.645 -0.295 0.415 0.112  -0.210 0.695 -0.180 0.385 0.142  -0.050 0.745 -0.020 0.375 0.152  0.100 0.790 0.130 0.390 0.168  0.200 0.822 0.240 0.450 0.166
+    0.255 0.848 0.320 0.560 0.130  0.285 0.882 0.370 0.660 0.100  0.315 0.912 0.400 0.720 0.090
+  head: chain | on upper neck | role head, bites | sides 20 | fine 5 | soft 0.03 | slices
+    0.285 0.930 0.320 0.800 0.055  0.310 0.985 0.335 0.765 0.086  0.370 1.008 0.380 0.745 0.098  0.430 0.990 0.428 0.735 0.096  0.468 0.944 0.456 0.746 0.083  0.496 0.886 0.484 0.752 0.068
+    0.548 0.856 0.534 0.754 0.058  0.578 0.828 0.566 0.770 0.036
+  eyes/r: 0.0170
+  eyes/at: 4.08 0.44
+  eyes/colour: 3a1c0c
+  ear/r: 0.040
+  ear/at: 0.092 0.900 0.375
+  ear/colour: 6e5344
+  ear rim/colour: 8c6a56
+  ear rim/r: 0.0095 0.008
+  ear rim/line: 0.092 0.862 0.392  0.122 0.866 0.380  0.142 0.892 0.366  0.138 0.922 0.358  0.116 0.938 0.364  0.092 0.930 0.378
+  fore: legs | on chest | rank 1 | off 0.25 | fold 1 | ends 0.5 | sides 12 | joints 0 0.5  2 0.5  4 0.5  6 0.5 | slices
+    0.745 0.275 0.110 0.055 0.120  0.600 0.252 0.112 0.064 0.168  0.420 0.215 0.125 0.046 0.180  0.280 0.232 0.135 0.048 0.176  0.120 0.225 0.165 0.030 0.170  0.075 0.235 0.158 0.036 0.170
+    0.040 0.246 0.158 0.040 0.170  0 0.240 0.162 0.034 0.170
+  hind: legs | on rump | rank 0 | off 0 | fold -1 | ends 0.5 | sides 12 | joints 0 0.5  2 0.5  4 0.5  6 0.5 | slices
+    0.560 -0.170 -0.320 0.062 0.080  0.450 -0.112 -0.300 0.080 0.126  0.320 -0.085 -0.190 0.054 0.150  0.210 -0.135 -0.235 0.043 0.150  0.100 -0.205 -0.262 0.030 0.144  0.055 -0.165 -0.288 0.036 0.144
+    0.030 -0.100 -0.292 0.040 0.146  0 -0.085 -0.292 0.038 0.146
+  hands: fingers | on fore | long 0.085 | r 0.0145 | wide 0.036 | thumb 0.055 | bend 1 | colour 2a2422
+  feet: fingers | on hind | long 0.080 | r 0.0140 | wide 0.036 | thumb 0.070 | bend 0.3 | colour 2a2422
+  skin: one | ape 1.25 | toes 0 | claw 0 | brow 1.1 | cheek 0.6 | muscle 1 | mask 7c5a48 | shag 1
 
 gorilla
   is a: ape family
   like: chimpanzee
-  size: high 0.95 1.8 | kg 80 280 | pace 0.7 1.6 | source own knowledge
-  marks: huge shoulders, black, dark face, silver back
-  tall: 1.02
-  trunk.deep: 1.2
-  trunk.wide: 1.3
-  legs.thick: 1.25
+  size: high 0.95 1.9 | kg 80 290 | pace 0.7 1.7 | source own knowledge
+  marks: huge shoulders and arms, crest on the head, black, dark face, silver back
+  tall: 1.08
+  trunk.deep: 1.06
+  trunk.wide: 1.13
+  legs.thick: 1.32
   neck.thick: 1.3
-  head.big: 0.95
-  coat.1: back 24211f | second 6a6866 | belly 2a2624 | ends 171413 | pattern plain | size 0.2 | share 0 | hair 0.03
-  skin/mask: 4a423e
-  skin/brow: 2.0
+  head.big: 0.92
+  form.withers: 0.12
+  form.shoulder: 0.22
+  crest: fix | on head | role covers | in h | at 0 1.0 0.37 | sides 12 | fine 3 | slices 0.290 0.940 0.330 0.860 0.045  0.315 1.015 0.345 0.900 0.070  0.360 1.036 0.375 0.900 0.074  0.415 1.012 0.415 0.900 0.066  0.455 0.965 0.445 0.910 0.040
+  coat.1: back 26231f | second 8a8784 | belly 2a2724 | ends 1c1a18 | pattern plain | size 0.2 | share 0 | hair 0.024
+  eyes/colour: 2a1408
+  ear/r: 0.022
   ear/colour: 2c2624
-  ear/r: 0.009 0.006
+  ear rim/colour: 383130
+  ear rim/r: 0.0065 0.0055
+  ear rim/line: 0.094 0.876 0.388  0.112 0.880 0.380  0.122 0.894 0.372  0.118 0.912 0.368  0.106 0.920 0.372  0.092 0.914 0.380
+  hands/r: 0.0185
+  hands/wide: 0.046
+  hands/colour: 1c1918
+  feet/r: 0.0175
+  feet/wide: 0.044
+  feet/colour: 1c1918
+  skin: one | ape 1.3 | toes 0 | claw 0 | brow 1.6 | cheek 0.7 | muscle 1.25 | mask 332d2a | silver 484642 | shag 1
+
+orangutan
+  is a: ape family
+  like: chimpanzee
+  size: high 0.7 1.4 | kg 35 130 | pace 0.4 1.1 | source own knowledge
+  marks: long orange hair, broad cheeks, very long arms
+  words: orang-utan, orang utan
+  tall: 0.76
+  legs.thick: 0.92
+  head.wide: 1.08
+  coat.1: back 84380e | second 6c2c0a | belly 8e4618 | ends 743210 | pattern shades | size 0.10 | share 0.35 | hair 0.036
+  ear/r: 0.015
+  ear rim/r: 0.005 0.004
+  ear rim/line: 0.094 0.880 0.388  0.104 0.884 0.382  0.110 0.894 0.376  0.108 0.906 0.374  0.100 0.912 0.376  0.092 0.908 0.382
+  skin: one | ape 1.35 | toes 0 | claw 0 | brow 0.8 | cheek 1.4 | muscle 0.8 | mask 6a4a3c | shag 1.2
+
+baboon
+  is a: ape family
+  like: monkey
+  size: high 0.5 1.0 | kg 12 45 | pace 0.6 1.4 | source own knowledge
+  marks: long snout like a dog, mane over the shoulders, bent tail, olive grey
+  words: mandrill, macaque
+  tall: 0.64
+  trunk.deep: 1.06
+  trunk.wide: 1.08
+  legs.thick: 1.06
+  neck.thick: 1.35
+  head.big: 1.02
+  coat.1: back 5e5438 | second 443d28 | belly 7e7356 | ends 48412c | pattern shades | size 0.06 | share 0.35 | hair 0.017
+  coat.2: none
+  head: chain | on upper neck | role head, bites | sides 20 | fine 5 | soft 0.02 | slices
+    0.176 0.520 0.192 0.452 0.030  0.192 0.556 0.204 0.436 0.050  0.226 0.572 0.228 0.424 0.058  0.262 0.560 0.258 0.420 0.054  0.286 0.532 0.278 0.418 0.044  0.306 0.500 0.300 0.418 0.034
+    0.352 0.478 0.344 0.418 0.030  0.392 0.462 0.384 0.420 0.028  0.406 0.450 0.398 0.430 0.018
+  eyes/r: 0.0080
+  tail: chain | own 1 | on rump | role swings | cuts 2 4 6 | sides 9 | slices
+    -0.1842 0.3867 -0.2058 0.3573 0.0182  -0.2321 0.4192 -0.2479 0.3908 0.0163  -0.2900 0.4400 -0.2900 0.4100 0.0149  -0.3503 0.4150 -0.3297 0.3950 0.0143  -0.3805 0.3485 -0.3555 0.3415 0.0130  -0.3902 0.2713 -0.3658 0.2687 0.0123  -0.3970 0.2012 -0.3710 0.1988 0.0130  -0.3958 0.1608 -0.3802 0.1592 0.0078
+  skin: one | ape 1 | toes 0 | claw 0 | brow 1.7 | cheek 0.6 | muscle 1 | mask 4e403a | shag 1.5
 
 swan
   is a: water bird

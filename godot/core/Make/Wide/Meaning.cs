@@ -18,7 +18,8 @@ public enum Kind { Living, Vehicle, Food, Building, Thing }
 
 public sealed partial record Wish
 {
-    public Dials Dials { get; init; }
+    public Dials Dials { get; init; } /// <summary>What it lays about the thing (core/Things/Aura.cs).</summary>
+    public Airy Airs { get; init; }
     /// <summary>From parts, stuffs and uses, not from the name.</summary>
     public static Kind KindOf(Thing t)
     {
@@ -37,7 +38,10 @@ public sealed partial record Wish
         if (d.Danger < -0.3f || d.Noise < 0) foreach (var p in parts) p.Sharp = 0;
         // colours of the whole
         if (kind == Kind.Food && d.Danger > 0.15f) { t.Poison = d.Danger; foreach (var p in parts) if (p.Stuff.Food || Kin(p.Colour, main)) { p.Colour = Mix(p.Colour, 0x58b81c, 0.15f + 0.75f * d.Danger); Only(p, Mix(p.Colour, 0x6fc41e, 0.5f + 0.5f * d.Danger)); } if (d.Danger > 0.45f) Fumes(b, body, dice, 0x8fd83a, d.Danger > 0.85f ? 5 : 3); }
-        if (d.Magic > 0.25f) { var dyed = new HashSet<Life.Flesh>(); foreach (var p in parts) if (p.Stuff.Name is not ("glass" or "eye" or "light")) { uint tint = d.Danger > 0.5f ? 0x4a9a2au : 0x7a3ad0u; p.Colour = Mix(p.Colour, tint, 0.3f * d.Magic); if (p.Shape is Life.Flesh.Cut { Of: { Coat: { } k } f } && dyed.Add(f)) f.Coat = k with { Back = Mix(k.Back, tint, 0.45f * d.Magic), Second = Mix(k.Second, tint, 0.45f * d.Magic), Belly = Mix(k.Belly, tint, 0.45f * d.Magic) }; } Stars(b, body, dice, d.Danger > 0.5f ? 0x86f03au : 0xc48cffu, (int)(8 + 10 * d.Magic)); }
+        if ((Airs & Airy.Venom) != 0) { t.Poison = MathF.Max(t.Poison, 0.8f); if (kind != Kind.Food) Dyed(0x5aa818, 0.55f); }
+        if ((Airs & Airy.Ghost) != 0) { Dyed(0xd4ecf4, 0.65f); foreach (var p in parts) if (p.Stuff.Name != "eye") { p.Glow = MathF.Max(p.Glow, 0.18f); if (t.Alive == null) p.Clear = true; } }
+        void Dyed(uint c, float k) { var had = new HashSet<Life.Flesh>(); foreach (var p in parts) if (p.Stuff.Name is not ("glass" or "eye" or "light")) { p.Colour = Mix(p.Colour, c, k); if (Inner(p.Shape) is Life.Flesh.Cut { Of: { Coat: { } q } f } && had.Add(f)) f.Coat = q with { Back = Mix(q.Back, c, k), Second = Mix(q.Second, Shade(c, 0.6f), k), Belly = Mix(q.Belly, c, k), Ends = Mix(q.Ends, c, k) }; } t.Pelt?.Forget(); }
+        if (d.Magic > 0.25f) { var dyed = new HashSet<Life.Flesh>(); foreach (var p in parts) if (p.Stuff.Name is not ("glass" or "eye" or "light")) { uint tint = d.Danger > 0.5f ? 0x4a9a2au : 0x7a3ad0u; p.Colour = Mix(p.Colour, tint, 0.3f * d.Magic); if (Inner(p.Shape) is Life.Flesh.Cut { Of: { Coat: { } k } f } && dyed.Add(f)) f.Coat = k with { Back = Mix(k.Back, tint, 0.45f * d.Magic), Second = Mix(k.Second, tint, 0.45f * d.Magic), Belly = Mix(k.Belly, tint, 0.45f * d.Magic) }; } t.Pelt?.Forget(); Stars(b, body, dice, d.Danger > 0.5f ? 0x86f03au : 0xc48cffu, (int)(8 + 10 * d.Magic)); }
         if (d.Shine > 0.25f) Glints(b, body, dice, (int)(5 + 9 * d.Shine)); if (d.Shine < -0.25f) Mud(b, body, dice, -d.Shine);
         // danger
         if (d.Danger > 0.15f)
@@ -53,7 +57,7 @@ public sealed partial record Wish
         if (d.Age > 0.4f && !lives && !Old) { body = new Body(parts); Age(b, main, body); } body = new(parts);
     }
     /// <summary>A painted skin takes the colour of its part.</summary>
-    static void Only(Part p, uint c) { if (p.Shape is Life.Flesh.Cut { Of: { Coat: { } k } f }) f.Coat = k with { Back = c, Second = Shade(c, 0.7f), Belly = Mix(c, 0xffffff, 0.3f) }; else if (Inner(p.Shape) is Blob q) q.Plain = true; }
+    static void Only(Part p, uint c) { if (Inner(p.Shape) is Life.Flesh.Cut { Of: { Coat: { } k } f }) f.Coat = k with { Back = c, Second = Shade(c, 0.7f), Belly = Mix(c, 0xffffff, 0.3f) }; else if (Inner(p.Shape) is Blob q) q.Plain = true; }
     static List<int> Eyed(List<Part> parts) { var o = new List<int>(); for (int i = 0; i < parts.Count; i++) if (parts[i].Name is "eye" or "left eye" or "right eye") o.Add(i); return o; }
     static Shape Inner(Shape s) { while (s is Stretched t) s = t.Inner; return s; }
     static void Many(Bench b, string name, string stuff, Shape one, List<(Pose, float)> at, uint c, float glow = 0, bool clear = false) { if (at.Count == 0) return; var p = b.Put(name, stuff, new Many(one, at, 1), Pose.Origin, c); p.Glow = glow; p.Clear = clear; }
@@ -69,7 +73,7 @@ public sealed partial record Wish
             foreach (int x in new[] { -1, 1 }) for (int k = 0; k < (three ? 4 : two ? 2 : 1); k++) { float z = face.High.Z - (0.09f + 0.1f * k) * MathF.Min(s.Z, 0.5f * L); /* from the side into the head, at the height of the mouth: there is the lip */ V? lip = null; for (float y = c.Y - 0.3f * s.Y; lip == null && y < c.Y + 0.3f * s.Y; y += 0.08f * s.Y) lip = face.Hit(P(c.X + x * 2 * L, y, z), P(-x, 0, 0)); if (lip is not { } g || (g.X - c.X) * x < 0) continue; g = g with { X = g.X - x * 0.03f * l }; float h = l * (k == 0 ? 1 : 0.55f); fangs.Add((Pose.Along(g + P(0, 0.12f * h, 0), g - P(0, 0.88f * h, 0)), 1)); }
             Many(b, "fangs", "horn", new Turned(new[] { (0.17f * l, -0.5f * l), (0.12f * l, 0f), (0f, 0.5f * l) }, 8), fangs, 0xfaf4e2);
         }
-        if (!lives || !two) return; b.On(parts[big]); var spines = new List<(Pose, float)>(); float z0 = back.Low.Z + 0.1f * back.Size.Z, z1 = back.High.Z - 0.12f * back.Size.Z, tall = (three ? 0.16f : 0.075f) * L; int m = three ? 13 : 8;
+        if (!lives || !two || b.Thing.Alive is { Way: Life.Way.Slither } /* it coils: what stands on its back would stay behind */) return; b.On(parts[big]); var spines = new List<(Pose, float)>(); float z0 = back.Low.Z + 0.1f * back.Size.Z, z1 = back.High.Z - 0.12f * back.Size.Z, tall = (three ? 0.16f : 0.075f) * L; int m = three ? 13 : 8;
         for (int i = 0; i < m; i++) { float z = z0 + (z1 - z0) * i / (m - 1f); if (back.Hit(P(back.Mid.X, back.High.Y + L, z), -V.Up) is not { } top || top.Y < back.Mid.Y) continue; float h = tall * (0.6f + 0.4f * Sin(Pi * (i + 0.5f) / m)); V up = P(0, 1, -0.4f).Unit; var pose = Pose.Along(top - up * (0.2f * h), top + up * (0.8f * h)); spines.Add((pose with { At = top + up * (h - 0.62f * tall) }, 1)); /* a shorter one stands deeper in the skin */ }
         Many(b, "spines", "horn", new Turned(new[] { (0.19f * tall, -0.5f * tall), (0.12f * tall, 0f), (0f, 0.5f * tall) }, 7), spines, 0x2a1a1a); if (spines.Count > 0) parts[^1].Sharp = much;
         int before = parts.Count; for (int i = 0; i < n; i++) { var p = parts[i]; var (low, _) = Jobs.Span(p); if (low > body.Low.Y + 0.03f * body.Size.Y || p.Half.Length > 0.3f * L || p.Half.Length < 0.02f * L) continue; V f = p.Pose.Place(p.Middle); float wide = MathF.Max(0.5f * p.Half.X, 0.012f * L), k = (three ? 0.07f : 0.04f) * L, fz = f.Z + p.Half.Z; b.On(p); var claws = new List<(Pose, float)>(); for (int j = -1; j <= 1; j++) { V q = P(f.X + j * wide, body.Low.Y + 0.35f * k, fz - 0.2f * k); claws.Add((Pose.Along(q, q + P(0, -0.28f * k, k)), 1)); } Many(b, "claws", "horn", new Turned(new[] { (0.2f * k, -0.55f * k), (0.15f * k, 0f), (0f, 0.55f * k) }, 7), claws, 0x1c1614); if (parts.Count - before > 7) break; } b.On(parts[big]);

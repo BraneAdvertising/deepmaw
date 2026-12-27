@@ -22,7 +22,7 @@ public sealed partial class Maker
         public Traits(Thing t)
         {
             float all = 1e-3f, tin = 0, burns = 0, light = 0; foreach (var p in t.Parts) { float w = p.Weight; string s = p.Stuff.Name; all += w; if (iron.Contains(s)) Iron += w; if (metal.Contains(s)) tin += w; if (s == "water") Water += w; if (s is "ice" or "snow" or "wax" or "chocolate" or "cream") { Melts += w; Melt = s is "ice" or "snow" ? "water puddle" : null; } if (p.Stuff.Burns) burns += w; if (dry.Contains(s)) Tinder += w; if (s == "light") light += w; if (p.Name.Contains("balloon")) Balloon = true; if ((p.Jobs & Job.Cuts) != 0 || p.Name.Contains("spine") || p.Name.Contains("thorn") || p.Name.Contains("needle") || p.Name.Contains("spike")) Pricks = true; }
-            Iron /= all; Water /= all; Melts /= all; Tinder = t.Burns ? 0.3f + Tinder / all : 0; tin /= all; Pricks |= t.Sharp > 0.3f; Balloon &= t.Alive == null && t.Weight < 20; if (t.Name.Contains("magnet")) Pulls = Math.Clamp(5 + 1.4f * MathF.Cbrt(t.Weight), 5, 24);
+            Iron /= all; Water /= all; Melts /= all; Tinder = t.Burns ? 0.3f + Tinder / all : 0; tin /= all; Pricks |= t.Sharp > 0.3f; Balloon &= t.Alive == null && t.Weight < 20; if (t.Name.Contains("magnet") || (t.Airs & Airy.Magnet) != 0) Pulls = Math.Clamp(5 + 1.4f * MathF.Cbrt(t.Weight), 5, 24);
             bool lives = Plan.Somebody(t); Flesh = lives && tin < 0.4f; Machine = tin > 0.3f && !t.Alight && !t.Kindled && (lives || t.Current > 0 || t.Loud > 0.3f || light > 0 || (t.Does & (Can.Spin | Can.Blow)) != 0); Hunts = Flesh && Sense.Hunts(t.Name) && !(t.Mood is "sleeping" or "sleepy" or "friendly" or "scared"); Hollow = Plan.Hollow(t);
         }
     }
