@@ -20,7 +20,7 @@ public partial class SoundView
         /* it is made: the starter, then it is revved up twice (a fast one), so that one hears what one asked for */ float want = Num.Clamp01(fast / q.How.Top); if (q.How.Hot && (m.Age is > 0.7f and < 1.25f || m.Age is > 1.9f and < 2.7f)) want = MathF.Max(want, 0.9f); if (ridden && fast - q.Was > 1.5f * dt) want = MathF.Min(1, want + 0.25f); q.Was = fast;
         float had = q.Rpm; q.Rpm += (want - q.Rpm) * (1 - MathF.Exp(-dt / (want > q.Rpm ? 0.16f : 0.45f))); int key = 5000 + b.Id; bool on = now < q.On;
         foreach (var d in q.How.Drones) { if (d.Drives && !on) continue; float u = d.Drives ? q.Rpm : 0; Hold(d.Bed, key, Mathf.Lerp(d.Idle, d.Full, u), at, d.Drives ? 1.8f : 1.2f, Mathf.Lerp(d.Low, d.High, u), "Near"); }
-        if (q.How.Hot && q.How.Motor is Motor.Car or Motor.Small or Motor.Big && on && had > 0.45f && q.Rpm < had && want < 0.5f * had && now > q.Pop) { q.Pop = now + 0.12f + 0.25f * GD.Randf(); Given(Piece("pop"), at, 1.5f, -21, 0.7f + 0.25f * GD.Randf(), false); }   /* the gas is let go: the exhaust bangs */
+        if (q.How.Hot && q.How.Motor is Motor.Car or Motor.Small or Motor.Big && on && had > 0.3f && q.Rpm < had && want < 0.6f * had && now > q.Pop) { q.Pop = now + 0.12f + 0.25f * GD.Randf(); Given(Piece("pop"), at, 1.5f, -21, 0.7f + 0.25f * GD.Randf(), false); }   /* the gas is let go: the exhaust bangs */
         for (int i = 0; i < q.Next.Length; i++) if (now >= q.Next[i]) { var n = q.How.Beats[i]; q.Next[i] = now + n.Every * (n.Cue == "deed.tick" ? 1 : 0.7f + 0.6f * GD.Randf()); if (n.Cue == "metal.hit.small" && !on) continue; Given(Piece(n.Cue), at, 1, n.Db, n.Speed, false); }
     }
 }

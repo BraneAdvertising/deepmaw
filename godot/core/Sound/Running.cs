@@ -62,8 +62,8 @@ public sealed class Running
         }
         pitch = Math.Clamp(MathF.Pow(1 / metres, 0.2f), 0.6f, 1.6f); db = Math.Clamp(8 * MathF.Log10(metres), -9, 5) + (noisy ? 4 : 0) - (mute ? 11 : 0);
         if (live && r.Motor != Motor.Electric) { Bed("hum", -34, -34, 1.2f, 1.2f, false); r.Beats.Add(new("zap", 3.1f, -31 + db, pitch)); } else if (!lives && r.Motor == Motor.None && Any(kind, machines)) Bed("hum", -40, -40, 1.1f, 1.1f, false);
-        if (Any(w, bubbles)) Bed("fountain", -34, -34, 0.6f, 0.6f, false); if (Any(w, venom)) { if (lives) r.Beats.Add(new("deed.hiss", 5.3f, -30 + db, 0.8f * pitch)); else Bed("fountain", -36, -36, 0.5f, 0.5f, false); }
-        if (Any(w, sizzles) && !kind.Contains("hot-dog") && !kind.Contains("hot-rod")) Bed("molten", -33, -33, 1.5f, 1.5f, false); if (!lives && Any(w, ticks)) r.Beats.Add(new("deed.tick", 1, -33 + db, pitch));
+        if (Any(w, bubbles)) Bed("fountain", -29, -29, 0.6f, 0.6f, false); if (Any(w, venom)) { if (lives) r.Beats.Add(new("deed.hiss", 5.3f, -30 + db, 0.8f * pitch)); else Bed("fountain", -31, -31, 0.5f, 0.5f, false); }
+        if (Any(w, sizzles) && !kind.Contains("hot-dog") && !kind.Contains("hot-rod")) Bed("molten", -33, -33, 1.5f, 1.5f, false); if (!lives && Any(w, ticks)) r.Beats.Add(new("deed.tick", 1, -24 + db, pitch));
         if (r.Motor != Motor.None && Any(w, old)) r.Beats.Add(new("metal.hit.small", 0.9f, -33 + db, 0.9f)); return r;
     }
     /// <summary>How an animal calls, by what was said about it.</summary>
