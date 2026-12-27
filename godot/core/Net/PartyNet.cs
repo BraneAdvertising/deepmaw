@@ -41,7 +41,7 @@ public sealed class PartySetup
     /// <summary>without the page Customize</summary>
     public Setup Plain()
     {
-        if (Kind == PartyKind.Make) { Setup k = Setup.Making(Seed, Rivals); if (Length > 0) k.Length = Length; if (Truce >= 0) k.Truce = Truce; if (StartR > 0) k.StartR = StartR; return k; }
+        if (Kind == PartyKind.Make) { Setup k = Setup.Making(Seed, Rivals).Young(); if (Length > 0) k.Length = Length; if (Truce >= 0) k.Truce = Truce; if (StartR > 0) k.StartR = StartR; return k; }
         if (Kind == PartyKind.Survive) { Setup f = Setup.Survival(Seed, Rivals); if (Hunted) { f.Length = 360; f.Truce = 30; f.StartR = Bulks[Bulk]; } f.Appetite = Level switch { Level.Easy => 0.3f, Level.Normal => 0.55f, Level.Hard => 0.8f, _ => 1 }; if (Length > 0) f.Length = Length; if (Truce >= 0) f.Truce = Truce; if (StartR > 0) f.StartR = StartR; return f; }
         Setup s = Kind switch { PartyKind.Duel => Setup.Duel(Seed), PartyKind.Feast => Setup.Feast(Seed), _ => Setup.Free(Seed, Rivals, Level) }; if (Kind == PartyKind.Duel) s.Rivals.Clear(); else { s.Length = 720; if (Kind != PartyKind.Feast) s.Truce = 60; } if (Kind == PartyKind.Last) { s.Far = false; s.Powers = 1; foreach (RivalSetup v in s.Rivals) v.Powers = 1; }
         s.Events = false; if (Length > 0) s.Length = Length; if (Truce >= 0) s.Truce = Truce; if (StartR > 0) s.StartR = StartR; return s;

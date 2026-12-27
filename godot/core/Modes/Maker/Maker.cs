@@ -29,7 +29,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
 
     public Maker(World w, Setup s)
     {
-        Making.Words.Fill(); World = w; Town = w.Town; cover = w.Town; Things = new Bodies(this); Doings = new Doings(Things, this, this); w.Fights = fight = new Combat.Brawl { Open = false }; Game = new Survival(w, s, this) { Maker = this }; foreach (var h in Game.Hunters) { fight.Enter(h.M, Skill.Of(Level.Normal), true); Moods.Add(new Mood { Hunter = h }); } w.Systems.Add(fight); w.Systems.Add(this);
+        Making.Words.Fill(); World = w; Town = w.Town; cover = w.Town; Things = new Bodies(this); Doings = new Doings(Things, this, this); w.Fights = fight = new Combat.Brawl { Open = false }; Game = new Survival(w, s, this) { Maker = this }; foreach (var h in Game.Hunters) { fight.Enter(h.M, Skill.Of(Level.Normal), true); Moods.Add(new Mood { Hunter = h, Off = s.Peace }); } w.Systems.Add(fight); w.Systems.Add(this);
     }
 
     // ---------------------------------------------------------------- making
@@ -65,6 +65,18 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     }
     /// <summary>A place so far ahead that her own body does not hide: aside to the right, where the eye looks past her, or to the left if there is no room.</summary>
     public V Beside(Person by, float ux, float uz, float go) { foreach (float side in Sides) { float x = by.X + ux * go - uz * side, z = by.Z + uz * go + ux * side; if (!cover.Solid(x, by.Y + 1, z) && !cover.Blocks(by.X, by.Y + 1.4f, by.Z, x, by.Y + 1.4f, z) && World.Island.HeightAt(x, z) > 0.3f) return new(x, by.Y, z); } return new(by.X + ux * go, by.Y, by.Z + uz * go); } static readonly float[] Sides = { 2.4f, -2.4f, 1.2f };
+    /// <summary>The nearest place to the one that was meant where the whole thing has room: not in a wall, not in another thing, not on the one who makes it, not half in the sea.</summary>
+    public V Room(Person by, V at, Thing t, float yaw)
+    {
+        float hx = 0.5f * t.Size.X, hz = 0.5f * t.Size.Z, r = MathF.Max(hx, hz), dx = at.X - by.X, dz = at.Z - by.Z, l = MathF.Sqrt(dx * dx + dz * dz); if (l < 0.1f) { dx = MathF.Sin(by.Yaw); dz = MathF.Cos(by.Yaw); l = 1; } dx /= l; dz /= l; float near = hz + 0.9f; if (l < near) at = at with { X = by.X + dx * near, Z = by.Z + dz * near };
+        float sy = MathF.Sin(yaw), cy = MathF.Cos(yaw), g0 = World.Island.HeightAt(at.X, at.Z); bool Free(float x, float z)
+        {
+            float g = World.Island.HeightAt(x, z); for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) { float px = x + i * hx * cy + k * hz * sy, pz = z - i * hx * sy + k * hz * cy, h = World.Island.HeightAt(px, pz); if (cover.Solid(px, g + 0.5f, pz) || t.Size.Y > 2.5f && cover.Solid(px, g + 2.4f, pz) || g0 > 0.3f && h < 0.1f || MathF.Abs(h - g) > 0.6f + 0.35f * r) return false; }
+            foreach (var m in All) if (!m.Body.Gone && !m.Body.Held && m.Body.Weight > 5) { float ox = m.Body.Centre.X - x, oz = m.Body.Centre.Z - z, room = 0.8f * r + MathF.Max(m.Body.Half.X, m.Body.Half.Z); if (ox * ox + oz * oz < room * room) return false; } float bx = by.X - x, bz = by.Z - z; return MathF.Abs(bx * cy - bz * sy) > hx + 0.4f || MathF.Abs(bx * sy + bz * cy) > hz + 0.4f;
+        }
+        if (Free(at.X, at.Z)) return at; for (int ring = 1; ring <= 6; ring++) for (int i = 0; i < 8; i++) { /* first further off, then beside, last behind */ float a = (i + 1) / 2 * (i % 2 == 0 ? -1 : 1) * MathF.PI / 4, s = MathF.Sin(a), c = MathF.Cos(a), d = ring * MathF.Max(0.7f, 0.45f * r), x = at.X + (dx * c - dz * s) * d, z = at.Z + (dx * s + dz * c) * d; if ((x - by.X) * (x - by.X) + (z - by.Z) * (z - by.Z) < (Reach - 1) * (Reach - 1) && Free(x, z)) return new(x, Floor(x, at.Y + 0.6f, z), z); }
+        return at;
+    }
     /// <summary>Where a thing would appear for somebody who looks from an eye along a way: over the head of a monster one looks at, or before its feet if the thing works on the ground; otherwise where the look meets the ground, a house or a thing; into the sky: up in the air.</summary>
     public V Aimed(Person by, V eye, V way, in Sense s, out Monster at)
     {
@@ -103,7 +115,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
         foreach (var k in Things.Knocks) if (Of(k.Id) is { } m && !m.Body.Gone && !m.Sense.Lives && k.Speed > 5 && k.Other < 0 && !(m.Sense.Hard > 0.5f && Of(m.Body).Hollow && k.Speed < 14) /* a steel cage is made to come down */) Things.Strike(m.Body, k.At, Act.Blow(m.Body.Weight, k.Speed, m.Sense.Hard));
         for (int i = All.Count - 1; i >= 0; i--) { var m = All[i]; if (m.Body.Gone) { Stock.Remove(m.Body.Id); All.RemoveAt(i); continue; } Live(m, dt); } Stocked();
         Moment(dt); Acts(dt); Between(dt); for (int i = All.Count - 1; i >= 0; i--) if (All[i].Word == "rope") Knot(All[i]); foreach (var q in Moods) Caged(q, dt);
-        foreach (var m in All) if (!m.Body.Piece && !m.Body.Gone && !m.Body.Held && Doings.Of(m.Body).After != null) Beast(m, dt); foreach (var q in Moods) if (q.Hunter.M.Alive && !q.Off && !q.Trapped) Meet(q, dt); if (Moods.TrueForAll(static q => q.Off || q.Trapped || !q.Hunter.M.Alive)) Game.Finish();
+        foreach (var m in All) if (!m.Body.Piece && !m.Body.Gone && !m.Body.Held && Doings.Of(m.Body).After != null) Beast(m, dt); foreach (var q in Moods) if (q.Hunter.M.Alive && !q.Off && !q.Trapped) Meet(q, dt); if (!Game.Setup.Peace && Moods.TrueForAll(static q => q.Off || q.Trapped || !q.Hunter.M.Alive)) Game.Finish();
     }
     /// <summary>Burning, ringing, shining.</summary>
     void Live(Made m, float dt)
@@ -117,7 +129,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     /// <summary>It looks up and goes to see what is ringing or shining there.</summary>
     void Draw(Mood q, Made m, float call)
     {
-        var h = q.Hunter; float d = Dist(h.M, m.Body.Centre); if (q.Off || q.Trapped || d > 25 + 110 * call || !Game.Open) return; float k = Fresh(q, Effect.Draw, m.Word); if (k < 0.3f || h.State == Hunt.Chase && (Dist(h.M, new V(Game.People[h.Prey].X, 0, Game.People[h.Prey].Z)) < 9 + 1.5f * h.M.R || k * call < 0.45f)) return; Knows(q, Effect.Draw, m.Word, 0.9f, 0.45f); Deeds.Add(new(World.Time, h.M.Id, Effect.Draw, m.Word, k * call)); Game.Lure(h, m.Body.Centre.X, m.Body.Centre.Z, 2.5f + 4 * k * call); q.at = null;
+        var h = q.Hunter; float d = Dist(h.M, m.Body.Centre); if (q.Off || q.Trapped || d > (Game.Setup.Grows ? 14 + 60 * call : 25 + 110 * call) || !Game.Open) return; float k = Fresh(q, Effect.Draw, m.Word); if (k < 0.3f || h.State == Hunt.Chase && (Dist(h.M, new V(Game.People[h.Prey].X, 0, Game.People[h.Prey].Z)) < 9 + 1.5f * h.M.R || k * call < 0.45f)) return; Knows(q, Effect.Draw, m.Word, 0.9f, 0.45f); Deeds.Add(new(World.Time, h.M.Id, Effect.Draw, m.Word, k * call)); Game.Lure(h, m.Body.Centre.X, m.Body.Centre.Z, 2.5f + 4 * k * call); q.at = null;
     }
 
     /// <summary>What it is after it has reached (core/Things/Nature.cs moves it): it bites the monster, which turns to it and swallows it in the end; a wild one runs its own maker down.</summary>
@@ -193,7 +205,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     internal bool Drives(Survival.Hunter h, float dt)
     {
         Mood q = null; foreach (var m in Moods) if (m.Hunter == h) q = m; var a = h.M; if (q == null) return false; if (q.Trapped) { a.RootedFor = 0.2f; a.In = default; a.In.MoveX = 0.05f * MathF.Sin(World.Time); return true; }
-        if (q.Off) { float c = MathF.Atan2(a.Z, a.X); Forage.Head(a, MathF.Cos(c) * 5000, MathF.Sin(c) * 5000); a.In.Run = true; h.Way.Bend(World, a); return true; }
+        if (Game.Setup.Peace) { a.In = default; a.X = a.PrevX; a.Z = a.PrevZ; return true; } if (q.Off) { float c = MathF.Atan2(a.Z, a.X); Forage.Head(a, MathF.Cos(c) * 5000, MathF.Sin(c) * 5000); a.In.Run = true; h.Way.Bend(World, a); return true; }
         if (a.Downed > 0 || fight[a.Id] is { Stun: > 0 } || q.Stuck > 0) { a.In.MoveX = a.In.MoveZ = 0; if (h.State is Hunt.Chase) h.T -= 0.5f * dt; return true; }
         if (!h.Played && Beside_(q, dt)) return true;
         if (h.Played) { q.Gaze = 0; return false; } /* a player looks where it likes */
@@ -203,7 +215,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     /// <summary>Food lies there: whoever is not about to have the person goes for it.</summary>
     void Smell(Mood q)
     {
-        var h = q.Hunter; if (h.State is Hunt.Lured or Hunt.Stare) return; Made best = null; float bv = 0; foreach (var m in All) if (m.Sense.Food > 0.05f && m.calls < 2 && !m.Body.Gone) { float d = Dist(h.M, m.Body.Centre), k = Fresh(q, Effect.Lure, m.Word), v = MathF.Min(1, 0.35f + 0.12f * MathF.Sqrt(m.Sense.Food)) * k / (1 + d / 14); if (d < 45 && v > bv) { bv = v; best = m; } }
+        var h = q.Hunter; if (h.State is Hunt.Lured or Hunt.Stare) return; Made best = null; float bv = 0; foreach (var m in All) if (m.Sense.Food > 0.05f && m.calls < 2 && !m.Body.Gone) { float d = Dist(h.M, m.Body.Centre), k = Fresh(q, Effect.Lure, m.Word), v = MathF.Min(1, 0.35f + 0.12f * MathF.Sqrt(m.Sense.Food)) * k / (1 + d / 14); if (d < (Game.Setup.Grows ? 12 + 5 * h.M.R : 45) && v > bv) { bv = v; best = m; } }
         if (best == null || bv < 0.08f) return; if (h.State == Hunt.Chase) { var p = Game.People[h.Prey]; float d = Dist(h.M, new V(p.X, 0, p.Z)); if (bv < 0.75f / (1 + d / 6)) return; } best.calls++; Knows(q, Effect.Lure, best.Word, 1.1f); /* twice, then it has seen that it cannot get there */ Game.Lure(h, best.Body.Centre.X, best.Body.Centre.Z, 4);
     }
 }

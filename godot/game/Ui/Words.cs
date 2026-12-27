@@ -48,7 +48,7 @@ public static class Words
         Ending.Lost when !m.Hero.Alive => ("Devoured", Fate(m)), Ending.Lost => ("Defeat", "Time is up, and a rival is bigger."), _ => ("Time is up", $"You devoured {m.Devoured * 100:0}% of the island."),
     };
     /// <summary>The first words of a night with the maker.</summary>
-    public static string Aim(Maker k) => k.Moods.Count == 1 ? $"Catch {Name(k.Moods[0].Hunter.M.Species)} or drive it off" : "Catch them or drive them off";
+    public static string Aim(Maker k) => k.Game.Setup.Peace ? "Type anything and it is there" : k.Game.Setup.Grows && !k.Game.Open ? "Something has come ashore. It is still small: get ready" : k.Moods.Count == 1 ? $"Catch {Name(k.Moods[0].Hunter.M.Species)} or drive it off" : "Catch them or drive them off";
     /// <summary>Who has caught the person: the nearest of them at the end; null when none did.</summary>
     public static Monster Catcher(Survival g) { if (g.Ending != Ending.Lost || g.People.Count > 1) return null; Monster by = null; float far = 1e9f; foreach (var h in g.Hunters) { float dx = h.M.X - g.Person.X, dz = h.M.Z - g.Person.Z, d = System.MathF.Sqrt(dx * dx + dz * dz) - h.M.R; if (d < far) (by, far) = (h.M, d); } return by; }
     /// <summary>One sentence of advice for the next try, out of what was not tried or went wrong in this one.</summary>

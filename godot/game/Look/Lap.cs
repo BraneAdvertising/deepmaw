@@ -35,7 +35,7 @@ public static class Lap
     public static void Start() { if (!On) return; bytes = GC.GetAllocatedBytesForCurrentThread(); t = Stopwatch.GetTimestamp(); }
     public static void Mark(string name)
     {
-        if (!On) return; if (now && Who) Look(name); if (now) Waiting[name] = Waiting.GetValueOrDefault(name) + Math.Max(0, Dead() - own); double ms = Stopwatch.GetElapsedTime(t).TotalMilliseconds; long b = GC.GetAllocatedBytesForCurrentThread() - bytes; if (!Parts.TryGetValue(name, out var p)) Parts[name] = p = new Part();
+        Watch.Step = name; if (!On) return; if (now && Who) Look(name); if (now) Waiting[name] = Waiting.GetValueOrDefault(name) + Math.Max(0, Dead() - own); double ms = Stopwatch.GetElapsedTime(t).TotalMilliseconds; long b = GC.GetAllocatedBytesForCurrentThread() - bytes; if (!Parts.TryGetValue(name, out var p)) Parts[name] = p = new Part();
         p.Ms += ms; p.Bytes += b; p.N++; if (ms > p.Worst) p.Worst = ms; Start();
     }
     static double from = -1; static long ram, card;

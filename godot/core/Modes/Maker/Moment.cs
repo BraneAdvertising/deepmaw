@@ -12,7 +12,7 @@ public sealed partial class Maker
     /// <summary>What just happened, as a short sentence for the screen.</summary>
     public string Line = ""; public float LineAt = -99; void Tells(string s) { Line = s; LineAt = World.Time; }
 
-    void New(Made m) { if (!Moments || m.Body.Held || m.Body.On != null) return; m.Waits = true; last1 = m; if (Game.Elapsed < Game.Setup.Truce && !Shared) Game.Elapsed = Game.Setup.Truce; /* whoever makes something is heard */ }
+    void New(Made m) { if (!Moments || m.Body.Held || m.Body.On != null) return; m.Waits = true; last1 = m; if (!Game.Setup.Grows && Game.Elapsed < Game.Setup.Truce && !Shared) Game.Elapsed = Game.Setup.Truce; /* whoever makes something is heard */ }
 
     void Moment(float dt)
     {
@@ -20,10 +20,16 @@ public sealed partial class Maker
         if (b.Gone || b.Held || b.Age > 70) { m.Waits = false; return; } if (!Game.Open || b.Age < 0.45f) return;
         /* it has already done something by itself */ for (int i = Deeds.Count - 1; i >= 0 && Deeds[i].At >= World.Time - b.Age; i--) if (Deeds[i].Word == m.Word && Deeds[i].What is not (Effect.Draw or Effect.Watch) && Deeds[i].Power >= 0.15f) { m.Waits = false; return; }
         Mood q = null; float far = 1e9f; foreach (var o in Moods) if (!o.Off && !o.Trapped && !o.Hunter.Played && o.Hunter.M.Alive && Dist(o.Hunter.M, b.Centre) is var d && d < far) { far = d; q = o; } if (q == null) return; var h = q.Hunter; var a = h.M; if (a.Downed > 0 || q.Stuck > 0 || q.cage != null) return; float met = 0.62f * a.R + MathF.Min(b.Half.Length, 0.62f * a.R + b.Reach);
-        if (!m.Seen_) { m.Seen_ = true; h.BlindTill = MathF.Max(h.BlindTill, Game.Elapsed + 1.5f); if (far < Notices) Deeds.Add(new(World.Time, a.Id, Effect.Draw, m.Word, 0.5f)); }
+        if (!Notes(q, m, far)) return; if (!m.Seen_) { m.Seen_ = true; h.BlindTill = MathF.Max(h.BlindTill, Game.Elapsed + 1.5f); if (far < Notices) Deeds.Add(new(World.Time, a.Id, Effect.Draw, m.Word, 0.5f)); }
         /* it goes there, and follows if the thing goes on */ if (h.State != Hunt.Lured) Game.Lure(h, b.Centre.X, b.Centre.Z, 3); h.X = b.Centre.X; h.Z = b.Centre.Z; h.Until = Game.Elapsed + 3; h.Rush = 0.2f; float tall = Growth.ModelHeight * a.R; if (b.Speed.Y < -2 && b.Foot > a.Y + 0.5f * a.R) { if (far < 0.62f * a.R + b.Reach && b.Foot < a.Y + 1.12f * tall - 0.05f * b.Speed.Y && b.Weight < 60 * a.Mass) Meets(q, m, far); return; } /* it comes down on it; what is really heavy strikes by the older rules */
         if (b.Foot > a.Y + 1.6f * a.R && b.Age > 1.2f && MathF.Abs(b.Speed.Y) < 3) { if (far < 0.62f * a.R + 4) Snaps(q, m); return; }
         if (far > met + 0.35f + 0.1f * a.R) return; if ((m.Close += dt) < 0.25f) return; m.Waits = false; Meets(q, m, far);
+    }
+    /// <summary>Whether it takes any notice of a new thing: it falls on it, it is after the one who made it, or the thing is close, or large and in sight, or it rings and shines (Draw), smells (Smell). Up to version 12 every new thing in the town called it, wherever it was.</summary>
+    bool Notes(Mood q, Made m, float far)
+    {
+        if (!Game.Setup.Grows || m.Seen_ || m.Over) return true; var a = q.Hunter.M; if (a.R < 0.8f) return false; /* a little one minds its food */ var b = m.Body; float size = MathF.Max(0.3f, b.Half.Length);
+        if (far < 4 + 2 * a.R + b.Reach) return true; if (q.Hunter.State is Hunt.Chase or Hunt.Stare) return far < 9 + 3 * a.R + b.Reach; return far < MathF.Min(34, 5 * size + 2 * a.R) && !cover.Blocks(a.X, a.Y + 2 * a.R, a.Z, b.Centre.X, b.Top, b.Centre.Z);
     }
     /// <summary>It hangs in the air over it: it rears up and snaps at it.</summary>
     void Snaps(Mood q, Made m) { m.Waits = false; q.Gaze = 2.2f; q.show = m; Feel(q, Effect.Watch, m, 1, 0.03f); fight.Stagger(q.Hunter.M.Id, 0.5f); m.Body.Wake(); m.Body.Speed += new V(0, 2.5f, 0); Tells($"It snaps at {The(m)}, too high"); }

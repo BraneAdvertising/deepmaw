@@ -55,6 +55,10 @@ public sealed class Setup
     }
     /// <summary>Survival with a maker (Maker/Maker.cs), step A: one monster of five metres, one person, four minutes until the helicopter.</summary>
     public bool Makes; /* where: 0 somewhere near the shore, 1 the middle of the town among the high houses */ public int Quarter; public static Setup Making(uint seed, int monsters = 1, Species first = Species.Deepmaw, int quarter = 0) { var s = Survival(seed, monsters); s.Makes = true; s.StartR = 2.2f; s.Length = 240; s.Appetite = 0.8f; s.Truce = 12; s.MonsterGrowth = 1; s.Quarter = quarter; for (int i = 0; i < s.Rivals.Count; i++) s.Rivals[i].Species = (Species)(((int)first + i) % 4); return s; }
+    /// <summary>Peace: no monster at all, no clock, and charge without end: for building and trying words. Grows: see Young.</summary>
+    public bool Peace, Grows;
+    /// <summary>The night as it is played: the monster comes ashore no taller than a person and eats its way up, one lives in the town and builds meanwhile (the pace of Survival in the web version). Making alone is a monster of five metres that is there at once.</summary>
+    public Setup Young() { Grows = true; StartR = 0.55f; Truce = 75; Length = 480; MonsterGrowth = 2; return this; }
     public static Setup Survival(uint seed, int monsters = 2)
     {
         var s = new Setup { Kind = ModeKind.Survival, Seed = seed, StartR = 1.2f, Length = 300, Truce = 40 }; Species[] kinds = { Species.Deepmaw, Species.Gormaul, Species.Skritch, Species.Ferrox };

@@ -209,7 +209,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         {
             var p = S.Powers[n]; int now = System.HashCode.Combine(p.Level, p.Ready, p.Active, p.Cooldown > 0, p.Heat < 0.97f); still[n] += dt; if (now != state[n]) { bool more = state[n] == 0 || p.Level != level[n]; level[n] = p.Level; state[n] = now; still[n] = more ? -3 : 0; }
             if (look) { var (x, _) = Slot(claw[n], n, 62, 30); off[n] = Bodies.Touches(new Rect2(claw[n].Position + new Vector2(x - 8, 2), new Vector2(78, 112)), 0) ? 0 : off[n] + 0.1f; }
-            loud[n] = still[n] < 1.6f || p.Active || UiSettings.ShowAll || Coach?.Pointed == p.Id || Calm.Named == p.Id; bool on = loud[n] || off[n] > 0.35f && !Speaking; float a = claw[n].Modulate.A, to = on ? 1 : 0; if (a != to) claw[n].Modulate = new Color(1, 1, 1, UiSettings.LessMotion ? to : Mathf.MoveToward(a, to, dt * (on || Speaking ? 8 : 3)));
+            loud[n] = still[n] < 1.6f || p.Active || UiSettings.ShowAll || Coach?.Pointed == p.Id || Calm.Named == p.Id; bool on = loud[n] || off[n] > 0.35f && !Speaking; float a = claw[n].Modulate.A, to = on ? 1 : Speaking ? 0 : 0.6f; /* until version 12 it went away altogether, and came back, all the time */ if (a != to) claw[n].Modulate = new Color(1, 1, 1, UiSettings.LessMotion ? to : Mathf.MoveToward(a, to, dt * (on || Speaking ? 8 : 3)));
         }
     }
     readonly int[] level = new int[5];

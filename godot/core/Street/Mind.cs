@@ -31,7 +31,7 @@ public sealed partial class Crowd
     }
     float gx0, gz0;
     /// <summary>How near a monster must come before people run. A small one is stared at, nobody runs from it (web: js/social.js, fear is 0 up to R 5); between R 2 and 5 they notice it later than a big one.</summary>
-    public static float Alarms(float r) => r <= 2 ? 0 : MathF.Min(230, 11 * r) * Num.Smooth(1.9f, 4, r);   // the web's distances, measured (docs/WEB_MEASURES.md, "People"): 46 m at R 4, 82 at 8, 228 at 20; before 27, 51, 91
+    public static float Alarms(float r) => r <= 0.7f ? 0 : MathF.Min(230, 11 * r) * MathF.Max(Num.Smooth(1.9f, 4, r), 0.55f * Num.Smooth(0.7f, 1.9f, r)); /* a beast as tall as a man and more: nobody lets it come within an arm's length (version 12: they stood frozen before one of 12 feet) */   // the web's distances, measured (docs/WEB_MEASURES.md, "People"): 46 m at R 4, 82 at 8, 228 at 20; before 27, 51, 91
     /// <summary>The fastest somebody runs from a monster of this size: never as fast as a small one walks, and after three seconds they are out of breath. Nobody chased (r 0): no limit.</summary>
     float Pace(int i, float r) => r <= 0 || r > 8 ? 99 : Growth.Speed(r) * (Doing[i] is Deed.Run or Deed.Panic ? Num.Lerp(0.7f, 0.42f, Num.Clamp01((For[i] - 3) / 1.5f)) : 0.7f);
     void Do(int i, Deed a, float dt) { if (Doing[i] == a) For[i] += dt; else { Doing[i] = a; For[i] = 0; } }

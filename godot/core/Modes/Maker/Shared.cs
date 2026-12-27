@@ -19,7 +19,7 @@ public sealed partial class Maker
     public void Charges(Person p, float to) { if (!Shared) Charge = to; else Of(p).Charge = to; }
     /// <summary>The seed of the next thing of this person: what one sees before it is made is what one gets.</summary>
     public uint SeedOf(Person p) => !Shared ? Seed : World.Setup.Seed * 31 + 1000003u * (uint)(1 + (p?.No ?? 0)) + (uint)Of(p).Made;
-    void Refills(float dt) { if (!Shared) Charge = MathF.Min(Full, Charge + Refill * dt); else foreach (var q in purses) q.Charge = MathF.Min(Full, q.Charge + Refill * dt); }
+    void Refills(float dt) { if (Game.Setup.Peace) { Charge = Full; last.Clear(); foreach (var q in purses) q.Charge = Full; return; } if (!Shared) Charge = MathF.Min(Full, Charge + Refill * dt); else foreach (var q in purses) q.Charge = MathF.Min(Full, q.Charge + Refill * dt); }
 
     /// <summary>On a guest: a thing that may be made is asked for; the host's word brings it.</summary>
     public Action<Person, string, V, float> Asks;

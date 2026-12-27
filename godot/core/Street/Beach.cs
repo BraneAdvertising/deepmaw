@@ -48,7 +48,10 @@ public sealed partial class Crowd
             else { float side = (i & 1) == 0 ? 0.5f : -0.5f; (dx, dz) = (dx - dz * side, dz + dx * side); if (inland < 4) { dx += ix * 1.2f; dz += iz * 1.2f; } else if (inland > 60) { dx -= ix * 0.6f; dz -= iz * 0.6f; } v = 3.2f * pace[i]; /* sand is slow */ if (fear > 0.7f && For[i] > 1 && w.Tick / Think % 20 == i % 20 && Dice(i, ((int)(w.Tick / 60) + i) * 3 + 5) < 0.08f) { down[i] = FallTime + Lies; Vx[i] = Vz[i] = 0; Do(i, Deed.Fall, 0); return; } does = Dice(i, 9) < 0.35f ? Deed.Panic : Deed.Run; if (At[k] == Leisure.Swims) At[k] = Leisure.Talks; }
             Go(i, dx, dz, MathF.Min(v, Pace(i, gr)), 8 * dt); Do(i, does, dt); return;
         }
-        if (seen < sight && Dice(i, 11) < 0.75f) { Vx[i] = Vz[i] = 0; Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(-seenX, -seenZ)) * MathF.Min(1, dt * 4); float q = Dice(i, 13); Do(i, wet ? Deed.Stare : q < 0.35f ? Deed.Film : q < 0.5f ? Deed.Point : Deed.Stare, dt); return; }
+        /* it comes near: they back off towards the town, looking round; before they stood like posts */
+        if (seenR > 0.45f && seen < 5 + 4 * seenR && !wet && At[k] is not Leisure.Works) { if (At[k] is Leisure.Lies or Leisure.Kneels) At[k] = Leisure.Talks; Go(i, seenX + 0.5f * ix, seenZ + 0.5f * iz, MathF.Min(1.7f * pace[i], 0.8f * Growth.Speed(seenR)), 5 * dt); Do(i, Deed.Walk, dt); return; }
+        /* some watch for a while, then go on with what they did; not all, and not for ever */
+        if (seen < sight && Dice(i, 11) < 0.75f && Dice(i, 200 + (int)(w.Time / 7 + Dice(i, 12))) < (seenR < 2 ? 0.45f : 0.8f)) { Vx[i] = Vz[i] = 0; Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(-seenX, -seenZ)) * MathF.Min(1, dt * 4); float q = Dice(i, 13); Do(i, wet ? Deed.Stare : q < 0.35f ? Deed.Film : q < 0.5f ? Deed.Point : Deed.Stare, dt); return; }
         switch (At[k])
         {
             case Leisure.Works: Labour(w, i, k, dt); return;

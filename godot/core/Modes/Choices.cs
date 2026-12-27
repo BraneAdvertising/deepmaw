@@ -30,7 +30,9 @@ public sealed class Choices
     static Option[] Maker()
     {
         var l = new List<Option>(); Option A(string group, string id, string label, (float, string)[] of, Func<MatchSetup, float> get, Action<MatchSetup, float> set, bool quick, int rival = -1) { var o = new Option { Group = group, Id = id, Label = label, Of = of, Get = get, Set = set, Quick = quick, Rival = rival }; l.Add(o); return o; }
-        A("Monsters", "rivals", "Monsters", new (float, string)[] { (1, "1"), (2, "2"), (3, "3") }, m => m.Rules.Rivals.Count, (m, v) => Count(m.Rules, (int)v), true);
+        A("Monsters", "rivals", "Monsters", new (float, string)[] { (0, "None, just build"), (1, "1"), (2, "2"), (3, "3") }, m => m.Rules.Peace ? 0 : m.Rules.Rivals.Count, (m, v) => { m.Rules.Peace = v < 1; Count(m.Rules, Math.Max(1, (int)v)); }, true).Hint = "None: no clock and no limit to what you make";
+        A("Monsters", "young", "At the start they are", new (float, string)[] { (1, "Small, and grow"), (0, "Large already") }, m => m.Rules.Grows ? 1 : 0, (m, v) => { if (v > 0.5f) m.Rules.Young(); else { var s = Setup.Making(1); m.Rules.Grows = false; m.Rules.StartR = s.StartR; m.Rules.Truce = s.Truce; m.Rules.Length = s.Length; m.Rules.MonsterGrowth = s.MonsterGrowth; } }, true);
+        A("The match", "length", "The helicopter comes", Clock(4, 6, 8, 12, 20), m => m.Rules.Length, (m, v) => m.Rules.Length = v, false);
         for (int k = 0; k < 3; k++) { int i = k; A("Monsters", $"r{i}.kind", i == 0 ? "Monster" : $"Monster {i + 1}", new (float, string)[] { (Anyone, "Random"), ((float)Species.Deepmaw, "Deepmaw"), ((float)Species.Gormaul, "Gormaul"), ((float)Species.Skritch, "Skritch"), ((float)Species.Ferrox, "Ferrox") }, m => i < m.Rules.Rivals.Count ? (float)m.Rules.Rivals[i].Species : float.NaN, (m, v) => { if (v >= 0 && i < m.Rules.Rivals.Count) m.Rules.Rivals[i].Species = (Species)(int)v; }, i == 0, i); }
         A("The world", "quarter", "Where", new (float, string)[] { (0, "Near the shore"), (1, "Middle of the town") }, m => m.Rules.Quarter, (m, v) => m.Rules.Quarter = (int)v, true);
         A("The world", "hour", "Time of day", new[] { (8, "Morning"), (13, "Day"), (17.5f, "Sunset"), (23, "Night") }, m => m.Hour, (m, v) => m.Hour = v, true); A("The world", "weather", "Weather", new (float, string)[] { ((float)Weather.Clear, "Clear"), ((float)Weather.Rain, "Rain"), ((float)Weather.Storm, "Storm"), ((float)Weather.Mist, "Mist"), ((float)Weather.Snow, "Snow"), ((float)Weather.Changing, "Changing") }, m => (float)m.Weather, (m, v) => m.Weather = (Weather)(int)v, false); return l.ToArray();
@@ -80,7 +82,7 @@ public sealed class Choices
     static readonly (float, string)[] Levels = { (0, "Easy"), (1, "Normal"), (2, "Hard"), (3, "Brutal") };
     static void Count(Setup s, int n) { while (s.Rivals.Count > n) s.Rivals.RemoveAt(s.Rivals.Count - 1); while (s.Rivals.Count < n) s.Rivals.Add(new RivalSetup { Level = s.Rivals.Count > 0 ? s.Rivals[0].Level : Level.Normal }); }
 
-    MatchSetup Rules(uint seed) => rules?.Invoke() ?? new MatchSetup { Rules = Mode switch { ModeKind.Duel => Setup.Duel(seed), ModeKind.Feast => Setup.Feast(seed), ModeKind.Survival => Makes ? Setup.Making(seed) : Setup.Survival(seed), _ => Setup.Free(seed) }, Hour = Mode == ModeKind.Free ? 13 : 17.5f };
+    MatchSetup Rules(uint seed) => rules?.Invoke() ?? new MatchSetup { Rules = Mode switch { ModeKind.Duel => Setup.Duel(seed), ModeKind.Feast => Setup.Feast(seed), ModeKind.Survival => Makes ? Setup.Making(seed).Young() : Setup.Survival(seed), _ => Setup.Free(seed) }, Hour = Mode == ModeKind.Free ? 13 : 17.5f };
     Option Of(string id) => Array.Find(Options, o => o.Id == id);
     public bool Chosen(string id) => mine.ContainsKey(id); public int Count_ => mine.Count + (Seed != 0 ? 1 : 0);
     public void Forget() { mine.Clear(); Seed = 0; }

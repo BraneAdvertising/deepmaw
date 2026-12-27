@@ -36,7 +36,7 @@ public sealed class Calm
         Age += dt; foreach (var r in S.Rivals) if (r.Dead) dead[r.Name] = dead.GetValueOrDefault(r.Name) + dt; else dead.Remove(r.Name); bool fight = false; foreach (var r in S.Rivals) fight |= !r.Dead && !r.Truce && r.Near;
         for (int i = 0; i < 5; i++)
         {
-            var p = S.Powers[i]; bool now = p.Active || p.Cooldown > 0, risen = level[i] == 0 && p.Level > 0 && Age > 3; if (p.Level == 0) { came[i] = 0; level[i] = 0; continue; }
+            var p = S.Powers[i]; bool now = p.Active || p.Cooldown > 0, risen = level[i] == 0 && p.Level > 0 && Age > 3; if (p.Level == 0) { came[i] = 0; level[i] = 0; continue; } /* what is unlocked is there, and stays */ if (!First && came[i] <= 0) came[i] = 1e-3f;
             /* unlocked in this match, used, known already, of use now, or the quiet minute is over */
             if (came[i] <= 0) { if (risen || now || !First && (!Fresh || Age > Quiet + Step * (4 + i)) || First && (p.Id == Named || (p.Id == "dash" ? S.Chased || fight : p.Id is "sweep" or "ray" && fight))) came[i] = 1e-3f; } else came[i] += dt; level[i] = p.Level;
             if (now && used.Add(p.Id)) Save();
