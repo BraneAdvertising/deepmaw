@@ -31,11 +31,11 @@ public partial class SeaDemo : Node3D
     KaijuView swimmer; Vector3 eyeOff;
     void Swimmer(Island isle, Core.Sea sea, float r, float th)
     {
-        float d = isle.CoastAt(th) + 60 + 8 * r, go = MathF.PI / 2 - th - 0.5f; var m = new Monster(Enum.TryParse<Species>(Main.Arg("who") ?? "Deepmaw", true, out var sp) ? sp : Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, go) { SpeedNow = Growth.Speed(r) * Main.ArgF("pace", 0.6f), Depth = 9 * r }; m.Y = -1.25f * r;
+        float d = isle.CoastAt(th) + 60 + 8 * r, go = MathF.PI / 2 - th - 0.5f; var m = new Monster(Enum.TryParse<Species>(Main.Arg("who") ?? "Deepmaw", true, out var sp) ? sp : Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, go) { SpeedNow = Growth.Speed(r) * Main.ArgF("pace", 0.6f), Depth = 9 * r }; m.Y = -1.25f * r; m.R *= Main.ArgF("grown", 1); m.PrevR = m.R; /* --grown=1.02: the same place, time and eye, only he is larger: the sea must lie still */
         AddChild(swimmer = new KaijuView(m, isle)); body = m; m.PrevX = m.X; m.PrevY = m.Y; m.PrevZ = m.Z; swimmer.Draw(1, 0); if (swimmer.Mover != null) swimmer.Mover.Sea = (x, z) => sea.Height(x, z, t);
         AddChild(cam = new Camera3D { Fov = 55, Far = 20000, Near = 0.05f * r }); float a = go + Main.ArgF("side", 0.55f), arm = Main.ArgF("arm", 7.5f) * r; eyeOff = new Vector3(-MathF.Sin(a) * arm, Main.ArgF("high", 2.2f) * r, -MathF.Cos(a) * arm); Watch(); cam.MakeCurrent();
     }
-    void Watch() { var at = new Vector3(body.X, 0.3f * body.R, body.Z); cam.LookAtFromPosition(at + eyeOff, at - new Vector3(MathF.Sin(body.Yaw), 0, MathF.Cos(body.Yaw)) * 0.6f * body.R); }
+    void Watch() { float r = body.R / Main.ArgF("grown", 1); /* the eye stays where it was */ var at = new Vector3(body.X, 0.3f * r, body.Z); cam.LookAtFromPosition(at + eyeOff, at - new Vector3(MathF.Sin(body.Yaw), 0, MathF.Cos(body.Yaw)) * 0.6f * r); }
     void Swims(float dt)
     {
         const float h = 1 / 60f; for (int n = (int)MathF.Round(dt / h); n > 0; n--) { t += h; body.PrevX = body.X; body.PrevZ = body.Z; body.PrevYaw = body.Yaw; float bend = Main.ArgF("bend", 0); body.TurnNow = 2 * bend; body.Yaw += bend * h; body.X += MathF.Sin(body.Yaw) * body.SpeedNow * h; body.Z += MathF.Cos(body.Yaw) * body.SpeedNow * h; body.Vx = MathF.Sin(body.Yaw) * body.SpeedNow; body.Vz = MathF.Cos(body.Yaw) * body.SpeedNow; swimmer.Draw(1, h); if (n % 2 == 1) { view.Body(body, null, 2 * h); spray.Run(cam.GlobalPosition, t); } } Watch();

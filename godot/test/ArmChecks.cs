@@ -17,6 +17,11 @@ static class ArmChecks
             }
             Check($"arm: R {r0}: the world never rushes away", worst < 0.16f && step < 0.005f, $"{100 * worst:F1} % in a second at most, {100 * step:F2} % in a picture"); Check($"arm: R {r0}: the hero keeps its place in the picture", low > 0.75f && high < 1.02f, $"{low:F2} to {high:F2} of the distance for its size");
         }
+        foreach (float pace in new[] { 0.015f, 0.18f })
+        {   /* growth as it is above R 40 (docs/FEEDBACK37.md, 7, 10, 13): once and three times the speed, in bursts of a second and a half */
+            var a = new EyeArm(); float r = 40, most = 0, back = 0, low = 9, high = 0, top = 0; var last = new float[60]; for (int i = 0; i < 60 * 60; i++) { float t = i * dt; if (t % 4 < 1.5f) r *= MathF.Exp(pace * dt); a.Step(r, 1, 1, dt); a.Walls(1, dt, i == 0); float size = EyeArm.Frame(r) / a.Full; if (i >= 60) most = MathF.Max(most, MathF.Abs(size / last[i % 60] - 1)); last[i % 60] = size; low = MathF.Min(low, size); high = MathF.Max(high, size); top = MathF.Max(top, size); back = MathF.Max(back, top / size - 1); }
+            Check($"arm: growing by {100 * pace:F1} % a second in bursts, he stays as large in the picture", most < 0.06f && back < 0.03f && high < 1.12f, $"changes by {100 * most:F1} % in a second at most, {low:F2} to {high:F2}, shrinks again by {100 * back:F1} % at most");
+        }
         foreach (float r in new[] { 17f, 100, 7e5f })
         {   // a fight: the framing of the opponent swings between 0.9 and 1.35, knock-downs ask for a close-up of a quarter
             var a = new EyeArm(); float near = 0, far = 0; var last = new float[60]; for (int i = 0; i < 60 * 90; i++) { float t = i * dt; a.Step(r, 1, (t % 5 < 2.5f ? 1.35f : 0.9f) * (t % 13 < 1.5f ? 0.76f : 1), dt); a.Walls(1, dt, i == 0); if (i >= 60) { near = MathF.Max(near, 1 - a.Full / last[i % 60]); far = MathF.Max(far, a.Full / last[i % 60] - 1); } last[i % 60] = a.Full; }
