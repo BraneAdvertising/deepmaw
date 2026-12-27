@@ -2,16 +2,54 @@ using System; using System.Collections.Generic; using Deepmaw.Core; using Godot;
 namespace Deepmaw;
 
 /// <summary>Every kind of body in space on one board, with the shaders of SkiesView and FinaleView: xvfb-run -a $GODOT --path godot res://demo/space.tscn -- --shot=file.png [--size=1600x1200] [--time=12] [--row=2 (this row alone)]
-/// The end of the way, in the game: --finale=folder [--r=6e8] writes a picture at each of the moments below.</summary>
+/// The end of the way, in the game: --finale=folder [--space-only] [--times=2,4,6] [--calm] [--r=6e8] writes numbered frames.</summary>
 public partial class SpaceDemo : Node3D
 {
-    int wait = 12; Main main; bool asked; int next; static readonly float[] moments = { 2, 4.5f, 6.6f, 7.8f, 9, 11, 14, 18, 21 };
-    public override void _Ready()
+    int wait = 12; bool busy; int next; float[] moments; Core.Modes.Match match; Action advance;
+    public override async void _Ready()
     {
-        if (Main.Arg("finale") != null) { float r = Main.ArgF("r", 6e8f); var su = Core.Modes.Setup.Free(7, 2); su.StartR = r; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = su } }); main.Drive = () => { var w = main.World; main.Player.In = default; if (w.Time < 1.5 || asked) return; asked = true; typeof(Core.Modes.Match).GetProperty("Finale").SetValue(w.Match, new Finale(w, main.Player)); }; return; }
+        if (Main.Arg("finale") != null)
+        {
+            busy = true;
+            moments = Array.ConvertAll(Main.Arg("times", "2,4.5,6.6,7.8,9,11,14,18,21").Split(','),
+                s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture));
+            if (Main.Arg("calm") != null) Ui.UiSettings.Flashing = false;
+            var rules = Core.Modes.Setup.Free(7, 2);
+            rules.StartR = Main.ArgF("r", 6e8f);
+            if (Enum.TryParse<Species>(Main.Arg("who"), true, out var species)) rules.Hero = species;
+            SkiesView sky = null;
+            var saved = Main.Force;
+            Main.Force = new() { ["shot"] = "none", ["after"] = "0" };
+            try
+            {
+                if (Main.Arg("space-only") != null) sky = SpaceOnly(rules);
+                else
+                {
+                    var main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = rules.StartR, Rules = rules } };
+                    AddChild(main);
+                    main.ByHand();
+                    main.SetProcess(false);
+                    foreach (var child in main.GetChildren()) if (child is CanvasLayer layer) layer.Visible = false;
+                    match = main.World.Match;
+                    main.Drive = () =>
+                    {
+                        main.Player.In = default;
+                        if (main.World.Time >= 1.5f && match.Finale == null) match.TellFinale(main.Player, 0);
+                    };
+                    advance = () => main._Process(1 / 60.0);
+                }
+            }
+            finally { Main.Force = saved; }
+            if (sky == null) advance();
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            await Look.Built(this);
+            await Look.Settled(this);
+            if (sky != null) sky.Warming = false;
+            busy = false;
+            return;
+        }
         if (Main.Arg("size", "1600x1200").Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
-        AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.002f, 0.003f, 0.006f), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.3f, 0.4f, 0.6f), AmbientLightEnergy = 0.12f, TonemapMode = Godot.Environment.ToneMapper.Agx, GlowEnabled = true } });
-        var to = new Vector3(0.75f, 0.35f, 0.55f).Normalized(); var sun = new DirectionalLight3D { LightEnergy = 2.4f }; AddChild(sun); sun.LookAtFromPosition(to, Vector3.Zero); RenderingServer.GlobalShaderParameterSet("look_sky", new Vector4(0.1f, 0.1f, 0.1f, Main.ArgF("time", 12)));
+        var to = Lighting();
         var ball = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/orb.gdshader") }; ball.SetShaderParameter("light_to", to); var card = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/cloud.gdshader"), RenderPriority = 1 };
         // kind, form, dice, how large the ball is (0 none), how large the card is (0 none), whether the card lies in its own plane
         var rows = new (int k, int f, float d, float b, float c, bool lie)[][]
@@ -32,9 +70,75 @@ public partial class SpaceDemo : Node3D
         Lot(new SphereMesh { Radius = 1, Height = 2, RadialSegments = 56, Rings = 28, Material = ball }, balls); Lot(new QuadMesh { Size = new Vector2(2, 2), Material = card }, cards);
         var cam = new Camera3D { Projection = Camera3D.ProjectionType.Perspective, Fov = 12, Position = new Vector3(0, 0, (only < 0 ? 13.6f : 18.6f / GetWindow().Size.X * GetWindow().Size.Y) / 2 / MathF.Tan(Mathf.DegToRad(6))), Far = 500 }; AddChild(cam); cam.Current = true;
     }
+    Vector3 Lighting()
+    {
+        AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.002f, 0.003f, 0.006f), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.3f, 0.4f, 0.6f), AmbientLightEnergy = 0.12f, TonemapMode = Godot.Environment.ToneMapper.Agx, GlowEnabled = true } });
+        var to = new Vector3(0.75f, 0.35f, 0.55f).Normalized(); var sun = new DirectionalLight3D { LightEnergy = 2.4f }; AddChild(sun); sun.LookAtFromPosition(to, Vector3.Zero); RenderingServer.GlobalShaderParameterSet("look_sky", new Vector4(0.1f, 0.1f, 0.1f, Main.ArgF("time", 12)));
+        return to;
+    }
+
+    // Same world, camera, body and effects, without importing the city into the scene.
+    SkiesView SpaceOnly(Core.Modes.Setup rules)
+    {
+        Lighting();
+        Quality.WantAir = false; // The full scene turns off atmospheric fog above Earth.
+        AddChild(new Quality());
+        var w = new World(rules.Seed);
+        w.Isles = new Isles(w, true);
+        rules.Army = rules.Hunters = false;
+        match = w.Match = new Core.Modes.Match(w, rules, new Core.Combat.Brawl());
+        var who = match.Hero;
+        w.Isles.Skies.Step(w);
+        match.TellFinale(who, 0);
+        var camera = new ChaseCamera(who) { Ground = w.Island, Scene = w, Current = true };
+        var body = new KaijuView(who, w);
+        var sky = new SkiesView(w);
+        AddChild(camera);
+        AddChild(body);
+        AddChild(sky);
+        sky.Warming = true;
+        sky.Follow(who.R, 0);
+        camera.Follow(1, World.Dt);
+        body.Draw(1, World.Dt);
+        advance = () =>
+        {
+            w.Step();
+            sky.Apply(w.Events);
+            w.Events.Clear();
+            RenderingServer.GlobalShaderParameterSet("look_sky", new Vector4(0.1f, 0.1f, 0.1f, w.Time));
+            sky.Follow(who.R, World.Dt);
+            sky.End.Follow(match.Finale, camera);
+            camera.Follow(1, World.Dt);
+            body.Visible = sky.End.Body;
+            if (body.Visible) body.Draw(1, World.Dt);
+        };
+        return sky;
+    }
+
+    async void TakeFinale()
+    {
+        busy = true;
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        using var image = GetViewport().GetTexture().GetImage();
+        var result = image.SavePng($"{Main.Arg("finale")}/{next}.png");
+        if (result != Error.Ok) { GD.PushError($"Finale frame {next} failed with {result}"); QuitGuard.Now(GetTree(), 1); return; }
+        GD.Print($"SHOT {next} at {match.Finale.T:F3} s, programs {Look.Compiled()}, ending {match.Ending}");
+        if (++next == moments.Length) QuitGuard.Now(GetTree());
+        else busy = false;
+    }
     public override void _Process(double delta)
     {
-        if (main != null) { if (main.World?.Match?.Finale is { } f && next < moments.Length && f.T >= moments[next]) { GetViewport().GetTexture().GetImage().SavePng($"{Main.Arg("finale")}/{next}.png"); GD.Print($"SHOT {f.T:F1} s"); if (++next == moments.Length) GetTree().Quit(); } return; }
+        if (advance != null)
+        {
+            if (busy) return;
+            // Run fixed simulation steps, so a slow draw never skips the collapse or duplicates a frame.
+            float target = moments[next] >= Finale.Over ? Finale.Over : moments[next] - 0.001f;
+            for (int i = 0; i < 60 && (match.Finale?.T ?? -1) < target; i++)
+                advance();
+            if (match.Finale is { } f && f.T >= target) TakeFinale();
+            else if (match.Ending != Core.Modes.Ending.None) QuitGuard.Now(GetTree(), 1);
+            return;
+        }
         if (--wait > 0) return; GetViewport().GetTexture().GetImage().SavePng(Main.Arg("shot", "user://space.png")); GD.Print("SHOT"); SetProcess(false); GetTree().Quit();
     }
 }

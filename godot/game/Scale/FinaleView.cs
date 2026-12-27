@@ -1,29 +1,121 @@
 using System; using Deepmaw.Core; using Godot;
 namespace Deepmaw;
 
-/// <summary>The picture of core/Scale/Finale.cs: the hero catches fire, is a star, bursts, and a hole is left that takes everything. A few cards and balls that are made while loading; the sheets for the flash and the dark lie over the game, under the menus.</summary>
+/// <summary>The player ignites, collapses, throws off a shell of gas and becomes a black hole.
+/// Each shader traces light inside one box. The final fade is under the menus.</summary>
 public partial class FinaleView : Node3D
 {
-    readonly ShaderMaterial ball, card; MultiMesh balls, cards; ColorRect sheet; public FinaleView() { } public FinaleView(ShaderMaterial b, ShaderMaterial c) { ball = b; card = c; }
+    MeshInstance3D star, shell, hole;
+    ShaderMaterial starMat, shellMat, holeMat;
+    ColorRect sheet;
+
     public override void _Ready()
     {
-        MultiMesh Make(Mesh m, params Color[] what) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = m, InstanceCount = what.Length }; for (int i = 0; i < what.Length; i++) { mm.SetInstanceTransform(i, None); mm.SetInstanceCustomData(i, what[i]); } var n = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; AddChild(n); RenderingServer.InstanceSetIgnoreCulling(n.GetInstance(), true); return mm; }
-        balls = Make(new SphereMesh { Radius = 1, Height = 2, RadialSegments = 72, Rings = 36, Material = ball }, new Color(5, 0, 0.42f, 0.06f), new Color(11, 0, 0.5f, 0));
-        cards = Make(new QuadMesh { Size = new Vector2(2, 2), Material = card }, new Color(5, 0, 0.42f, 0), new Color(10, 0, 0.31f, 0), new Color(10, 0, 0.77f, 0), new Color(11, 0, 0.5f, 0), new Color(12, 0, 0.5f, 0));
-        var over = new CanvasLayer { Layer = 0 }; AddChild(over); over.AddChild(sheet = new ColorRect { Color = Colors.Transparent, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false }); sheet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); Visible = false;
+        var box = new BoxMesh { Size = Vector3.One * 2 };
+        (MeshInstance3D, ShaderMaterial) Hull(string name, int order)
+        {
+            var mat = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/scale/end_{name}.gdshader"), RenderPriority = order };
+            mat.SetShaderParameter(Names.Of("noise3"), Noise3.Tex);
+            var node = new MeshInstance3D
+            {
+                Mesh = box, MaterialOverride = mat, Scale = Vector3.One * 1e-3f,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled
+            };
+            AddChild(node);
+            RenderingServer.InstanceSetIgnoreCulling(node.GetInstance(), true);
+            return (node, mat);
+        }
+        (shell, shellMat) = Hull("shell", 4);
+        (star, starMat) = Hull("star", 5);
+        (hole, holeMat) = Hull("hole", 6);
+        var over = new CanvasLayer { Layer = 0 };
+        AddChild(over);
+        sheet = new ColorRect { Color = Colors.Transparent, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        over.AddChild(sheet);
+        sheet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        Visible = false;
     }
-    static readonly Transform3D None = new(Basis.FromScale(Vector3.One * 1e-3f), Vector3.Zero);
-    /// <summary>True while the body itself is still to be seen.</summary>
+
     public bool Body { get; private set; } = true;
+    public bool Warming { get; private set; }
+    public void Warm(bool on)
+    {
+        Warming = Visible = on;
+        sheet.Visible = on;
+        if (!on) return;
+        // Submit the flash overlay and all three materials behind the loading screen.
+        sheet.Color = new Color(0, 0, 0, 0.01f);
+        star.Visible = shell.Visible = hole.Visible = true;
+        star.Scale = shell.Scale = hole.Scale = Vector3.One * 1e-3f;
+    }
+
+    static void Set(ShaderMaterial m, string n, float v) => m.SetShaderParameter(Names.Of(n), v);
+    static void Place(MeshInstance3D node, ShaderMaterial mat, float radius, float width)
+    {
+        node.Visible = radius > 0;
+        if (!node.Visible) return;
+        node.Scale = Vector3.One * (radius * width);
+        Set(mat, "size", radius);
+    }
+
     public void Follow(Finale f, ChaseCamera cam)
     {
-        if (f == null) { if (Visible && !Warming) { Visible = false; sheet.Visible = false; } return; } Visible = true; float t = f.T, R = f.Who.R; Position = new Vector3(f.Who.X, f.Who.Y + 1.2f * R, f.Who.Z); float Up(float a, float b) => Num.Smooth(a, b, t);
-        float star = f.StarR, hole = f.HoleR; Body = t < Finale.Star - 1.6f; cam.Zoom = 1 + 1.6f * Up(0.5f, 5) + 1.4f * Up(Finale.Burst - 1, Finale.Burst + 2);
-        void Set(MultiMesh m, int i, float s, Basis b) => m.SetInstanceTransform(i, s <= 0 ? None : new Transform3D(b.Scaled(Vector3.One * s), Vector3.Zero)); var I = Basis.Identity; var lie = new Basis(Vector3.Right, -MathF.PI / 2 - 0.42f);
-        Set(balls, 0, star, I); Set(cards, 0, star > 0 ? star * 3.3f /* cloud.gdshader sets the crown on the edge of a ball of this share */ : 0, I);
-        float shell = t < Finale.Star ? 0 : R * (2 + 26 * MathF.Pow(Num.Clamp01((t - Finale.Star) / 9), 0.55f)); if (t > Finale.Falls - 4) shell *= 1 - Up(Finale.Falls - 4, Finale.Falls - 1); Set(cards, 1, shell, I); Set(cards, 2, shell * 0.72f, I);
-        Set(balls, 1, hole, I); Set(cards, 3, hole * 3.4f, lie); Set(cards, 4, t < Finale.Burst ? 0 : hole * 6.5f, lie);
-        bool calm = !Ui.UiSettings.Flashing || Ui.UiSettings.LessMotion; float white = calm ? 0.35f * Up(Finale.Star - 0.4f, Finale.Star + 0.6f) * (1 - Up(Finale.Star + 1, Finale.Star + 3)) : Up(Finale.Star - 0.15f, Finale.Star + 0.1f) * (1 - Up(Finale.Star + 0.35f, Finale.Star + 2.2f)), dark = Up(Finale.Falls - 0.8f, Finale.Falls + 0.6f); sheet.Visible = white > 0.004f || dark > 0.004f; sheet.Color = dark > 0.004f ? new Color(0, 0, 0, dark) : new Color(1, 0.97f, 0.92f, white);
+        if (f == null)
+        {
+            if (Visible && !Warming) { Visible = sheet.Visible = false; Body = true; cam.Zoom = 1; }
+            return;
+        }
+        Visible = true;
+        float t = f.T, R = f.Who.R;
+        Position = new Vector3(f.Who.X, f.Who.Y + 1.2f * R, f.Who.Z);
+        float Up(float a, float b) => Num.Smooth(a, b, t);
+        const float S = Finale.Star;
+        bool low = Quality.Now.Id == "low", calm = !Ui.UiSettings.Flashing || Ui.UiSettings.LessMotion;
+        cam.Zoom = 1 + 0.9f * Up(1.2f, 5) + 2.1f * Up(S - 0.4f, S + 3.5f) - 1.2f * Up(11, 17);
+        Body = t < 3.7f;
+
+        // The surface swells past the body, pulses, then contracts and turns blue.
+        float fall = f.Collapse;
+        Place(star, starMat, f.StarR, 5.3f);
+        if (star.Visible)
+        {
+            Set(starMat, "t", t);
+            Set(starMat, "star", Up(2.3f, 3.7f));
+            Set(starMat, "heat", MathF.Max(0.25f * (1 - Up(2.5f, 4.5f)), fall));
+            Set(starMat, "crown", Up(1.2f, 3.8f) * (1 - 0.35f * fall));
+            Set(starMat, "shafts", 1.25f * Up(0.1f, 2.2f) * (1 - Up(3, 4.8f)) * (calm ? 0.6f : 1));
+            Set(starMat, "draw_in", Up(S - 1.1f, S - 0.1f));
+        }
+
+        // The shell expands rapidly, slows and falls back into the hole.
+        float q = MathF.Max(0, t - S), into = Up(10.6f, 15.5f);
+        float wide = R * (0.9f + 14 * (1 - MathF.Exp(-0.45f * q)) + 0.3f * q) * (1 - 0.90f * into * into);
+        Place(shell, shellMat, t >= S && t < 15.6f ? wide : 0, 1.13f);
+        if (shell.Visible)
+        {
+            Set(shellMat, "t", t);
+            Set(shellMat, "since", q);
+            Set(shellMat, "strength", Up(S, S + 0.25f) * (1 - 0.45f * Up(S + 2, S + 6)) * (1 - Up(13.8f, 15.6f)));
+            Set(shellMat, "point", 1 - Up(8.6f, 10.2f));
+            Set(shellMat, "drawn", into);
+            Set(shellMat, "steps", low ? 18 : 40);
+        }
+
+        // Fade the disc as its last light reaches the edges of the picture.
+        Place(hole, holeMat, f.HoleR, 9.2f);
+        if (hole.Visible)
+        {
+            Set(holeMat, "t", t);
+            Set(holeMat, "shown", Up(Finale.Burst - 0.3f, Finale.Burst + 0.5f));
+            Set(holeMat, "disc", 1 - Up(Finale.Falls - 1.4f, Finale.Falls));
+            Set(holeMat, "steps", low ? 44 : 70);
+        }
+
+        float white = calm ? 0.30f * Up(S - 0.5f, S + 0.7f) * (1 - Up(S + 0.9f, S + 3.2f))
+            : Up(S - 0.16f, S + 0.10f) * (0.62f * MathF.Exp(-2.6f * MathF.Max(0, q - 0.14f))
+            + 0.38f * MathF.Exp(-0.95f * MathF.Max(0, q - 0.14f))) * (1 - Up(S + 2.4f, S + 3.6f));
+        float dark = Up(Finale.Falls - 1.1f, Finale.Falls + 0.4f);
+        sheet.Visible = white > 0.004f || dark > 0.004f;
+        sheet.Color = dark > 0.004f ? new Color(0, 0, 0, dark) : new Color(1, 0.98f, 0.95f, white);
     }
-    public bool Warming;
 }

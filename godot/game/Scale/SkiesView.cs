@@ -29,7 +29,7 @@ public partial class SkiesView : Node3D
             var l = lots[i]; l.Mesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = i switch { 0 => Ball(20, 10), 1 => Ball(56, 28), 2 => Ball(24, 12), _ => quad }, InstanceCount = l.All.Count }; for (int k = 0; k < l.All.Count; k++) { l.Mesh.SetInstanceTransform(k, l.All[k].t); l.Mesh.SetInstanceCustomData(k, l.All[k].what); }
             AddChild(l.Node = new MultiMeshInstance3D { Multimesh = l.Mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); RenderingServer.InstanceSetIgnoreCulling(l.Node.GetInstance(), true);
         }
-        AddChild(End = new FinaleView(ball, card) { TopLevel = true }); foreach (var o in skies.Orbs) if (o.Kind == OrbKind.Sun) ToSun = new Vector3(o.X, o.Y + 0.3f * MathF.Sqrt(o.X * o.X + o.Z * o.Z), o.Z).Normalized(); ball.SetShaderParameter(Names.Of("light_to"), ToSun); Visible = false;
+        AddChild(End = new FinaleView() { TopLevel = true }); foreach (var o in skies.Orbs) if (o.Kind == OrbKind.Sun) ToSun = new Vector3(o.X, o.Y + 0.3f * MathF.Sqrt(o.X * o.X + o.Z * o.Z), o.Z).Normalized(); ball.SetShaderParameter(Names.Of("light_to"), ToSun); Visible = false;
     }
     /// <summary>The star, the burst and the hole.</summary>
     public FinaleView End { get; private set; }
@@ -48,5 +48,10 @@ public partial class SkiesView : Node3D
         }
     }
     /// <summary>Drawn once while loading, so that its programs are made then.</summary>
-    public bool Warming; float was = -1, wasC = -1;
+    public bool Warming
+    {
+        get => End.Warming;
+        set => End.Warm(value);
+    }
+    float was = -1, wasC = -1;
 }
