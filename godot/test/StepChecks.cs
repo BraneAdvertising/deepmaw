@@ -9,11 +9,11 @@ static class StepChecks
     public static void Run()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory); while (d != null && !Directory.Exists(Path.Combine(d.FullName, "assets/kaiju"))) d = d.Parent; if (d == null) { Check("steps: models found", false, ""); return; }
-        foreach (var sp in Enum.GetValues<Species>()) foreach (float r in new[] { 1f, 12, 300 }) { var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); float step = 0; foreach (string act in Acts) One(sp, rig, r, act, ref step); }
+        foreach (var sp in Enum.GetValues<Species>()) foreach (float r in new[] { 1f, 12, 300 }) { var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.Model(Growth.Form(r))}.glb", sp); float step = 0; foreach (string act in Acts) One(sp, rig, r, act, ref step); }
     }
     static void One(Species sp, Rig rig, float r, string act, ref float step)
     {
-        var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Flat(); int legs = sp is Species.Gormaul or Species.Skritch ? 4 : 2; var from = new Vector3[4]; var before = new Vector3[4]; var landed = new Vector3[4]; var stood = new bool[4]; var known = new bool[4]; var far = new float[4]; var stands = new List<float>(); float strides = 0; int count = 0;
+        var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Flat(); int legs = sp.WalksOnFour() ? 4 : 2; var from = new Vector3[4]; var before = new Vector3[4]; var landed = new Vector3[4]; var stood = new bool[4]; var known = new bool[4]; var far = new float[4]; var stands = new List<float>(); float strides = 0; int count = 0;
         float unit = MathF.Sqrt(MathF.Max(1, r)); int warm = (int)(60 * MathF.Min(20, 3 * unit)), dur = (int)(60 * MathF.Min(60, 5 * unit)); float worstAt = 0, worst = 0;
         for (int i = 0; i < warm + dur; i++)
         {
