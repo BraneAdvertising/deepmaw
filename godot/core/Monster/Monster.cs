@@ -22,7 +22,7 @@ public sealed partial class Monster
     public float X, Y, Z, Yaw, Vx, Vy, Vz, KnockX, KnockZ;
     public float PrevX, PrevY, PrevZ, PrevYaw, PrevR;
     public float R, Mass, Stomach; public readonly float StartMass; public float PeakR;
-    public bool Air; public float Depth;              // metres of water above the ground it stands on
+    bool slides; public bool Air; public float Depth;              // metres of water above the ground it stands on
     public float Stride, SpeedNow, Heavy, TurnNow;    // for the animation: stride in turns, speed in m/s, 0..1 weight, turning -1..1
     public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1; /* chosen before the match, multiplies the other one, which the modes set anew in every step */ public float Pace = 1;
     public float RootedFor;                           // seconds the feet stay planted (heat ray, tail sweep, being held)
@@ -221,10 +221,10 @@ public sealed partial class Monster
         float g = w.Island.HeightAt(X, Z); if (Space = g < -1e9f) { Drift(w, dt); return; } float roof = (Breaks(w) ? w.Obstacles?.FloorOver(X, Z, Y + 0.3f * R, Y + 0.05f * R) : w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R)) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
         float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
         if (!Air && deep && (In.Down && RootedFor <= 0 && Downed <= 0 || Y < top - 0.25f * R || MathF.Abs(Vy) > 0.3f * R)) { Dive(w, top, g, dt); if (!Air) Sunk = MathF.Max(0, top - Y); return; }
-        if (In.Jump && !Air && RootedFor <= 0) { Vy = Leap; Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
+        if (In.Jump && !Air && RootedFor <= 0) { Vy = Leap; Air = true; slides = false; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
         if (Air || Y > floor + 0.15f * Growth.Small(R) + 0.1f * R)
         {
-            Air = true; Vy -= Growth.Gravity(R) * dt; Y += Vy * dt;
+            if (!Air) slides = R > 100 && Depth > 0.1f * R; Air = true; Vy -= Growth.Gravity(R) * dt; if (slides && deep) Vy = MathF.Max(Vy, -MathF.Sqrt(0.6f * Growth.Gravity(R) * R)); /* a giant who walks down a drop of the sea bed is let down by the water: he does not fall into it */ Y += Vy * dt;
             if (Y <= floor) { Y = floor; Air = false; Burst = 0; w.Emit(Depth > 0.3f * R ? EventKind.Splash : EventKind.Land, X, Y, Z, R * Hard, Id); if (deep) { if (Vy < -1.2f * Leap) crash = -Vy / Leap; Vy *= 0.3f; } else Vy = 0; }   // into deep water it plunges a little
         }
         else { Y = Num.Damp(Y, floor, Y < floor ? 22 : 30, dt); Vy = 0; }

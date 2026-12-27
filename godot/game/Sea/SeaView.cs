@@ -45,7 +45,7 @@ public partial class SeaView : MeshInstance3D
     /// <summary>The sea bed from the straight edge of the first island's ground outwards and down, so that no swimmer sees that edge: square rings, each wider than the one before.</summary>
     MeshInstance3D Bed()
     {
-        const int E = 48, Rings = 12, A = 4 * E; var v = new Vector3[A * Rings]; var n = new Vector3[v.Length]; var ix = new int[A * (Rings - 1) * 6]; float H(float x, float z) { float d = MathF.Sqrt(x * x + z * z), o = d - island.CoastAt(MathF.Atan2(z, x)), far = d - island.R0; return -MathF.Min(Core.Island.SeaDepth(Num.Lerp(MathF.Max(0, o), MathF.Max(0, far), Num.Smooth(0, 700, MathF.Max(MathF.Abs(x), MathF.Abs(z)) - island.Half))), 600); }
+        const int E = 48, Rings = 12, A = 4 * E; var v = new Vector3[A * Rings]; var n = new Vector3[v.Length]; var ix = new int[A * (Rings - 1) * 6]; float H(float x, float z) { float d = MathF.Sqrt(x * x + z * z), o = d - island.CoastAt(MathF.Atan2(z, x)), far = d - island.R0; return -MathF.Min(Core.Island.SeaDepth(Num.Lerp(MathF.Max(0, o), MathF.Max(0, far), Num.Smooth(0, 700, MathF.Max(MathF.Abs(x), MathF.Abs(z)) - island.Half))), 600) - (island.Beyond?.Deeps.Extra(x, z, d) ?? 0); }
         for (int r = 0; r < Rings; r++) for (int a = 0; a < A; a++)
             {
                 int side = a / E; float t = (a % E) / (float)E * 2 - 1, h = island.Half - island.Cell + (r == 0 ? 0 : 14 * (MathF.Pow(1.62f, r) - 1)); var (x, z) = side switch { 0 => (t, -1f), 1 => (1f, t), 2 => (-t, 1f), _ => (-1f, -t) }; x *= h; z *= h; v[r * A + a] = new Vector3(x, H(x, z) - (r == 0 ? 0.25f : 0.1f), z); n[r * A + a] = new Vector3(H(x - 4, z) - H(x + 4, z), 8, H(x, z - 4) - H(x, z + 4)).Normalized();
