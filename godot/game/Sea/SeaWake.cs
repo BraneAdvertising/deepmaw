@@ -14,12 +14,19 @@ public sealed class SeaWake
     /// <summary>Moves the square with the hero and lets the foam die away. Call before the bodies are drawn in.</summary>
     public void Begin(float x, float z, float r, float dt)
     {
-        tick = dt; float want = 48 * MathF.Max(r, 0.4f); if (side == 0 || want > side * 1.6f || want < side * 0.6f) { side = want; Array.Clear(f); cx = Mathf.RoundToInt(x / Cell); cz = Mathf.RoundToInt(z / Cell); }
+        tick = dt; float want = 48 * MathF.Max(r, 0.4f); if (side == 0 || want > side * 1.6f || want < side * 0.6f) Resize(want, x, z);
         int nx = Mathf.RoundToInt(x / Cell), nz = Mathf.RoundToInt(z / Cell);
         if (Math.Abs(nx - cx) >= S || Math.Abs(nz - cz) >= S) { Array.Clear(f); cx = nx; cz = nz; }
         while (cx != nx) { int g = Math.Sign(nx - cx), c = W(g > 0 ? cx + S / 2 : cx - S / 2 - 1); for (int j = 0; j < S; j++) f[j * S + c] = 0; cx += g; }
         while (cz != nz) { int g = Math.Sign(nz - cz), c = W(g > 0 ? cz + S / 2 : cz - S / 2 - 1); Array.Clear(f, c * S, S); cz += g; }
         float k = MathF.Exp(-dt / (1.2f + 1.0f * MathF.Sqrt(r))); blank = true; for (int i = 0; i < f.Length; i++) { f[i] *= k; if (f[i] > 0.02f) blank = false; }
+    }
+    float[] old;
+    /// <summary>He has grown: the square takes in more. The foam that lies on the water stays where it lies; before, all of it was gone in one picture.</summary>
+    void Resize(float want, float x, float z)
+    {
+        float had = Cell; int ox = cx, oz = cz; bool any = side > 0; side = want; cx = Mathf.RoundToInt(x / Cell); cz = Mathf.RoundToInt(z / Cell); if (!any) { Array.Clear(f); return; }
+        old ??= new float[S * S]; Array.Copy(f, old, f.Length); for (int j = cz - S / 2; j < cz + S / 2; j++) for (int i = cx - S / 2; i < cx + S / 2; i++) { int a = Mathf.RoundToInt(i * Cell / had), b = Mathf.RoundToInt(j * Cell / had); f[W(j) * S + W(i)] = a >= ox - S / 2 && a < ox + S / 2 && b >= oz - S / 2 && b < oz + S / 2 ? old[W(b) * S + W(a)] : 0; }
     }
     /* the arms: every body drops a mark at each shoulder a few times a second; the marks run outward with the wave they belong to and fade */
     const int Marks = 384; readonly float[] mx = new float[Marks], mz = new float[Marks], ox = new float[Marks], oz = new float[Marks], age = new float[Marks], mr = new float[Marks], mk = new float[Marks]; int nextMark; readonly System.Collections.Generic.Dictionary<int, (float x, float z)> last = new();
