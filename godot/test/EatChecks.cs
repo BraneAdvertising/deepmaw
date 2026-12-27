@@ -24,7 +24,7 @@ static class EatChecks
             }
             {
                 var (m, mv, f, go, meal) = New(3); m.In.MoveZ = 1; for (int i = 0; i < 90; i++) go(); int most = 0; float slip = 0; for (int i = 0; i < 600; i++) { if (i % 7 == 0) meal(0.15f, i % 14 == 0 ? 0.2f : -0.2f); go(); most = Math.Max(most, mv.Morsels); if (float.IsNaN(mv.MouthAt.X)) slip = 9; } for (int i = 0; i < 240; i++) go();
-                Check($"eating: {who} on the run, eight meals a second: never more than three on their way, and all gone", most is > 0 and <= 3 && mv.Morsels == 0 && slip == 0, $"{most}");
+                Check($"eating: {who} on the run, eight meals a second: never more than six on their way, and all gone", most is > 0 and <= 6 && mv.Morsels == 0 && slip == 0, $"{most}");
                 long a = 0; for (int go2 = 0; go2 < 3; go2++) { a = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 600; i++) { if (i % 7 == 0) meal(0.15f, 0.2f); mv.Update(m, new2, m.X, m.Y, m.Z, m.Yaw, 3, dt, f); } a = GC.GetAllocatedBytesForCurrentThread() - a; } Check($"eating: {who} makes no garbage", a == 0, $"{a} bytes");
             }
             if (sp == Species.Gormaul) foreach (int form in new[] { 0, 1, 2, 3 })

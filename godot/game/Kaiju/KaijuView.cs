@@ -77,6 +77,14 @@ public partial class KaijuView : Node3D
     }
     public override void _EnterTree() => live.Add(this);
     public override void _ExitTree() => live.Remove(this);
+    /// <summary>It is to be seen: it lives, or is still on its way down the throat of the one that swallowed it (core/Body/Mover.Devour.cs).</summary>
+    public bool Shows { get { if (m.Alive) { goneBy = null; return true; } if (goneBy == null) return false; if (IsInstanceValid(goneBy) && goneBy.m.Alive && goneBy.Mover is { } by && by.Dines(Mover)) return true; goneBy = null; return false; } }
+    KaijuView goneBy; static KaijuView ViewOf(Monster who) { foreach (var o in live) if (o.m == who) return o; return null; }
+    /// <summary>Whoever is swallowed at once by the rules goes down in the picture all the same.</summary>
+    public static void Gone(System.Collections.Generic.List<SimEvent> events, World w)
+    {
+        foreach (var e in events) { if (e.Kind != EventKind.Death || e.Actor < 0 || e.Target < 0 || e.Actor == e.Target || e.Actor >= w.Monsters.Count || e.Target >= w.Monsters.Count) continue; if (ViewOf(w.Monsters[e.Actor]) is { Mover: { } prey, shown: >= 0 } v && ViewOf(w.Monsters[e.Target]) is { Mover: { } eater, shown: >= 0 } by && v.enter == null && by.enter == null) { eater.Devours(prey); v.goneBy = by; } }
+    }
     public void Draw(float blend, float dt)
     {
         ground ??= World() is World w ? new WorldGround(w.Island, w, m) : new Level();
@@ -87,7 +95,7 @@ public partial class KaijuView : Node3D
         owed += dt; if (!m.IsPlayer && enter == null && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { placed += new Vector3(nx - lastX, ny - lastY, nz - lastZ); round.Set(Ball.K, Ball.Held, Ball.At.X, Ball.At.Y, nx, nz, r); Stand(); (lastX, lastY, lastZ) = (nx, ny, nz); return; }
         dt = owed; owed = 0; skipped = 0; posed = shown; (lastX, lastY, lastZ) = (nx, ny, nz); Posed++; Fighter ??= World()?.Fights is { } b ? b[m.Id] : null;
         if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Bites(o.Mover, m, f, o.Fighter);   /* the jaws go to the place they bite, and who is bitten knows it (core/Body/Mover.Grip.cs) */
-        { KaijuView by = null; if (Fighter is { Holder: >= 0 } g) foreach (var o in live) if (o.m.Id == g.Holder && o.Fighter != null) by = o; mv.Bitten(by?.Mover, Fighter, by?.Fighter); if (by?.Mover is { Biting: >= 0 } bites && by.Fighter is { Torn: false }) Mark(bites.Biting, bites.Scale / Mathf.Max(0.01f, r)); else marking = -1; }
+        { KaijuView by = null; if (Fighter is { Holder: >= 0 } g) foreach (var o in live) if (o.m.Id == g.Holder && o.Fighter != null) by = o; if (goneBy != null) by = goneBy; mv.Bitten(by?.Mover, Fighter, by?.Fighter); if (by?.Mover is { Biting: >= 0 } bites && by.Fighter is { Torn: false }) Mark(bites.Biting, bites.Scale / Mathf.Max(0.01f, r)); else marking = -1; }
         { KaijuView eyed = null; float near = 16 * r + 12; foreach (var o in live) if (o != this && o.m.Alive && o.Mover != null && !o.m.Unseen(m)) { float d = Mathf.Sqrt((o.m.X - m.X) * (o.m.X - m.X) + (o.m.Z - m.Z) * (o.m.Z - m.Z)) - 4 * o.m.R; if (Fighter?.Foe == o.m.Id) d *= 0.4f; if (d < near) { near = d; eyed = o; } } if (eyed != null) mv.Watch(eyed.Mover.PlaceOf(Part.Head)); }   // its eyes follow the nearest other one, its foe before all
         if (mv.Sea == null && World() is World wet) mv.Sea = (x, z) => wet.Sea.Height(x, z, wet.Time);
         if (m.IsPlayer && !mv.Dining && GetViewport().GetCamera3D() is { } lens0) { var here = new Vector3(nx, ny + r, nz); if (!lens0.IsPositionBehind(here)) { float right = lens0.UnprojectPosition(here).X < 0.5f * GetViewport().GetVisibleRect().Size.X ? 1 : -1; var way = lens0.GlobalBasis.X * right; mv.Free = way.X * Mathf.Cos(m.Yaw) - way.Z * Mathf.Sin(m.Yaw) >= 0 ? 1 : -1; } }   /* where there is more room beside it in the picture */
@@ -133,7 +141,7 @@ public partial class KaijuView : Node3D
     {
         if (viewed != Engine.GetProcessFrames()) { viewed = Engine.GetProcessFrames(); if (GetViewport().GetCamera3D() is { } cam) view.Look(cam, 1e6f); else return false; } return view.Out(placed + Vector3.Up * m.R, 4 * m.R);
     }
-    int Every() => (seen < 20 && !Off()) || Fighter is { } f && (f.Attack != Attack.None || f.Holder >= 0 || f.Down > 0 || f.Stun > 0 || f.SweepT >= 0 || f.RayTime > 0 || f.Flying) || m.Air ? 1 : seen < 40 && !Off() ? 2 : 4;
+    int Every() => goneBy != null || (seen < 20 && !Off()) || Fighter is { } f && (f.Attack != Attack.None || f.Holder >= 0 || f.Down > 0 || f.Stun > 0 || f.SweepT >= 0 || f.RayTime > 0 || f.Flying) || m.Air ? 1 : seen < 40 && !Off() ? 2 : 4;
     /// <summary>Where the light on DEEPMAW's stalk hangs (after Draw); null for the others.</summary>
     public Vector3? Lure() { if (shown < 0 || m.Species != Species.Deepmaw) return null; var b = bodies[shown]; if (b.Tip == -2) b.Tip = b.Bones.FindBone("x_lure_3"); return b.Tip < 0 ? null : b.Bones.GlobalTransform * b.Bones.GetBoneGlobalPose(b.Tip).Origin; }
     /// <summary>Face, broken plates, glow and how finely it is drawn. Writes only what has changed.</summary>

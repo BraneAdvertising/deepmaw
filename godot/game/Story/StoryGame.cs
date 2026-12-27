@@ -149,7 +149,7 @@ public partial class StoryGame : Node3D
     /// <summary>The rivals of chapters 8 and 9, the newborns of the fallout; the light of the bare reactor.</summary>
     void Rest(float blend, float dt)
     {
-        foreach (var m in Run.Giants) { if (!others.TryGetValue(m, out var v)) { AddChild(v = others[m] = new KaijuView(m, world)); Look.Edge(v); } v.Visible = m.Alive; if (m.Alive) v.Draw(blend, dt); }
+        foreach (var m in Run.Giants) { if (!others.TryGetValue(m, out var v)) { AddChild(v = others[m] = new KaijuView(m, world)); Look.Edge(v); } v.Visible = v.Shows; if (v.Visible) v.Draw(blend, dt); }
         if (Run.Reactor is not { } R) return; var B = others[R.Boss]; if (R.Rise < 1) B.Position -= Vector3.Up * 2.7f * R.Boss.R * (1 - R.Rise); if (core8 == null) AddChild(core8 = new OmniLight3D { OmniAttenuation = 1.2f });
         glow += dt * (R.Melting ? 14 : 5); core8.Visible = R.Boss.Alive && R.Phase >= 2; core8.LightColor = R.Phase < 3 ? new Color(1, 0.35f, 0.15f) : R.Lying ? new Color(0.65f, 1, 0.5f) : new Color(1, 0.45f, 0.2f); core8.LightEnergy = (0.6f + 0.4f * MathF.Sin(glow)) * (R.Melting ? 9 : R.Phase >= 3 ? 4 : 1.6f); core8.OmniRange = (R.Melting ? 7 : 3.5f) * R.Boss.R; core8.Position = B.Position + new Vector3(MathF.Sin(R.Boss.Yaw) * 0.9f, 1.3f, MathF.Cos(R.Boss.Yaw) * 0.9f) * R.Boss.R;
     }
