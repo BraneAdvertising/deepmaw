@@ -39,12 +39,14 @@ public sealed partial class Nature
     public bool Worn; /// <summary>Where the feet of whoever wears it are, in the numbers of the thing.</summary>
     public V Feet;
 
+    /// <summary>What a wing that beats is made of. One of metal or wood stands still, and engine or rotor carry the thing: a plane that flapped was the owner's note on version 14.</summary>
+    static bool Soft(string s) => s is "feather" or "plume" or "fur" or "hair" or "skin" or "hide" or "scale" or "chitin" or "cloth" or "wool" or "leather" or "paper" or "card";
     public static Nature Of(Thing t)
     {
         const Can held = Can.Glide | Can.Blow; /* for whoever has it in the hand: nothing it does by itself */ var n = new Nature { Mood = t.Mood, Rein = t.Rein, Can = t.Does }; var kind = Wish.KindOf(t); bool lives = t.Alive != null; if (kind == Kind.Vehicle) n.Can |= (t.Use & Use.Rolls) != 0 || t.Parts.Exists(static p => p.Joint.Kind == Making.Hold.Wheel) ? Can.Roll : t.Floats ? Can.Swim : Can.None;
         float span = 0, air = 0, disc = 0; foreach (var p in t.Parts) if ((p.Jobs & Job.Flies) != 0)
         {
-            V c = p.Pose.Place(p.Middle); float x = MathF.Abs(p.Pose.Right.X) * p.Half.X + MathF.Abs(p.Pose.Up.X) * p.Half.Y + MathF.Abs(p.Pose.Ahead.X) * p.Half.Z; if (p.Name.Contains("wing")) { span = MathF.Max(span, MathF.Abs(c.X) + x); n.Flaps |= t.Flies; } else if (p.Name.Contains("rotor") || p.Name.Contains("propeller")) disc = MathF.Max(disc, 2 * p.Half.Length);
+            V c = p.Pose.Place(p.Middle); float x = MathF.Abs(p.Pose.Right.X) * p.Half.X + MathF.Abs(p.Pose.Up.X) * p.Half.Y + MathF.Abs(p.Pose.Ahead.X) * p.Half.Z; if (p.Name.Contains("wing")) { span = MathF.Max(span, MathF.Abs(c.X) + x); n.Flaps |= t.Flies && (lives || Soft(p.Stuff.Name)); } else if (p.Name.Contains("rotor") || p.Name.Contains("propeller")) disc = MathF.Max(disc, 2 * p.Half.Length);
         }
         n.Flaps |= t.Flies && t.Parts.Exists(static p => p.Name == "wing arm"); /* what carries the feathers */
         foreach (var p in t.Parts) if (p.Name.Contains("balloon")) air += 8 * p.Half.X * p.Half.Y * p.Half.Z; if (t.Flies && span < 0.1f) span = 0.6f * t.Size.Length; span *= 2;

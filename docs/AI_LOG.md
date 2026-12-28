@@ -10528,3 +10528,8 @@ The branch did not exist on the server; it begins at 6aa0b768 (h33/join9).
 - Programs for typed things built while loading: 328 before play, none in play (348 pictures).
 - Log line SLOW for slow pictures.
 - Not verified: on a real graphics card; whether version 12's freeze had the same cause.
+
+## 28 December 2026, 18:14 UTC – lead: version 14 on itch.io; the owner's notes on it (docs/FEEDBACK39.md)
+- Version 14 = a1ac203f, uploaded 17:31 UTC (windows-setup build 2939499, mac-universal 2939504). Starts: title 6/6, Free Play 12/12, Survival 3/3, story 3/3, chapters 13/13. Long tests: story 80, fight 110, scale 28, modes 150, net_test 937, pages 23 PASS, 0 FAIL. The owner: the lag is gone.
+- Changed: M is a letter while typing; stiff wings do not beat. ModesTest things, seats, between: exit 0, three new checks dog/cat.
+- Not verified: the M key in the running game. Open: everything marked OPEN in FEEDBACK39.
