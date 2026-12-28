@@ -10521,3 +10521,10 @@ The branch did not exist on the server; it begins at 6aa0b768 (h33/join9).
 - mixer.sh said OK when no start had run (wrong EXE): now a FAIL.
 - **Not verified:** a real graphics card, a real Mac, Windows itself, the interface self-test (UiDemo) on its own, chapters played through in the package, the repaired game.sh line as a whole. The owner's freeze ("fire engine with rockets") and the complete loss of sound were never reproduced.
 - **Open:** an unknown `--mode` should be refused aloud; MakeTest workshop: build time of new animals over its budget (319 to 806 ms against 50) under load.
+
+## 28 December 2026, 16:38 UTC – lead: the owner's two notes on version 13 (docs/FEEDBACK38.md)
+- Typing lag: the store of models was never emptied between matches (12 MB a match of 64); a typed thing without room made the drawing program loop on random numbers. Shown with `--fulldepot`: 1.0–4.2 s a picture before, 0.3–0.4 s after. `--rounds=4`: version 13 12,550/24,800/36,860/49,411 KB, now 12,036/12,550/12,099/11,887 KB, ROUNDS PASS both.
+- Rim of the Earth in space, the Earth's orbit line through the Earth, ice floes as white dots: fixed, looked at in pictures (space.sh with the new `s:x/y/z`, `list`).
+- Programs for typed things built while loading: 328 before play, none in play (348 pictures).
+- Log line SLOW for slow pictures.
+- Not verified: on a real graphics card; whether version 12's freeze had the same cause.

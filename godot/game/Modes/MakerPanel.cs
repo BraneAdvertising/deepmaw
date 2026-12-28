@@ -24,6 +24,14 @@ public partial class MakerPanel : Control
     }
     /// <summary>The first word would wait for the compiler: one is worked out while loading, beside the picture, and thrown away.</summary>
     void Warm() { var me = Me(); System.Threading.Tasks.Task.Run(Crew.Of(() => { var p = Plan.Of("dog", 1, 1); if (p.Thing is not { } t) return; MakeView.Ahead(MakeView.Work(t, 2, bones: true)); Sense.Of(t); Maker.Price(p, me); Walker.Warm(t); new Making.Grow(t, 0.4f).Now(0, 0.1f); })); }
+    readonly List<Node3D> tour = new();
+    /// <summary>While loading: a dog and a car stand before the lens as they do in play, as a shadow of light and for real, so that the card's programs for them are built now and not at the first word.</summary>
+    public void Tour(Vector3 at, Vector3 right)
+    {
+        if (tour.Count == 0) foreach (string q in new[] { "dog", "car" }) foreach (bool limbs in q == "dog" ? new[] { true, false } : new[] { false }) { if (Plan.Of(q, 1, 1).Thing is not { } t) continue; var m = MakeView.Build(MakeView.Work(t, 1, bones: limbs)); foreach (var over in new[] { veil, null }) { var n = new MeshInstance3D { Mesh = m, MaterialOverride = over, CastShadow = over != null ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On }; Eye.GetParent().AddChild(n); tour.Add(n); } }
+        if (tour.Count == 6) { var ring = (MeshInstance3D)mark.Duplicate(); ring.Visible = true; Eye.GetParent().AddChild(ring); tour.Add(ring); }         for (int i = 0; i < tour.Count; i++) tour[i].Position = at + right * (2.5f * (i - 3)) + Vector3.Down;
+    }
+    public void Toured() { foreach (var n in tour) n.QueueFree(); tour.Clear(); }
     /// <summary>When the last thing was made, and what was said.</summary>
     public float Made { get; private set; } = -99; string caption = ""; float captionFor;
     static V To(Vector3 v) => new(v.X, v.Y, v.Z);

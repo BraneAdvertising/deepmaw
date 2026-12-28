@@ -61,6 +61,8 @@ public partial class FurnitureView : Node3D
         for (int k = 0; k < goods.Length; k++) if (raw[k] != null) goods[k] = Depot.Add(raw[k], $"{(Thing)(k / Made.Variants)}{k % Made.Variants}"); Depot.Send(); made = new Medley(this, "Made", all, Math.Max(1, f.All.Count));
         GD.Print($"READY things from recipes: {count.Length - Array.FindAll(count, q => q == 0).Length} different ones, {Depot.Used * 16 / 1024} KB, numbers {worked:F0} ms, with the engine {clock.Elapsed.TotalMilliseconds:F0} ms");
     }
+    /// <summary>The next match brings its own: what is not given back here fills the depot, after five or six matches nothing typed had room in it (version 13).</summary>
+    public override void _Notification(int what) { if (what != NotificationPredelete || goods == null) return; foreach (var g in goods) Depot.Drop(g); goods = null; }
     public override void _Ready()
     {
         float h = w.Island.Half; var all = new Aabb(new(-h, -5, -h), new(2 * h, 80, 2 * h)); var mat = Surfaces.Mat("street/thing", ("shop_words", GD.Load<Texture2D>("res://assets/street/words.png"))); int n = Enum.GetValues<Thing>().Length; herds = new Herd[n]; var count = new int[n]; runs = new float[f.Runs.Count][]; foreach (var i in f.All) count[(int)i.What]++; Makes(all);

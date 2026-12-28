@@ -8,11 +8,12 @@ namespace Deepmaw;
 /// <summary>Holds the rows of numbers of all things from recipes (core/Make/Pack.cs) in one float picture of the graphics card, so that one drawing program (shaders/make/all.gdshaderinc) can draw any of them. 16 bytes a point, 1 MB a page.</summary>
 public static class Depot
 {
-    const int Side = 256, Page = Side * Side; public const int Pages = 64;
+    /// <summary>The first places stay empty for good: a thing that found no room points there, and the drawing program finds a part without seams (all.gdshaderinc).</summary>
+    const int Empty = 16; const int Side = 256, Page = Side * Side; public const int Pages = 64;
     /// <summary>One thing in the depot. From: its place, -1: not there (yet).</summary>
     public sealed class Goods { public int From = -1, Length; public readonly (int First, int Solid, int Clear)[] Levels = new (int, int, int)[3]; public readonly int[] Triangles = new int[3]; /// <summary>half of its longest side, for the choice of the level</summary>
         public float Half; public string Name; public bool Has(int level) => From >= 0 && Triangles[level] > 0; }
-    static readonly float[][] pages = new float[Pages][]; static readonly bool[] news = new bool[Pages]; static Texture2DArray rows; static readonly SortedList<int, int> free = new() { [1] = Page * Pages - 1 };   // place and length of the gaps; place 0 stays empty
+    static readonly float[][] pages = new float[Pages][]; static readonly bool[] news = new bool[Pages]; static Texture2DArray rows; static readonly SortedList<int, int> free = new() { [Empty] = Page * Pages - Empty };   // place and length of the gaps
     static ShaderMaterial solid, clear;
     public static int Room => Page * Pages;
     public static int Used { get { lock (gate) { int n = Page * Pages; foreach (var g in free.Values) n -= g; return n; } } }
@@ -26,6 +27,8 @@ public static class Depot
         most = Math.Min(Pages, (most + Step - 1) / Step * Step); if (most <= layers) return; layers = most; var a = new Godot.Collections.Array<Image>(); for (int i = 0; i < layers; i++) { a.Add(Blank(pages[i])); news[i] = false; } rows ??= new Texture2DArray(); rows.CreateFromImages(a);
     }
     static readonly object gate = new();
+    /// <summary>For tests (--fulldepot): as after many matches, only so much is left.</summary>
+    public static void Fill(int left) { lock (gate) { int n = 0; foreach (var g in free.Values) n = Math.Max(n, g); if (n > left) { int at = 0; foreach (var (a, l) in free) if (l == n) at = a; free.Remove(at); free[at + n - left] = left; for (int g = at / Page; g < Pages; g++) pages[g] ??= new float[Page * 4]; } } }
     /// <summary>Puts a thing in, from any thread; the card gets it with the next Send, which is for the main thread alone. null: no room.</summary>
     public static Goods Add(Packed p, string name = null) { lock (gate) return Put(p, name); }
     static Goods Put(Packed p, string name)

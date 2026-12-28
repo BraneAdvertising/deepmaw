@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using Making;
@@ -10,9 +11,9 @@ public static class MakeView
     /// <summary>Make it once while loading, so that no shader is built in the middle of a game.</summary>
     public static ShaderMaterial Skin() => Depot.Plain;
     public static ShaderMaterial Clear() => Depot.PlainClear;
-    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Making.Thing, Depot.Goods> rows = new(); static readonly Queue<Depot.Goods> old = new();
-    /// <summary>The place of the thing's row in the depot; when the depot is nearly full, the oldest rows go.</summary>
-    static int Row(Making.Thing t, Packed p) { lock (old) { if (rows.TryGetValue(t, out var g) && g.From >= 0) return g.From; while (old.Count > 64 && Depot.Used > 0.8f * Depot.Room) Depot.Drop(old.Dequeue()); g = Depot.Add(p, t.Name); if (g == null) return 0; rows.AddOrUpdate(t, g); old.Enqueue(g); return g.From; } }
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Making.Thing, Depot.Goods> rows = new(); static readonly List<(WeakReference<Making.Thing> Of, Depot.Goods Row)> old = new(); static int sweep = 256;
+    /// <summary>The place of the thing's row in the depot; the rows of things that nobody holds any more go. Never the row of a thing that still stands: its mesh would read another one's numbers. 0: no room.</summary>
+    static int Row(Making.Thing t, Packed p) { lock (old) { if (rows.TryGetValue(t, out var g) && g.From >= 0) return g.From; g = old.Count < sweep ? Depot.Add(p, t.Name) : null; if (g == null) { old.RemoveAll(o => { if (o.Of.TryGetTarget(out _)) return false; Depot.Drop(o.Row); return true; }); sweep = Math.Max(256, 2 * old.Count); g = Depot.Add(p, t.Name); } if (g == null) return 0; rows.AddOrUpdate(t, g); old.Add((new(t), g)); return g.From; } }
     public sealed class Raw { /* built ahead, beside the picture */ public ArrayMesh Mesh; public Vector3[] At, Normal; public Color[] Colour; public float[] C0, C1; public Vector2[] Grain, Print; public Making.Thing Of; public Packed Row; public byte[] Part; public int[] Solid, Glass; /* of a living thing that shall move: four a point */ public int[] Bones; public float[] Weights; }
     /// <param name="only">these parts; null: all</param> <param name="from">taken from every point: the middle of a piece</param> <param name="fire">blackens what has burnt</param>
     public static ArrayMesh Of(Making.Thing t, int level, float age = 0, float char_ = 0, HashSet<int> only = null, V from = default, Fire fire = null) => Build(Work(t, level, age, char_, only, from, fire));

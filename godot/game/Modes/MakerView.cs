@@ -12,7 +12,7 @@ public partial class MakerView : Node3D
 {
     sealed class One { public MeshInstance3D Mesh, Cabin; /* the limbs of a living thing (game/Make/Walker.cs) */ public Walker Walks; public Limbs Moves; public float Born, Shocks; /* with people inside: without its panes, so that one sees them */ public ArrayMesh Shut, Bare; public bool Manned, Asked; /* a cage: cut into short lengths, so that its bars can bow; how many blows are in the picture */ public MakeView.Raw Fine; public int Bent; public bool Lit, Wet; }
     public Maker Maker; public Fx Fx; readonly Dictionary<Maker.Made, One> shown = new(); readonly List<Maker.Made> gone = new();
-    public override void _Ready() { Depot.Reserve(Depot.Pages); MakeView.Skin(); MakeView.Clear(); }
+    public override void _Ready() { Depot.Reserve(Depot.Pages); if (Main.Arg("fulldepot") != null) Depot.Fill(600); MakeView.Skin(); MakeView.Clear(); }
     static Vector3? Snout(Core.Monster who) { foreach (var v in KaijuView.Live) if (v.Of == who && v.Mover is { Scale: > 0 } mv) { var p = mv.MouthAt; return new Vector3(p.X, p.Y, p.Z); } return null; }
     public static Transform3D At(Body b, float t)
     {

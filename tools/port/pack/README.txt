@@ -1,4 +1,4 @@
-DEEPMAW - test version 13, for trying out
+DEEPMAW - test version 14, for trying out
 
 START     From the setup file: double click DEEPMAW on your desktop.
           From a zip: unpack the whole folder, keep its files together, then

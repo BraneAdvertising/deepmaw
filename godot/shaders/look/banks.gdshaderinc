@@ -14,6 +14,6 @@ vec3 bank_tone(float b) { return mix(vec3(0.006, 0.062, 0.082), vec3(0.012, 0.09
 /* PACK ICE on the northern sea, from 190 km off the first island on: a closed shelf along the coasts there, floes with dark leads between them farther out. x: how much ice, y: 0..1 its shade. b: bank_at */
 vec2 ice_at(vec2 p, float b, float eye) {
 	if (look_bank <= 0.0 || p.y > -150e3 || eye < 900.0) return vec2(0.0); float wide = textureLod(look_clouds, p / 310e3 + 0.2, 6.0).r - 0.5, north = smoothstep(-165e3, -260e3, p.y + 90e3 * wide); if (north <= 0.0) return vec2(0.0);
-	float px = length(fwidth(p)), lod = clamp(log2(px / 60.0), 0.0, 6.0), a = textureLod(look_clouds, p / 61e3, 3.0 + lod).r, c = textureLod(look_clouds, p.yx / 17e3 + 0.37, 3.0 + lod).g, lead = min(abs(a - 0.5) / 0.055, abs(c - 0.5) / 0.040), open_ = smoothstep(0.55, 0.30, 0.6 * b + 0.45 * north + 0.35 * wide);
-	return vec2(north * smoothstep(0.35 + 1.6 * open_, 0.75 + 2.2 * open_, lead + 0.9 * b), clamp(0.5 + 1.1 * (c - 0.5) + 0.7 * (a - 0.5), 0.0, 1.0)); }
+	float px = length(fwidth(p)), small = smoothstep(6000.0, 2000.0, px); if (small <= 0.0) return vec2(0.0); /* from space a floe is less than a point of the picture: white dots all over the sea */ float lod = clamp(log2(px / 60.0), 0.0, 6.0), a = textureLod(look_clouds, p / 61e3, 3.0 + lod).r, c = textureLod(look_clouds, p.yx / 17e3 + 0.37, 3.0 + lod).g, lead = min(abs(a - 0.5) / 0.055, abs(c - 0.5) / 0.040), open_ = smoothstep(0.55, 0.30, 0.6 * b + 0.45 * north + 0.35 * wide);
+	return vec2(small * north * smoothstep(0.35 + 1.6 * open_, 0.75 + 2.2 * open_, lead + 0.9 * b), clamp(0.5 + 1.1 * (c - 0.5) + 0.7 * (a - 0.5), 0.0, 1.0)); }
 vec3 ice_tone(float shade) { return mix(vec3(0.36, 0.47, 0.56), vec3(0.62, 0.67, 0.71), shade); }
